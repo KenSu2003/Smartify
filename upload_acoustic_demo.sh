@@ -83,6 +83,9 @@ setup_cores_and_libs() {
   arduino-cli core install esp32:esp32
   log "Installing Adafruit MLX90614 Library (and deps)..."
   arduino-cli lib install "Adafruit MLX90614 Library"
+  log "Installing ArduinoBLE + WiFiNINA (acoustic node / NINA radio)..."
+  arduino-cli lib install "ArduinoBLE"
+  arduino-cli lib install "WiFiNINA"
   log "Setup done."
 }
 
