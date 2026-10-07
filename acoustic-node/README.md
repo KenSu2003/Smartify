@@ -9,9 +9,9 @@ Arduino Nano 33 IoT + **MAX4466** microphone amp.
 Target matches SFM-27 bench readings (**freq_peak ≈ 3500 Hz**, scores often 200–300).  
 Datasheet resonant frequency is **3000 ± 500 Hz**. BLE comes later.
 
-## Known limitation
+## Loud vs fire
 
-**Loud sound vs fire alarm is still unreliable.** Claps, speech, and other broadband noise can look somewhat tonal after Goertzel/ZCR, and a real SFM-27 can fail gates (amp / peak / score) depending on distance and mic gain. Treat current `fire alarm` as a demo heuristic, not a robust classifier. Next hardening: longer streak, ratio of in-band vs out-of-band energy, and/or requiring both heat (ESP32) and acoustic cues.
+Filtering is in good shape for the demo: fire requires in-band peak + `score_3500`, or a hard override when **`score_3500 > 300`**. That largely separates claps/voice (`loud sound`) from the SFM-27 tone. Edge cases at odd distances/gain may still need tuning; BLE / fused heat+acoustic can harden further later.
 
 ## Wiring
 
@@ -59,7 +59,8 @@ amp: 120 | fs: 21000 | freq_zcr: 3400 Hz | freq_peak: 3500 Hz | tone_score: 80.0
 | `LOUD_THRESHOLD` | Peak-to-peak amplitude for “loud sound” |
 | `FIRE_TARGET_HZ` | Tone center for `score_3500` (default 3500) |
 | `FIRE_FREQ_MIN/MAX_HZ` | Allowed `freq_peak` band for fire |
-| `FIRE_TONE_SCORE_MIN` | Minimum `score_3500` for fire |
+| `FIRE_TONE_SCORE_MIN` | Minimum `score_3500` for fire (with peak + amp gates) |
+| `FIRE_SCORE_HARD_MIN` | If `score_3500` is **above 300**, fire alarm regardless of peak/amp |
 | `FIRE_AMP_MIN` | Minimum amp so quiet noise cannot fire |
 
 - Clap / talk → often `loud sound`, low `score_3500`, peak outside band  

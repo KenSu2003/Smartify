@@ -25,6 +25,7 @@ static const float FIRE_TARGET_HZ = 3500.0f;
 static const float FIRE_FREQ_MIN_HZ = 2800.0f;
 static const float FIRE_FREQ_MAX_HZ = 4200.0f;
 static const float FIRE_TONE_SCORE_MIN = 50.0f;  // SFM-27 bench ~200–300; ignore weak noise
+static const float FIRE_SCORE_HARD_MIN = 300.0f; // score_3500 above this ⇒ fire regardless of peak/amp
 static const int FIRE_AMP_MIN = 40;              // quiet frames (amp~11) are not the buzzer
 static const unsigned long FIRE_COOLDOWN_MS = 400;
 static const int FIRE_HIT_FRAMES_NEEDED = 2;
@@ -237,13 +238,15 @@ void loop() {
     Serial.print(" | loud sound");
   }
 
-  // Fire ONLY when peak is in ~3.5 kHz band AND score_3500 is strong.
-  // tone_score alone is not enough (it follows whatever freq_peak is).
+  // Fire when peak is in ~3.5 kHz band AND score_3500 is strong.
+  // Or hard override: score_3500 > 300 alone counts as fire alarm.
   bool peakInFireBand =
       (freqPeak >= FIRE_FREQ_MIN_HZ && freqPeak <= FIRE_FREQ_MAX_HZ);
   bool strongFireTone = (scoreFire >= FIRE_TONE_SCORE_MIN);
   bool loudEnough = (amplitude >= FIRE_AMP_MIN);
-  bool fireFrame = fsOk && peakInFireBand && strongFireTone && loudEnough;
+  bool hardScore = (scoreFire > FIRE_SCORE_HARD_MIN);
+  bool fireFrame =
+      fsOk && (hardScore || (peakInFireBand && strongFireTone && loudEnough));
 
   if (fireFrame) {
     fireHitStreak++;
