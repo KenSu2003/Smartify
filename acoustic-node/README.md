@@ -1,17 +1,41 @@
-# Acoustic node (steps 1–3)
+# Acoustic node (steps 1–4)
 
-Arduino Nano 33 IoT + **MAX4466** microphone amp.
+Arduino Nano 33 IoT + **MAX4466** microphone amp + **BLE advertise**.
 
 1. Reads mic amplitude from the MAX4466  
 2. Prints **`loud sound`** when amplitude is above a threshold  
 3. If peak is near **~3.5 kHz** and `score_3500` is strong, prints **`fire alarm`**  
+4. BLE-advertises `SMARTIFY-<uuid>-001` while fire is detected (else `-000`)
 
 Target matches SFM-27 bench readings (**freq_peak ≈ 3500 Hz**, scores often 200–300).  
-Datasheet resonant frequency is **3000 ± 500 Hz**. BLE comes later.
+Datasheet resonant frequency is **3000 ± 500 Hz**.
+
+## BLE advertisement
+
+```text
+SMARTIFY-<uuid>-<code>
+```
+
+| Part | Meaning |
+|------|---------|
+| `SMARTIFY` | Project prefix |
+| `<uuid>` | 8 hex chars from the Nano’s SAMD unique ID |
+| `<code>` | **`001` = fire**, `000` = idle |
+
+Example while fire: `SMARTIFY-A1B2C3D4-001`  
+Scan with nRF Connect. Name stays on `-001` for a few seconds after detect (`BLE_FIRE_HOLD_MS`).
+
+Library: **ArduinoBLE** (Library Manager). Do **not** use WiFiNINA in this sketch before BLE — it can leave the NINA radio in WiFi mode so `BLE.begin()` fails.
+
+If Serial shows `BLE FAIL` / `BLE.begin() failed`:
+
+1. Power the Nano from a direct Mac USB port (weak hubs often break `BLE.begin()`).
+2. Update **NINA firmware** to **≥ 1.4.8**: Arduino IDE → **Tools → Firmware Updater** (board = Nano 33 IoT).
+3. Re-upload this sketch; boot log should print `BLE.begin attempt … OK` then `BLE OK`.
 
 ## Loud vs fire
 
-Filtering is in good shape for the demo: fire requires in-band peak + `score_3500`, or a hard override when **`score_3500 > 300`**. That largely separates claps/voice (`loud sound`) from the SFM-27 tone. Edge cases at odd distances/gain may still need tuning; BLE / fused heat+acoustic can harden further later.
+Filtering is in good shape for the demo: fire requires in-band peak + `score_3500`, or a hard override when **`score_3500 > 300`**. That largely separates claps/voice (`loud sound`) from the SFM-27 tone.
 
 ## Wiring
 

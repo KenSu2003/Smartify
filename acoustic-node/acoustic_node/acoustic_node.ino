@@ -1,13 +1,20 @@
 /*
- * Acoustic node — steps 1, 2 & 3
+ * Acoustic node — steps 1–4
  * Board:  Arduino Nano 33 IoT
  * Mic:    MAX4466 electret amplifier (analog OUT → A0)
+ * Radio:  BLE advertise SMARTIFY-<uuid>-<code>  (001 = fire)
  *
  * Faster ADC sampling + measured sample rate.
  * Warns when fs is too low to resolve ~3 kHz (SFM-27).
+ *
+ * Library (Arduino Library Manager):
+ *   "ArduinoBLE"
  */
 
 #include <math.h>
+#include <ArduinoBLE.h>
+// Do NOT include WiFiNINA here: WiFi.firmwareVersion() / WiFi.begin() leave the
+// NINA module in WiFi mode and BLE.begin() then fails.
 
 static const int PIN_MIC = A0;
 
@@ -33,12 +40,30 @@ static const int FIRE_HIT_FRAMES_NEEDED = 2;
 // Need fs > 2 * max tone. 8 kHz is a practical minimum for ~3.5 kHz.
 static const float MIN_FS_FOR_FIRE_HZ = 8000.0f;
 
+// ---- BLE event codes (3-digit suffix in the advertised name) ----
+static const int BLE_CODE_IDLE = 0;   // SMARTIFY-<uuid>-000
+static const int BLE_CODE_FIRE = 1;   // SMARTIFY-<uuid>-001
+static const unsigned long BLE_FIRE_HOLD_MS = 5000;  // keep -001 visible briefly after detect
+static const unsigned long BLE_STATUS_MS = 5000;
+
+// Custom service so nRF Connect / scanners reliably see the peripheral.
+BLEService smartifyService("19b10000-e8f2-537e-4f6c-d104768a1214");
+BLEUnsignedShortCharacteristic eventCodeChar(
+    "19b10001-e8f2-537e-4f6c-d104768a1214", BLERead | BLENotify);
+
 static int toneBuf[TONE_SAMPLES];
 static float gSampleRateHz = 0.0f;
 
 unsigned long lastLoudPrintMs = 0;
 unsigned long lastFirePrintMs = 0;
+unsigned long lastBleStatusMs = 0;
 int fireHitStreak = 0;
+
+char deviceUuid[9];   // 8 hex chars + NUL
+char bleName[28];     // SMARTIFY-XXXXXXXX-001
+int lastBleCode = -1;
+unsigned long bleFireUntilMs = 0;
+bool bleOk = false;
 
 void configureFastADC() {
   // Nano 33 IoT = SAMD21. Speed up ADC clock / shorten sample time.
@@ -63,10 +88,91 @@ void configureFastADC() {
 #endif
 }
 
+void buildDeviceUuid() {
+#if defined(ARDUINO_ARCH_SAMD)
+  // SAMD21 128-bit unique ID — use one word as 8 hex chars
+  uint32_t id = *(volatile uint32_t *)0x0080A048;
+  snprintf(deviceUuid, sizeof(deviceUuid), "%08lX", (unsigned long)id);
+#else
+  snprintf(deviceUuid, sizeof(deviceUuid), "00000001");
+#endif
+}
+
+void startBleAdvertising() {
+  BLE.stopAdvertise();
+  BLE.setDeviceName(bleName);
+  BLE.setLocalName(bleName);
+  BLE.setAdvertisedService(smartifyService);
+  BLE.advertise();
+}
+
+void setBleAdvertCode(int code) {
+  if (!bleOk || code == lastBleCode) {
+    return;
+  }
+  lastBleCode = code;
+
+  snprintf(bleName, sizeof(bleName), "SMARTIFY-%s-%03d", deviceUuid, code);
+  eventCodeChar.writeValue((uint16_t)code);
+  startBleAdvertising();
+
+  Serial.print(" | BLE ");
+  Serial.print(bleName);
+}
+
+void setupBle() {
+  buildDeviceUuid();
+  snprintf(bleName, sizeof(bleName), "SMARTIFY-%s-%03d", deviceUuid, BLE_CODE_IDLE);
+
+  // Give NINA time after USB reset; retry a few times.
+  bleOk = false;
+  for (int attempt = 1; attempt <= 5; attempt++) {
+    delay(750);
+    Serial.print("BLE.begin attempt ");
+    Serial.print(attempt);
+    Serial.print("... ");
+    if (BLE.begin()) {
+      Serial.println("OK");
+      bleOk = true;
+      break;
+    }
+    Serial.println("FAIL");
+  }
+
+  if (!bleOk) {
+    Serial.println("ERROR: BLE failed after retries.");
+    Serial.println("  - Use direct Mac USB power");
+    Serial.println("  - Update NINA firmware (Arduino IDE -> Tools -> Firmware Updater)");
+    Serial.println("  - Do not call WiFiNINA in this sketch before BLE");
+    return;
+  }
+
+  BLE.setDeviceName(bleName);
+  BLE.setLocalName(bleName);
+  BLE.setAdvertisedService(smartifyService);
+  smartifyService.addCharacteristic(eventCodeChar);
+  BLE.addService(smartifyService);
+  eventCodeChar.writeValue((uint16_t)BLE_CODE_IDLE);
+
+  lastBleCode = BLE_CODE_IDLE;
+  startBleAdvertising();
+
+  Serial.println("BLE OK — look for this exact name in nRF Connect:");
+  Serial.print("  ");
+  Serial.println(bleName);
+  Serial.println("Service UUID: 19b10000-e8f2-537e-4f6c-d104768a1214");
+}
+
 void setup() {
   Serial.begin(115200);
-  while (!Serial && millis() < 3000) {
+  while (!Serial && millis() < 5000) {
   }
+
+  Serial.println();
+  Serial.println("=== acoustic_node boot ===");
+
+  // BLE first — before heavy ADC work — so NINA init is clean.
+  setupBle();
 
   analogReference(AR_DEFAULT);
   configureFastADC();
@@ -74,7 +180,6 @@ void setup() {
   // Warm up + measure fs
   captureToneBuffer();
 
-  Serial.println("=== acoustic_node boot ===");
   Serial.println("MAX4466 on A0 | prints amp + frequencies every loop");
   Serial.print("Measured fs=");
   Serial.print(gSampleRateHz, 0);
@@ -198,6 +303,10 @@ float estimateFreqPeakBin() {
 }
 
 void loop() {
+  if (bleOk) {
+    BLE.poll();
+  }
+
   int amplitude = readPeakToPeak(AMP_SAMPLES);
   captureToneBuffer();
 
@@ -254,10 +363,25 @@ void loop() {
     fireHitStreak = 0;
   }
 
-  if (fireHitStreak >= FIRE_HIT_FRAMES_NEEDED &&
-      now - lastFirePrintMs >= FIRE_COOLDOWN_MS) {
-    lastFirePrintMs = now;
-    Serial.print(" | fire alarm");
+  bool fireAlarm = (fireHitStreak >= FIRE_HIT_FRAMES_NEEDED);
+  if (fireAlarm) {
+    bleFireUntilMs = now + BLE_FIRE_HOLD_MS;
+    if (now - lastFirePrintMs >= FIRE_COOLDOWN_MS) {
+      lastFirePrintMs = now;
+      Serial.print(" | fire alarm");
+    }
+  }
+
+  // BLE: SMARTIFY-<uuid>-001 while fire (and hold), -000 when idle
+  setBleAdvertCode((now < bleFireUntilMs) ? BLE_CODE_FIRE : BLE_CODE_IDLE);
+
+  if (bleOk && now - lastBleStatusMs >= BLE_STATUS_MS) {
+    lastBleStatusMs = now;
+    Serial.print(" | BLE adv:");
+    Serial.print(bleName);
+  } else if (!bleOk && now - lastBleStatusMs >= BLE_STATUS_MS) {
+    lastBleStatusMs = now;
+    Serial.print(" | BLE FAIL");
   }
 
   Serial.println();
