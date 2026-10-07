@@ -2,7 +2,7 @@
 
 ESP32-WROOM-32E + MLX90614 (IR temperature) + SFM-27 (buzzer).
 
-When the MLX90614 **object** temperature is at or above a threshold, the SFM-27 beeps.
+When the MLX90614 **object** temperature is at or above a threshold, the SFM-27 stays **on continuously** (steady ~3 kHz active-buzzer tone — easier for the acoustic node to detect).
 
 ## Hardware
 
