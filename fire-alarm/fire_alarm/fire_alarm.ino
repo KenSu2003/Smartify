@@ -22,6 +22,8 @@ static const unsigned long SAMPLE_MS = 500;
 static const unsigned long BEEP_ON_MS = 200;
 static const unsigned long BEEP_OFF_MS = 200;
 static const unsigned long ERROR_PRINT_MS = 2000;
+// Heat alarm: hold buzzer continuously ON so the SFM-27's ~3 kHz tone is steady
+// (gated 200ms beeps confused acoustic frequency detection).
 
 Adafruit_MLX90614 mlx = Adafruit_MLX90614();
 
@@ -133,10 +135,13 @@ void loop() {
     return;
   }
 
-  unsigned long interval = beepOn ? BEEP_ON_MS : BEEP_OFF_MS;
-  if (now - lastBeepToggleMs >= interval) {
-    lastBeepToggleMs = now;
-    beepOn = !beepOn;
-    setBuzzer(beepOn);
-  }
+  // unsigned long interval = beepOn ? BEEP_ON_MS : BEEP_OFF_MS;
+  // if (now - lastBeepToggleMs >= interval) {
+  //   lastBeepToggleMs = now;
+  //   beepOn = !beepOn;
+  //   setBuzzer(beepOn);
+  // }
+
+  // Continuous ON while alarming — active SFM-27 emits its ~3 kHz resonant tone.
+  setBuzzer(alarmActive);
 }

@@ -4,10 +4,14 @@ Arduino Nano 33 IoT + **MAX4466** microphone amp.
 
 1. Reads mic amplitude from the MAX4466  
 2. Prints **`loud sound`** when amplitude is above a threshold  
-3. If loud **and** strong energy near **~3 kHz**, prints **`fire alarm`**  
+3. If peak is near **~3.5 kHz** and `score_3500` is strong, prints **`fire alarm`**  
 
-`~3 kHz` matches SFM-27 datasheet resonant frequency (**3000 ± 500 Hz**).  
-BLE comes later.
+Target matches SFM-27 bench readings (**freq_peak ≈ 3500 Hz**, scores often 200–300).  
+Datasheet resonant frequency is **3000 ± 500 Hz**. BLE comes later.
+
+## Known limitation
+
+**Loud sound vs fire alarm is still unreliable.** Claps, speech, and other broadband noise can look somewhat tonal after Goertzel/ZCR, and a real SFM-27 can fail gates (amp / peak / score) depending on distance and mic gain. Treat current `fire alarm` as a demo heuristic, not a robust classifier. Next hardening: longer streak, ratio of in-band vs out-of-band energy, and/or requiring both heat (ESP32) and acoustic cues.
 
 ## Wiring
 
@@ -21,7 +25,15 @@ Nano 33 IoT is **3.3 V**. Power the MAX4466 from **3.3 V**.
 
 ## Upload
 
-1. Arduino IDE → **Arduino SAMD Boards (32-bits ARM Cortex-M0+)**  
+From repo root (preferred):
+
+```bash
+./upload_acoustic_demo.sh --acoustic
+```
+
+Or Arduino IDE:
+
+1. **Arduino SAMD Boards (32-bits ARM Cortex-M0+)**  
 2. **Tools → Board → Arduino Nano 33 IoT**  
 3. Select the port  
 4. Open `acoustic_node/acoustic_node.ino` → Upload  
@@ -32,22 +44,25 @@ Nano 33 IoT is **3.3 V**. Power the MAX4466 from **3.3 V**.
 Watch Serial lines like:
 
 ```text
-amplitude: 820 | tone_score: 12.4 | freq_zcr: 3050 Hz | freq_peak: 3000 Hz | loud sound | fire alarm
+amp: 120 | fs: 21000 | freq_zcr: 3400 Hz | freq_peak: 3500 Hz | tone_score: 80.0 | score_3500: 220.0 | fire alarm
 ```
 
 | Field | Meaning |
 |-------|---------|
-| `tone_score` | Strength of ~3 kHz vs overall loudness (not Hz) |
+| `score_3500` | Energy at 3500 Hz vs RMS (main fire cue) |
+| `tone_score` | Energy at `freq_peak` vs RMS (debug only; not used alone for fire) |
 | `freq_zcr` | Estimated frequency from zero-crossings (Hz) |
-| `freq_peak` | Strongest bin in 2.2–3.8 kHz via Goertzel (Hz) |
+| `freq_peak` | Strongest Goertzel bin in the search range (Hz) |
 
 | Constant | Meaning |
 |----------|---------|
-| `LOUD_THRESHOLD` | Peak-to-peak amplitude for “loud” |
-| `TARGET_FREQ_HZ` | Tone center for score (default 3000) |
-| `FIRE_TONE_SCORE_MIN` | How “3 kHz-ish” it must be (default 8.0) |
+| `LOUD_THRESHOLD` | Peak-to-peak amplitude for “loud sound” |
+| `FIRE_TARGET_HZ` | Tone center for `score_3500` (default 3500) |
+| `FIRE_FREQ_MIN/MAX_HZ` | Allowed `freq_peak` band for fire |
+| `FIRE_TONE_SCORE_MIN` | Minimum `score_3500` for fire |
+| `FIRE_AMP_MIN` | Minimum amp so quiet noise cannot fire |
 
-- Clap / talk → often `loud sound`, low `tone_score`, messy freqs  
-- SFM-27 near mic → `freq_*` near **2500–3500**, higher `tone_score` → `fire alarm`  
+- Clap / talk → often `loud sound`, low `score_3500`, peak outside band  
+- SFM-27 near mic → `freq_peak` ~2800–4200, high `score_3500` → `fire alarm`  
 
-Estimates are approximate (mic + ADC limits). Raise `FIRE_TONE_SCORE_MIN` if claps false-trigger.
+Estimates are approximate (mic + ADC limits). Raise `FIRE_TONE_SCORE_MIN` or widen the streak if voice/claps false-trigger.
