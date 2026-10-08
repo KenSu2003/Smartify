@@ -11,6 +11,7 @@ constexpr uint8_t kMaximumDriveClamp = 0xFF;
 Adafruit_DRV2605 haptic;
 unsigned long lastTestMs = 0;
 size_t nextEffect = 0;
+bool serialSessionActive = false;
 }
 
 void setup() {
@@ -26,10 +27,25 @@ void setup() {
   haptic.selectLibrary(1);
   haptic.writeRegister8(DRV2605_REG_CLAMPV, kMaximumDriveClamp);
   haptic.setMode(DRV2605_MODE_INTTRIG);
-  Serial.println("DRV2605L vibration test started.");
+  Serial.println("Connect the serial monitor to start the vibration test.");
 }
 
 void loop() {
+  if (!Serial) {
+    if (serialSessionActive) {
+      haptic.stop();
+      serialSessionActive = false;
+    }
+    delay(10);
+    return;
+  }
+
+  if (!serialSessionActive) {
+    serialSessionActive = true;
+    lastTestMs = millis() - kTestIntervalMs;
+    Serial.println("DRV2605L vibration test started.");
+  }
+
   const unsigned long now = millis();
   if (now - lastTestMs < kTestIntervalMs) {
     return;
