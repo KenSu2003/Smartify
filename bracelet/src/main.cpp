@@ -5,6 +5,8 @@ namespace {
 constexpr unsigned long kTestIntervalMs = 2000;
 constexpr uint8_t kTestEffects[] = {1, 14, 47, 52, 73};
 constexpr size_t kTestEffectCount = sizeof(kTestEffects) / sizeof(kTestEffects[0]);
+// Allow the waveform library to use the full available drive voltage.
+constexpr uint8_t kMaximumDriveClamp = 0xFF;
 
 Adafruit_DRV2605 haptic;
 unsigned long lastTestMs = 0;
@@ -22,6 +24,7 @@ void setup() {
   }
 
   haptic.selectLibrary(1);
+  haptic.writeRegister8(DRV2605_REG_CLAMPV, kMaximumDriveClamp);
   haptic.setMode(DRV2605_MODE_INTTRIG);
   Serial.println("DRV2605L vibration test started.");
 }
