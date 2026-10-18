@@ -15,3 +15,9 @@ GitHub Desktop existing account was refreshed successfully through the official 
 Task 2: complete for the software scope. Pinned sketch-profile compile passes (65,068 flash / 6,756 RAM), C++ sanitizer tests pass, actual C++/Swift compatibility plus 8 Swift tests pass, 5 native UI tests pass, unsigned iPhone Release build succeeds. Physical installation, motor measurement, and sensor recovery are pending hardware; none is claimed as tested.
 Driver-unavailable behavior: RED at enterSetup, then GREEN with DeviceInfo readable and preview UNSUPPORTED/capability absent.
 Task 3: in progress. Final read-only review is next; authenticated GitHub Desktop will publish only this development branch after review.
+
+Final: fixed blocking USB diagnostics — production-adapter regression RED at 8640ms, GREEN with exact 0/150/300/450ms GO/STOP calls under a stalled sink and no USB access while active. Core groups plus adapter regression pass with ASan/UBSan.
+Final: corrected the historical acceptance table's sensor-recovery wording to match the bench scope. No functional sensor-recovery claim added.
+Final: Ruling: physical/electrical/radio/I2C/disconnect/sensor evidence remains unverified; the offline explorer remains unautomated by the standing restriction; reviewed static compatibility and existing build/UI results are reported with those limits. Cost: on-device acceptance is still required before calling the system integrated.
+
+Task 3: code/review complete. Final pinned Arduino build: 65,212 flash / 7,920 global RAM; six core groups and actual-adapter stalled-USB regression pass; C++/Swift compatibility and all eight Swift tests pass. Native source is unchanged since the green five-test UI and Release build. Development branch is ready for the already-authorized GitHub Desktop publication; main remains untouched.

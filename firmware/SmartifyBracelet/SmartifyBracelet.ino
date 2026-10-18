@@ -6,6 +6,7 @@
 #include <utility/HCI.h>  // Pinned ArduinoBLE 1.4.1, also used by the team's doorbell.
 #include <Adafruit_DRV2605.h>
 #include "PhoneLink.h"
+#include "DeferredDiagnostics.h"
 
 #if !defined(ARDUINO_SAMD_NANO_33_IOT)
 #error "This adapter is for Arduino Nano 33 IoT only. Verify board, motor, and wiring before porting."
@@ -21,6 +22,7 @@ BLECharacteristic commandCharacteristic("19B20002-E8F2-537E-4F6C-D104768A1214",B
 BLECharacteristic resultCharacteristic("19B20003-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify,20,true);
 Adafruit_DRV2605 haptic;
 smartify::PhoneLink phone(false);
+smartify::DeferredDiagnostics diagnostics;
 bool radioReady=false, motorReady=false, identityReady=false, motorWasOn=false;
 bool shutdownPending=false, wasSetup=false, serialWasOpen=false;
 uint32_t sourceID=0;
@@ -29,7 +31,7 @@ char serialLine[16];
 size_t serialLength=0;
 bool serialOverflow=false;
 
-void logLine(const char* text) { if (Serial) Serial.println(text); }
+void logLine(const char* text) { diagnostics.line(text); }
 
 void applyMotor() {
   const bool on=motorReady && phone.motorOn();
@@ -45,10 +47,7 @@ void refreshInfo() {
 }
 
 void logPacket(const char* label,const uint8_t* data,size_t size) {
-  if (!Serial) return;
-  Serial.print(label);
-  for (size_t i=0;i<size;++i) { Serial.print(' '); if(data[i]<16) Serial.print('0'); Serial.print(data[i],HEX); }
-  Serial.println();
+  diagnostics.packet(label,data,size);
 }
 
 void onConnect(BLEDevice) {
@@ -67,7 +66,7 @@ void onCommand(BLEDevice, BLECharacteristic characteristic) {
   auto reply=phone.command(bytes,size>0?size_t(size):0,millis());
   applyMotor();
   if (reply.available) resultCharacteristic.writeValue(reply.bytes.data(),reply.bytes.size());
-  // Diagnostics happen after output is updated. Serial must not control readiness.
+  // Enqueue only: USB transmission is deferred until the preview has stopped.
   logPacket("COMMAND",bytes,size>0?size_t(size):0);
   if (reply.available) logPacket("RESULT",reply.bytes.data(),reply.bytes.size());
 }
@@ -98,18 +97,20 @@ void openSetup() {
 }
 
 void printStatus() {
-  if (!Serial) return;
-  Serial.println("Smartify phone-link BENCH | Nano 33 IoT | no sensor reception");
-  Serial.print("source="); Serial.println(sourceID,HEX);
-  Serial.print("radio="); Serial.print(radioReady?"ready":"failed");
-  Serial.print(" motor="); Serial.print(motorReady?"initialized":"unavailable");
-  Serial.print(" identity="); Serial.println(identityReady?"ready":"failed");
-  Serial.println("Commands: setup, exit, status (newline). Nothing vibrates on boot.");
+  logLine("Smartify phone-link BENCH | Nano 33 IoT | no sensor reception");
+  char text[96]; snprintf(text,sizeof(text),"source=%08lX",static_cast<unsigned long>(sourceID)); logLine(text);
+  snprintf(text,sizeof(text),"radio=%s motor=%s identity=%s",radioReady?"ready":"failed",
+           motorReady?"initialized":"unavailable",identityReady?"ready":"failed"); logLine(text);
+  logLine("Commands: setup, exit, status (newline). Nothing vibrates on boot.");
 }
 
 void pollSerial() {
-  if (Serial && !serialWasOpen) printStatus();
-  serialWasOpen=bool(Serial);
+  // Serial.available/read are nonblocking; Serial's bool conversion is not.
+  if (!phone.previewActive()) {
+    const bool open=bool(Serial);
+    if (open && !serialWasOpen) printStatus();
+    serialWasOpen=open;
+  }
   // Bound input work per loop; an overlong line is discarded, never suffix-matched.
   for (uint8_t n=0;n<16 && Serial.available();++n) {
     const char c=char(Serial.read());
@@ -160,8 +161,8 @@ void setup() {
   refreshInfo();
   // Read radio version for the bench record; this is not a concurrency assertion.
   uint8_t hv=0,lv=0; uint16_t hr=0,m=0,ls=0;
-  if (HCI.readLocalVersion(hv,hr,lv,m,ls)==0 && Serial) {
-    Serial.print("Radio HCI revision="); Serial.print(hr); Serial.print(" LMP subversion="); Serial.println(ls);
+  if (HCI.readLocalVersion(hv,hr,lv,m,ls)==0) {
+    char text[96]; snprintf(text,sizeof(text),"Radio HCI revision=%u LMP subversion=%u",hr,ls); logLine(text);
   }
 }
 
@@ -174,4 +175,5 @@ void loop() {
   phone.tick(millis()); applyMotor();
   if (wasSetup && phone.mode()!=smartify::Mode::setup) shutdownPending=true;
   if (shutdownPending) closeSetup();
+  diagnostics.flushOne(phone.previewActive(),Serial);
 }

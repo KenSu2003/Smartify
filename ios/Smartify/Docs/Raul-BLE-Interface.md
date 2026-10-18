@@ -130,9 +130,9 @@ Steps 2–5 now have a compiled bench implementation (excluding actual sensor re
 | Duplicate same-ID injection | Cached result, one physical actuation total |
 | Same ID/different payload | INVALID, no additional actuation |
 | Busy/higher-priority alert | BUSY or documented preemption, no unbounded queue |
-| Disconnect, Bluetooth off, app background, firmware reboot | No replay; preview stops; sensor reception recovers |
+| Disconnect, Bluetooth off, app background, firmware reboot | Bench image: no replay, preview stops, advertising ends in Recovering. Sensor reception recovery is a future integrated-firmware criterion. |
 | Normal/recovering mode or missing bit 1 | Device info readable; vibration test disabled |
-| Setup with bit 0 absent | Paused status visible; household reception restored after setup exit |
+| Setup with bit 0 absent | Unavailable status visible. Bench image stops in Recovering after setup; restored household reception is a future integrated-firmware criterion. |
 
 Record serial logs, exact request/result bytes, firmware commit, phone/iOS version, measured motor duration and recovery timing. Native simulator tests cover app behavior only.
 

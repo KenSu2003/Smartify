@@ -6,13 +6,15 @@ Status: compiled/tested software; real board, phone signing and radio/motor inte
 
 | Check | Result |
 |---|---|
-| C++ firmware behavior, AddressSanitizer + UndefinedBehaviorSanitizer | 6 behavior groups passed |
+| C++ firmware behavior, AddressSanitizer + UndefinedBehaviorSanitizer | 6 core behavior groups + 1 production-adapter timing regression passed |
 | Executed C++ vectors against Swift codec/transaction | Passed; actual device-info, command, accepted, duplicate, busy and disconnect packets agree |
 | Full Swift package | 8 tests passed |
-| Clean Arduino profile build | Passed: Nano 33 IoT; 65,068 bytes flash, 6,756 bytes global RAM |
+| Clean Arduino profile build | Passed: Nano 33 IoT; 65,212 bytes flash, 7,920 bytes global RAM |
 | iPhone Release SDK build, signing disabled | Passed |
 | Native simulator complete-flow UI tests | Passed: 5 tests, 0 failures |
-| Final fresh-context code review | Pending before branch publication |
+| Final fresh-context code review | Completed; Important USB timing finding fixed with RED→GREEN regression; see Review.md |
+
+The final adapter regression executes the production sketch against a deliberately stalled USB sink, verifying 0/150/300/450ms transitions and stop-before-logging on disconnect. This caught and fixed a real adapter issue that pure timing tests missed.
 
 The host tests cover 0/149/150/299/300/449/450ms boundaries, delayed ticks, millis rollover, two setup deadlines, no re-entry extension, malformed packets, zero IDs, duplicate suppression, cache eviction, old-ID rejection, BUSY caching, disconnect, higher-priority cancellation and driver-unavailable capability. A failing API-skeleton run preceded implementation. A driver-unavailable regression failed before allowing read-only setup without motor support.
 
