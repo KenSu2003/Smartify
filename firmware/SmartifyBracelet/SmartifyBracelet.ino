@@ -1,0 +1,177 @@
+// Smartify phone-link BENCH firmware; no household sensor receiver is included.
+// Original motor baseline: KenSu2003/Smartify bracelet@ab53f51, ERM / library 1 / effect 14.
+#include <Arduino.h>
+#include <Wire.h>
+#include <ArduinoBLE.h>
+#include <utility/HCI.h>  // Pinned ArduinoBLE 1.4.1, also used by the team's doorbell.
+#include <Adafruit_DRV2605.h>
+#include "PhoneLink.h"
+
+#if !defined(ARDUINO_SAMD_NANO_33_IOT)
+#error "This adapter is for Arduino Nano 33 IoT only. Verify board, motor, and wiring before porting."
+#endif
+
+constexpr char kService[]="19B20000-E8F2-537E-4F6C-D104768A1214";
+BLEService phoneService(kService);
+BLECharacteristic infoCharacteristic("19B20001-E8F2-537E-4F6C-D104768A1214",BLERead,20,true);
+// Keep received length. ArduinoBLE pads fixed-length short writes and truncates
+// oversized writes; a 21-byte guard capacity prevents an oversized prefix from
+// masquerading as a valid 20-byte command. Every accepted command is exactly 20.
+BLECharacteristic commandCharacteristic("19B20002-E8F2-537E-4F6C-D104768A1214",BLEWrite,21,false);
+BLECharacteristic resultCharacteristic("19B20003-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify,20,true);
+Adafruit_DRV2605 haptic;
+smartify::PhoneLink phone(false);
+bool radioReady=false, motorReady=false, identityReady=false, motorWasOn=false;
+bool shutdownPending=false, wasSetup=false, serialWasOpen=false;
+uint32_t sourceID=0;
+uint64_t bootSession=0;
+char serialLine[16];
+size_t serialLength=0;
+bool serialOverflow=false;
+
+void logLine(const char* text) { if (Serial) Serial.println(text); }
+
+void applyMotor() {
+  const bool on=motorReady && phone.motorOn();
+  if (on==motorWasOn) return;
+  if (on) haptic.go(); else haptic.stop();
+  motorWasOn=on;
+  logLine(on?"MOTOR trigger":"MOTOR stop");
+}
+
+void refreshInfo() {
+  uint8_t bytes[20]; phone.deviceInfo(sourceID,bootSession,bytes);
+  infoCharacteristic.writeValue(bytes,sizeof(bytes));
+}
+
+void logPacket(const char* label,const uint8_t* data,size_t size) {
+  if (!Serial) return;
+  Serial.print(label);
+  for (size_t i=0;i<size;++i) { Serial.print(' '); if(data[i]<16) Serial.print('0'); Serial.print(data[i],HEX); }
+  Serial.println();
+}
+
+void onConnect(BLEDevice) {
+  if (!phone.connect(millis())) { shutdownPending=true; return; }
+  logLine("PHONE connected; sensor reception is NOT implemented in this bench build");
+}
+
+void onDisconnect(BLEDevice) {
+  phone.disconnect(); applyMotor(); shutdownPending=true;
+  logLine("PHONE disconnected; preview cleared");
+}
+
+void onCommand(BLEDevice, BLECharacteristic characteristic) {
+  uint8_t bytes[21];
+  const int size=characteristic.readValue(bytes,sizeof(bytes));
+  auto reply=phone.command(bytes,size>0?size_t(size):0,millis());
+  applyMotor();
+  if (reply.available) resultCharacteristic.writeValue(reply.bytes.data(),reply.bytes.size());
+  // Diagnostics happen after output is updated. Serial must not control readiness.
+  logPacket("COMMAND",bytes,size>0?size_t(size):0);
+  if (reply.available) logPacket("RESULT",reply.bytes.data(),reply.bytes.size());
+}
+
+void closeSetup() {
+  phone.disconnect(); applyMotor();
+  if (radioReady) {
+    BLE.stopAdvertise();
+    if (BLE.connected()) BLE.disconnect();
+    // Some stacks resume advertising after disconnect; explicitly stop again.
+    BLE.stopAdvertise(); refreshInfo();
+  }
+  shutdownPending=false; wasSetup=false;
+  logLine("SETUP closed; motor stopped; sensor recovery pending integration");
+}
+
+void openSetup() {
+  if (!radioReady || !identityReady) {
+    logLine("SETUP unavailable: check BLE startup and identity"); return;
+  }
+  if (!phone.enterSetup(millis())) { logLine("SETUP unchanged: already open or priority alert active"); return; }
+  // Reset readable Result only before a connection; never notify an all-zero Result.
+  uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
+  refreshInfo();
+  if (!BLE.advertise()) { closeSetup(); logLine("BLE advertising failed"); return; }
+  wasSetup=true;
+  logLine("SETUP open: scan now (30s idle / 60s total)");
+}
+
+void printStatus() {
+  if (!Serial) return;
+  Serial.println("Smartify phone-link BENCH | Nano 33 IoT | no sensor reception");
+  Serial.print("source="); Serial.println(sourceID,HEX);
+  Serial.print("radio="); Serial.print(radioReady?"ready":"failed");
+  Serial.print(" motor="); Serial.print(motorReady?"initialized":"unavailable");
+  Serial.print(" identity="); Serial.println(identityReady?"ready":"failed");
+  Serial.println("Commands: setup, exit, status (newline). Nothing vibrates on boot.");
+}
+
+void pollSerial() {
+  if (Serial && !serialWasOpen) printStatus();
+  serialWasOpen=bool(Serial);
+  // Bound input work per loop; an overlong line is discarded, never suffix-matched.
+  for (uint8_t n=0;n<16 && Serial.available();++n) {
+    const char c=char(Serial.read());
+    if(c=='\r') continue;
+    if(c=='\n') {
+      if (!serialOverflow) {
+        serialLine[serialLength]='\0';
+        if (!strcmp(serialLine,"setup")) openSetup();
+        else if (!strcmp(serialLine,"exit")) closeSetup();
+        else if (!strcmp(serialLine,"status")) printStatus();
+        else if (serialLength) logLine("Unknown command. Use setup, exit, or status.");
+      } else logLine("Command too long; ignored");
+      serialLength=0; serialOverflow=false;
+    } else if (serialLength<sizeof(serialLine)-1) serialLine[serialLength++]=c;
+    else serialOverflow=true;
+  }
+}
+
+void setup() {
+  Serial.begin(115200); // Never wait for a host terminal.
+  Wire.begin();
+  motorReady=haptic.begin();
+  if (motorReady) {
+    haptic.useERM(); haptic.selectLibrary(1); haptic.setMode(DRV2605_MODE_INTTRIG);
+    haptic.setWaveform(0,14); haptic.setWaveform(1,0); haptic.stop();
+  }
+  phone=smartify::PhoneLink(motorReady);
+  // The same SAMD21 identity word is used by the existing doorbell prototype.
+  // It is an identifier, not a credential; detect collisions during enrollment.
+  sourceID=*(const volatile uint32_t*)0x0080A00C;
+  radioReady=BLE.begin();
+  if (!radioReady) return;
+  uint8_t nonce[8]={};
+  if (HCI.leRand(nonce)==0) for(uint8_t i=0;i<8;++i) bootSession|=uint64_t(nonce[i])<<(8*i);
+  identityReady=sourceID!=0 && bootSession!=0;
+  if (!identityReady) { BLE.end(); radioReady=false; return; }
+  BLE.setLocalName("Smartify Bracelet"); BLE.setDeviceName("Smartify Bracelet");
+  BLE.setAdvertisedService(phoneService);
+  BLE.setAdvertisingInterval(160); BLE.setConnectionInterval(12,24);
+  phoneService.addCharacteristic(infoCharacteristic);
+  phoneService.addCharacteristic(commandCharacteristic);
+  phoneService.addCharacteristic(resultCharacteristic);
+  BLE.addService(phoneService);
+  BLE.setEventHandler(BLEConnected,onConnect);
+  BLE.setEventHandler(BLEDisconnected,onDisconnect);
+  commandCharacteristic.setEventHandler(BLEWritten,onCommand);
+  uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
+  refreshInfo();
+  // Read radio version for the bench record; this is not a concurrency assertion.
+  uint8_t hv=0,lv=0; uint16_t hr=0,m=0,ls=0;
+  if (HCI.readLocalVersion(hv,hr,lv,m,ls)==0 && Serial) {
+    Serial.print("Radio HCI revision="); Serial.print(hr); Serial.print(" LMP subversion="); Serial.println(ls);
+  }
+}
+
+void loop() {
+  phone.tick(millis()); applyMotor();
+  if (wasSetup && phone.mode()!=smartify::Mode::setup) shutdownPending=true;
+  if (shutdownPending) closeSetup();
+  pollSerial();
+  if (radioReady) BLE.poll(); // No scan/connect, blocking delays, or motor loops.
+  phone.tick(millis()); applyMotor();
+  if (wasSetup && phone.mode()!=smartify::Mode::setup) shutdownPending=true;
+  if (shutdownPending) closeSetup();
+}

@@ -1,0 +1,10 @@
+{
+  "source": "accepted v13 concept",
+  "sha256": {
+    "app.js": "06f34cf62960ee8bb2f4bf75a146ec3943d4a016694dcdbb038197f60e1d7f51",
+    "bracelet.js": "94b2e78ca2ea88d6a6a34acf4c476322e930e8ea35676ee65e6d3c70d758d1f1",
+    "styles.css": "680acf4de668bf0335a93ec40904984a28f3e4d7c1de8b77e80a415cb91c3205",
+    "prototype.js": "75bf9ae5899533759fa05afa13ad0af33d9a5e638793486515eb52ff9e2db10e",
+    "assets/prototype-oct14.jpg": "9b8d8d8d247696f20a2403c96f62e28a6d54db59b8245e1f921d211964936ce4"
+  }
+}
