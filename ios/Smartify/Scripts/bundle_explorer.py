@@ -7,6 +7,7 @@ import json
 import shutil
 import subprocess
 import os
+import re
 
 root = Path(__file__).resolve().parents[1]
 source = root.parents[1]/'demos/iphone-demo'
@@ -21,6 +22,9 @@ def replace_once(text, before, after):
     return text.replace(before,after)
 
 app = (source/'app.js').read_text()
+app = re.sub(r'(<div class="sf-welcome-credit"><p>Developed by</p><div>).*?(</div></div>)',
+             r'\1<span>Smartify team</span>\2', app)
+app = re.sub(r'Developed by<br>[^<]*</p>', 'Developed by<br>Smartify team</p>', app)
 app = replace_once(app, "let state=C.restore(stored?.state),settings=restoreSettings(stored?.settings);", "let state=C.createState(),settings=restoreSettings(null);state.screen='explore';")
 app = replace_once(app, 'let welcomeVisible=!settings.welcomeSeen,', 'let welcomeVisible=false,')
 app = replace_once(app, "${backToolbar('Explore bracelet','home')}", '')

@@ -12,7 +12,7 @@ Add the ArduinoBLE/DRV2605L adapter and pinned sketch profile. Use a stable sour
 
 ## 3. Review and delivery
 
-Document build commands, protocol, source revisions and Raul's hardware tasks. Review packet handling, scheduler timing, disconnect behavior and app compatibility. Fix findings with regression tests. Publish a dedicated GitHub development branch and record the commit.
+Document build commands, protocol, source revisions and hardware integration tasks. Review packet handling, scheduler timing, disconnect behavior and app compatibility. Fix findings with regression tests. Publish a dedicated GitHub development branch and record the commit.
 
 ## Physical acceptance
 

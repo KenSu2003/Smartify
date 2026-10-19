@@ -14,8 +14,8 @@ Final firmware build: 65,212 bytes flash and 7,920 bytes global RAM.
 ## Design decisions
 
 - Serial `setup` opens the phone window until the physical setup button and GPIO are selected.
-- The motor uses Raul's ERM / library 1 / effect 14 configuration. Physical timing is a bench measurement.
+- The motor uses the prototype's ERM / library 1 / effect 14 configuration. Physical timing is a bench measurement.
 - Setup exits to Recovering mode with advertising off. The sensor receiver is the next firmware integration.
 - Real connection and vibration commands run in the native iPhone app. Browser demos use simulated state.
 
-Development branches: `feat/iphone-bracelet-link` and `feat/shared-platform-demo`. See [Raul's tasks](Raul-Handoff.md) and [validation](Validation.md) for the next steps.
+Development branches: `feat/iphone-bracelet-link` and `feat/shared-platform-demo`. See [hardware integration tasks](Hardware-Handoff.md) and [validation](Validation.md) for the next steps.

@@ -2,7 +2,7 @@
 
 ## Try the demo on iPhone, Android or Web
 
-Raul and Ken: download this **feat/shared-platform-demo** branch using **Code → Download ZIP**, then extract it. Open **web/Smartify-Demo.html** on a computer, or run the command below and open its printed phone URL in Safari/Chrome on the same Wi-Fi:
+Download this **feat/shared-platform-demo** branch using **Code → Download ZIP**, then extract it. Open **web/Smartify-Demo.html** on a computer, or run the command below and open its printed phone URL in Safari/Chrome on the same Wi-Fi:
 
 ```sh
 python3 scripts/run_demo.py --lan
@@ -24,7 +24,7 @@ The integration code is organized under `ios`, `firmware`, `web` and `scripts`. 
 
 - Open [`ios/Smartify/Smartify.xcodeproj`](ios/Smartify/Smartify.xcodeproj) in Xcode. Select the Smartify scheme. The existing smoked-black/platinum-silver/moon-white interface and offline screenless 3D explorer are retained.
 - Read the [bench guide](docs/Bench-Guide.md) before using a physical board. Upload steps are listed separately from build and test commands.
-- For Raul: [implemented interfaces and remaining hardware work](docs/Raul-Handoff.md), plus the [exact 20-byte BLE contract](ios/Smartify/Docs/Raul-BLE-Interface.md).
+- Hardware integration: [implemented interfaces and remaining hardware work](docs/Hardware-Handoff.md), plus the [exact 20-byte BLE contract](ios/Smartify/Docs/Bracelet-BLE-Interface.md).
 - [Validation and limitations](docs/Validation.md) distinguishes software tests from pending real-radio and motor measurements.
 
 ## What works in code

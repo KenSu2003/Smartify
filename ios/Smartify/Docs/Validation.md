@@ -23,7 +23,7 @@ Native screenshots were inspected at standard and maximum text sizes. The simula
 
 ## Follow-up checks
 
-Run the app on a physical iPhone, including an iOS 17 device. Verify Bluetooth permissions, radio callbacks, characteristic failures, VoiceOver and the explorer in WKWebView. Follow the [joint bench matrix](Raul-BLE-Interface.md#joint-bench-acceptance) for motor and firmware behavior.
+Run the app on a physical iPhone, including an iOS 17 device. Verify Bluetooth permissions, radio callbacks, characteristic failures, VoiceOver and the explorer in WKWebView. Follow the [joint bench matrix](Bracelet-BLE-Interface.md#joint-bench-acceptance) for motor and firmware behavior.
 
 ## Build notes
 

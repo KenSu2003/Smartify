@@ -19,9 +19,7 @@ struct SettingsView: View {
                 }.listRowBackground(SmartifyStyle.surface)
                 #endif
                 Section("Developed by") {
-                    Text("Raul Ng Tang")
-                    Text("Ken Su")
-                    Text("Tianji Li")
+                    Text("Smartify team")
                 }.listRowBackground(SmartifyStyle.surface)
                 Section {
                     Text("Text size and Reduce Motion follow your iPhone accessibility settings.")

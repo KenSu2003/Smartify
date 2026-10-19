@@ -4,7 +4,7 @@ Preserve the English iPhone interface and add the Nano 33 IoT BLE service for co
 
 ## Firmware
 
-- Use the 20-byte [BLE contract](../../ios/Smartify/Docs/Raul-BLE-Interface.md).
+- Use the 20-byte [BLE contract](../../ios/Smartify/Docs/Bracelet-BLE-Interface.md).
 - Keep the screenless Nano 33 IoT / DRV2605L / ERM design from `bracelet@ab53f51`.
 - Open setup with serial `setup`; close it with `exit`, disconnect, 30 seconds of command inactivity or 60 seconds total.
 - Generate a stable board source ID and a nonzero boot session. Enable setup after radio and identity initialization succeed.

@@ -1,5 +1,5 @@
 // Smartify phone-link firmware for connection and motor bench tests.
-// Original motor baseline: KenSu2003/Smartify bracelet@ab53f51, ERM / library 1 / effect 14.
+// Original motor baseline: Smartify bracelet@ab53f51, ERM / library 1 / effect 14.
 #include <Arduino.h>
 #include <Wire.h>
 #include <ArduinoBLE.h>

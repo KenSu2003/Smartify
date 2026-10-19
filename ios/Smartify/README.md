@@ -53,4 +53,4 @@ For UI tests, select an available iPhone simulator in Xcode and use **Product â†
 
 The checked-in project/resources are ready to open. Optional regeneration: `python3 Scripts/generate_project.py`; resource regeneration uses `Scripts/bundle_explorer.py` and `Scripts/render_assets.cjs` from this course workspace. Set `SMARTIFY_NODE_MODULES` to a directory containing `lucide` and `@napi-rs/canvas` if the default bundled runtime is unavailable. Those tools are only needed to regenerate assets, not to build/run the app.
 
-See [all-branch GitHub audit](Docs/GitHub-Branch-Audit.md), [Raul handoff](Docs/Raul-BLE-Interface.md), and [validation](Docs/Validation.md). Current integration status: [validation](../../docs/Validation.md).
+See [all-branch GitHub audit](Docs/GitHub-Branch-Audit.md), [hardware handoff](Docs/Bracelet-BLE-Interface.md), and [validation](Docs/Validation.md). Current integration status: [validation](../../docs/Validation.md).

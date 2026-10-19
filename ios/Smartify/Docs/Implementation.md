@@ -15,4 +15,4 @@ The app targets iOS 17+ and uses SwiftUI, Core Bluetooth, Foundation and WebKit.
 
 The transaction matches operation and request ID. It expires after three seconds and clears on disconnect or app backgrounding. A new manual tap starts a new request. Firmware BUSY, invalid packets, missing characteristics and Bluetooth permission errors produce recovery messages.
 
-Alarm configuration and live household sensor status are planned integrations. See the [BLE contract](Raul-BLE-Interface.md), [current validation](../../../docs/Validation.md) and [Raul handoff](../../../docs/Raul-Handoff.md).
+Alarm configuration and live household sensor status are planned integrations. See the [BLE contract](Bracelet-BLE-Interface.md), [current validation](../../../docs/Validation.md) and [hardware handoff](../../../docs/Hardware-Handoff.md).

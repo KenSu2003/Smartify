@@ -9,3 +9,4 @@
 - Use comments to explain a design choice, timing constraint or non-obvious behavior.
 - Keep measured results, software test results and planned behavior distinct.
 - Update generated demo files after editing their source text.
+- Use team roles in descriptions and comments. Use "Smartify team" for product developer credits.

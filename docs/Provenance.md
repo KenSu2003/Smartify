@@ -1,6 +1,6 @@
 # Source provenance
 
-The integration branch was cloned from the existing private KenSu2003/Smartify repository, with base main `825fb71aac65512d92faed5fcbfbaa38529e8bf7`.
+The integration branch was cloned from the existing private Smartify repository, with base main `825fb71aac65512d92faed5fcbfbaa38529e8bf7`.
 
 ## Remote branch heads at clone time
 

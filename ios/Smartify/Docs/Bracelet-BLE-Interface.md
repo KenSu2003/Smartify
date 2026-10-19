@@ -1,4 +1,4 @@
-# Raul handoff: iPhone ↔ bracelet foundation
+# Hardware handoff: iPhone ↔ bracelet foundation
 
 **Status: implemented in the iPhone app and matching phone-link firmware. Physical testing is next.** This contract covers discovery, DeviceInfo and one finite vibration request. Use `firmware/SmartifyBracelet` for the phone service; `bracelet@ab53f51` is the earlier motor-test prototype.
 
@@ -6,7 +6,7 @@
 
 The iPhone discovers the explicitly advertised bracelet service, the user selects a bracelet, the app subscribes to Result and reads DeviceInfo, then enables **Test vibration** only when supported. One tap writes one PREVIEW command. The app shows acceptance only after the matching application Result. The team then verifies the motor physically.
 
-Raul owns peripheral advertising, characteristics, validation, application Result, the finite motor scheduler and recovery to sensor reception. The phone project owns discovery/selection, subscription/read validation, request correlation, timeout, foreground lifecycle and English UI. The matching bench implementation is in `firmware/SmartifyBracelet`. Raul still owns hardware confirmation, the physical setup gesture, motor measurement and sensor recovery. See [current handoff](../../../docs/Raul-Handoff.md).
+The firmware team owns peripheral advertising, characteristics, validation, application Result, the finite motor scheduler and recovery to sensor reception. The phone project owns discovery/selection, subscription/read validation, request correlation, timeout, foreground lifecycle and English UI. The matching bench implementation is in `firmware/SmartifyBracelet`. The hardware team handles hardware confirmation, the physical setup gesture, motor measurement and sensor recovery. See [current handoff](../../../docs/Hardware-Handoff.md).
 
 ## GATT interface
 
@@ -64,7 +64,7 @@ Example request 42:
 
 The app currently sends PREVIEW. SYNC_TIME, SET_ALARM, CANCEL_ALARM, FINISH_SETUP and ENROLL_NODE are future operations. PREVIEW leaves configuration and revision unchanged. Disconnect ends setup.
 
-The preview schedule is **GO at 0 ms → STOP at 150 ms → GO at 300 ms → STOP at 450 ms**. It uses DRV2605L effect 14. Because that effect plays a ROM waveform, Raul needs to measure the physical output and agree the final pattern mapping. Update the teaching animation after those measurements.
+The preview schedule is **GO at 0 ms → STOP at 150 ms → GO at 300 ms → STOP at 450 ms**. It uses DRV2605L effect 14. Because that effect plays a ROM waveform, the hardware team needs to measure the physical output and agree the final pattern mapping. Update the teaching animation after those measurements.
 
 Use a nonblocking elapsed-time scheduler. Validate the full packet and mode before actuation. Accept one preview at a time. Return BUSY during a higher-priority household alert or another active preview; household alerts take priority. On disconnect, stop the preview and close setup. The future sensor receiver should then restore reception. An accepted Result records command acceptance even if the preview is later interrupted.
 
@@ -105,11 +105,11 @@ OK means **accepted by firmware**. After receiving the matching Result, the phon
 - Firmware caches the last eight results per connection. Request IDs must increase monotonically; older evicted IDs are INVALID. Same ID + identical bytes returns the cached Result without another vibration. Same ID + different bytes returns INVALID without actuation. Resolve duplicates before other state checks.
 - Clear command and notification state on disconnect or reboot. Preview requests are connection-local. Generate a new bootSession after reboot.
 - Disconnect, radio shutdown, app backgrounding or a malformed Result clears readiness and leaves a pending request unconfirmed. A three-second Result timeout marks the request unconfirmed while the BLE connection can remain active. Results with a different request ID are ignored. Reconnect from the app after backgrounding.
-- Enforce the earlier proposal's setup limits: 30 s of command inactivity or 60 s total, whichever comes first. Status reads do not extend the window. Recovery and any setup-entry gesture must be implemented and documented by Raul; the proposed recovery target is 10 s in the measured bench environment.
+- Enforce the earlier proposal's setup limits: 30 s of command inactivity or 60 s total, whichever comes first. Status reads do not extend the window. Recovery and any setup-entry gesture must be implemented and documented by the firmware team; the proposed recovery target is 10 s in the measured bench environment.
 
 ## Hardware integration checklist
 
-The service, codec, validation and scheduler are implemented. Use the [current handoff](../../../docs/Raul-Handoff.md) for ownership and integration order.
+The service, codec, validation and scheduler are implemented. Use the [current handoff](../../../docs/Hardware-Handoff.md) for ownership and integration order.
 
 1. Confirm installed Nano 33 IoT, NINA firmware, ArduinoBLE version, driver wiring and physical setup-entry method. Record the exact versions.
 2. Flash the supplied firmware and verify DeviceInfo before testing the motor.

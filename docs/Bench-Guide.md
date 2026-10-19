@@ -2,7 +2,7 @@
 
 ## Equipment and evidence
 
-Use the identified Raul prototype: Arduino Nano 33 IoT, DRV2605L at I2C address 0x5A, and the existing ERM motor configuration. The existing branch uses SDA=A4, SCL=A5 and common GND. Confirm the driver's actual supply, motor rating and wiring with Raul before changing hardware. The bracelet is screenless. Setup uses serial input until the team selects a button and GPIO.
+Use the bracelet prototype: Arduino Nano 33 IoT, DRV2605L at I2C address 0x5A, and the existing ERM motor configuration. The existing branch uses SDA=A4, SCL=A5 and common GND. Confirm the driver's actual supply, motor rating and wiring with the hardware team before changing hardware. The bracelet is screenless. Setup uses serial input until the team selects a button and GPIO.
 
 Prepare an iPhone with iOS 17+, a Mac with Xcode, and a USB connection to the board. Preserve the team's known working firmware/source revision before a bench upload. The steps below cover the first physical installation of this firmware.
 
@@ -35,7 +35,7 @@ Setup closes after 30 seconds without a valid command, or 60 seconds total. Read
 | Power cycle | New nonzero boot session; no motor output until a command | Board code compiled; physical pending |
 | Sensor recovery / coexistence | Two-node recovery and measured topology | Not implemented in this bench image |
 
-A radio link loss is observed after the controller's negotiated supervision timeout, not at the instant a phone disappears. Measure that latency. The firmware emits GO/STOP transitions at target offsets 0/150/300/450 ms, and effect14 plays a ROM waveform within those windows. Measure the resulting motor-on duration. Record I2C/driver or physical traces and tune only after Raul confirms the motor.
+A radio link loss is observed after the controller's negotiated supervision timeout, not at the instant a phone disappears. Measure that latency. The firmware emits GO/STOP transitions at target offsets 0/150/300/450 ms, and effect14 plays a ROM waveform within those windows. Measure the resulting motor-on duration. Record I2C/driver or physical traces and tune only after the hardware team confirms the motor.
 
 ## Evidence record
 

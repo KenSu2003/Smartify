@@ -1,6 +1,6 @@
 # Smartify team demo — iPhone, Android and Web
 
-Download the **feat/shared-platform-demo** branch from the private [KenSu2003/Smartify repository](https://github.com/KenSu2003/Smartify/tree/feat/shared-platform-demo): choose **Code → Download ZIP**, then extract the entire ZIP. Raul and Ken need their existing repository access. Keep the extracted folder intact.
+Download the **feat/shared-platform-demo** branch from the private [Smartify repository](https://github.com/KenSu2003/Smartify/tree/feat/shared-platform-demo): choose **Code → Download ZIP**, then extract the entire ZIP. Use an account with access to the repository. Keep the extracted folder intact.
 
 All interfaces are English. The same approved screenless bracelet, focused parts/wiring, prototype comparison, dynamic background and welcome credits are included. No front-end package installation, account setup or bracelet is required.
 
@@ -44,7 +44,7 @@ For computer-only use, run `python3 scripts/run_demo.py` without `--lan`; it bin
 
 Native iPhone setup and Debug simulation instructions are in [the iPhone README](../ios/Smartify/README.md). The browser demo previews alarm and household-status features planned for native integration. Vibration playback is an on-screen animation. Use the native iPhone app for BLE commands.
 
-## A five-minute walkthrough for Raul and Ken
+## A five-minute team walkthrough
 
 1. **Welcome → Home.** Check the developer credits, quiet bracelet overview and visible simulation label. Welcome also advances automatically.
 2. **Explore concept in 3D.** Drag to rotate; pinch to zoom on a phone. Use **View controls** for button alternatives. Tap the bracelet to preview a visual rhythm.

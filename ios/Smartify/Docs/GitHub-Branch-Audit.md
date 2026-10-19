@@ -1,6 +1,6 @@
 # GitHub branch audit — October 18, 2026
 
-Repository: [KenSu2003/Smartify](https://github.com/KenSu2003/Smartify). This audit was taken before the iPhone and shared-demo branches were created. GitHub listed the six prototype branches below. Their commit IDs were checked against source snapshots retained in the course workspace.
+Repository: [Smartify](https://github.com/KenSu2003/Smartify). This audit was taken before the iPhone and shared-demo branches were created. GitHub listed the six prototype branches below. Their commit IDs were checked against source snapshots retained in the course workspace.
 
 | Branch | Verified head | Relevant contents |
 |---|---|---|

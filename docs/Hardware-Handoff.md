@@ -1,4 +1,4 @@
-# Raul handoff — bracelet phone link
+# Hardware handoff — bracelet phone link
 
 The phone BLE service is implemented in `firmware/SmartifyBracelet`. The iPhone app in `ios/Smartify` uses the same 20-byte packets. Builds and software tests pass. Next: install both on hardware and run the [bench guide](Bench-Guide.md).
 
@@ -12,9 +12,9 @@ The phone BLE service is implemented in `firmware/SmartifyBracelet`. The iPhone 
 | iPhone | `CoreBluetoothTransport.swift` and `SmartifyCore` | Connects, subscribes, reads information and matches each command to its Result |
 | Compatibility test | `scripts/check_protocol.py` | Generates C++ packets and checks them with the Swift codec |
 
-The UUID suffix is `-E8F2-537E-4F6C-D104768A1214`: service `19B20000`, info `19B20001`, command `19B20002`, result `19B20003`. See the [BLE contract](../ios/Smartify/Docs/Raul-BLE-Interface.md) for byte tables and examples.
+The UUID suffix is `-E8F2-537E-4F6C-D104768A1214`: service `19B20000`, info `19B20001`, command `19B20002`, result `19B20003`. See the [BLE contract](../ios/Smartify/Docs/Bracelet-BLE-Interface.md) for byte tables and examples.
 
-## Raul's next tasks
+## Hardware integration tasks
 
 1. Confirm the Nano 33 IoT, NINA version, supply, ERM motor and driver wiring. The current configuration comes from `bracelet@ab53f51`: library 1, effect 14.
 2. Measure motor output for the 450 ms schedule. Software issues GO/STOP at 0/150/300/450 ms; record the physical waveform and I2C/radio latency.
