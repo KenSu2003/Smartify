@@ -1,4 +1,27 @@
-# iPhone wording and sync-time validation — October 19, 2026
+# iPhone Explorer gestures — October 19, 2026
+
+Model drags and pinches stay within the Explorer's model interaction, including when a finger crosses the canvas edge. Gestures starting outside the canvas scroll the page. **Done** closes the Explorer. The design and English interface are unchanged.
+
+The original long downward drag dismissed the sheet. Disabling dismissal alone left a visible sheet rebound. The fix cancels native touch handling for sequences starting on an interactive canvas and disables sheet dismissal. The model's pointer handlers continue to handle rotation, zoom and selection.
+
+| Check | Result |
+|---|---|
+| Swift core | 17 tests passed |
+| Full simulator UI suite | 11 tests passed |
+| Physical iPhone 16 | Both Explorer gesture tests passed |
+| iPhone Release build | Passed |
+| Signed Debug app | Built, signature verified, installed and launched on iPhone 16 |
+| Saved history | Archive unchanged after installation |
+
+## Gesture verification
+
+- Automated UI checks: long downward drag beyond the canvas, upward drag, changed model image, stable page position, outside-origin scrolling, component focus, blank-space reset, pinch zoom, photo/model round-trip and Done.
+- Simulator and iPhone recordings: the header and tabs stay fixed throughout the model drag while the model rotates. This checks the movement between touch-down and release, in addition to the UI test's final positions.
+- Reproduction: open **Home → Explore in 3D → Inside**. Drag from the upper half of the model to below its lower edge, then drag upward. Pinch the model, tap **Controller**, tap empty space, switch to **Prototype Photo** and back, then scroll from below the model.
+
+To retain the UI test recording, set `SystemAttachmentLifetime` to `keepAlways` for `SmartifyUITests` in the generated `.xctestrun` file before running `test-without-building`. Inspect the screen recording in the `.xcresult` attachments. Watch the header during the drag, including when the finger leaves the canvas.
+
+## Earlier iPhone wording and sync-time validation — October 19, 2026
 
 Home, Devices, History, Settings and Alarm use shorter English labels. The existing colors, layout and bracelet artwork remain. Devices shows sync progress and the last saved sync time. Home and Devices share the same timestamp view; VoiceOver receives the full date and time, including seconds.
 

@@ -17,6 +17,61 @@ final class SmartifyUITests: XCTestCase {
     @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
+    @MainActor func testInsideModelDragKeepsPageInPlace() {
+        continueAfterFailure = false
+        let app = launch()
+        app.buttons["Explore bracelet in 3D"].tap()
+        let inside = app.webViews.switches["Inside"]
+        XCTAssertTrue(inside.waitForExistence(timeout: 5), app.debugDescription)
+        inside.tap()
+        let canvas = app.webViews.images.containing(NSPredicate(format: "label BEGINSWITH %@", "Smoked-black concept bracelet")).firstMatch
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        let origin = canvas.frame.minY
+        let originalModel = canvas.screenshot().pngRepresentation
+        let start = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        let end = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.45))
+        start.press(forDuration: 0.01, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(inside.isHittable, "Dragging the model must keep the explorer open.")
+        XCTAssertEqual(canvas.frame.minY, origin, accuracy: 2, "Dragging the model must keep the page in place.")
+        XCTAssertTrue(canvas.screenshot().pngRepresentation != originalModel, "Dragging must rotate the model.")
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).press(forDuration: 0.05, thenDragTo: start)
+        XCTAssertEqual(canvas.frame.minY, origin, accuracy: 2)
+        capture(app, "Inside after model drags")
+        let outside = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.88))
+        outside.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.58)))
+        XCTAssertLessThan(canvas.frame.minY, origin - 80, "A drag below the model must scroll the page.")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Explore bracelet in 3D"].isHittable)
+    }
+
+    @MainActor func testInsideZoomAndPhotoComparison() {
+        continueAfterFailure = false
+        let app = launch()
+        app.buttons["Explore bracelet in 3D"].tap()
+        XCTAssertTrue(app.webViews.switches["Inside"].waitForExistence(timeout: 5))
+        app.webViews.switches["Inside"].tap()
+        let canvas = app.webViews.images.containing(NSPredicate(format: "label BEGINSWITH %@", "Smoked-black concept bracelet")).firstMatch
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        let origin = canvas.frame
+        // The Controller label is left of center in the initial exploded view.
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.35)).tap()
+        XCTAssertTrue(app.webViews.buttons["Show all components"].waitForExistence(timeout: 3))
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.02)).tap()
+        XCTAssertFalse(app.webViews.buttons["Show all components"].exists)
+        XCTAssertTrue(app.webViews.buttons["100%"].waitForExistence(timeout: 3))
+        canvas.pinch(withScale: 1.4, velocity: 1)
+        XCTAssertFalse(app.webViews.buttons["100%"].exists, "Pinching must change the model zoom.")
+        XCTAssertEqual(canvas.frame.minY, origin.minY, accuracy: 2)
+        XCTAssertEqual(canvas.frame.width, origin.width, accuracy: 2, "Pinching must keep the page at its original scale.")
+        app.webViews.switches["Prototype Photo"].tap()
+        XCTAssertFalse(canvas.exists)
+        app.webViews.switches["3D Model"].tap()
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.webViews.buttons["100%"].exists, "Photo comparison must retain the model zoom.")
+        capture(app, "Inside after pinch and photo comparison")
+        app.buttons["Done"].tap()
+    }
+
     @MainActor func testConnectionInformationVibrationAndReconnect() {
         let app = launch()
         XCTAssertTrue(app.staticTexts["simulation-label"].exists)

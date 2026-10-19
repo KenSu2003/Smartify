@@ -9,6 +9,7 @@ struct ExplorerView: View {
                 .navigationTitle("Explore bracelet").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .interactiveDismissDisabled()
     }
 }
 
@@ -18,6 +19,14 @@ private struct OfflineExplorer: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
+        // Keep a canvas touch sequence out of the sheet's native pan gesture.
+        configuration.userContentController.addUserScript(WKUserScript(source: """
+            for (const name of ['touchstart', 'touchmove']) {
+                document.addEventListener(name, event => {
+                    if (event.target.closest?.('canvas[data-interactive="true"]')) event.preventDefault();
+                }, { passive: false });
+            }
+            """, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         // The WebView handles model interaction; native screens own BLE commands.
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator

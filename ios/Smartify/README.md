@@ -13,6 +13,8 @@ To try the flow without hardware in a Debug build, open **Home → Settings → 
 
 The optional 3D explorer remains a concept: rotating, component focus, wiring, Inside and prototype-photo comparison are bundled offline. Bluetooth commands run through the native Devices screen. The Home hero is rendered from the same screenless model. The original web demo files are unchanged.
 
+Drag the model to rotate it and pinch to zoom. A gesture that starts on the model stays with the model when a finger crosses its edge. Scroll from the text or controls below the model. Tap **Done** to close the explorer.
+
 ## Implemented and intentionally pending
 
 - Implemented: service-filtered discovery; explicit selection; connection/discovery timeout; characteristic validation; notification subscription; DeviceInfo read/refresh; one serialized PREVIEW write; correlated Result; timeout/disconnect/radio/background cleanup; explicit development simulation.
@@ -49,7 +51,7 @@ xcodebuild -project Smartify.xcodeproj -scheme Smartify -configuration Release \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-For UI tests, select an available iPhone simulator in Xcode and use **Product → Test**. Tests never open the explorer or use real Bluetooth. Use `xcrun simctl list devices available` to obtain a destination ID for command-line tests.
+For UI tests, select an available iPhone simulator in Xcode and use **Product → Test**. Tests cover the native simulated-bracelet flow and the bundled Explorer. They use Demo mode for Bluetooth. Use `xcrun simctl list devices available` to obtain a destination ID for command-line tests.
 
 The checked-in project/resources are ready to open. Optional regeneration: `python3 Scripts/generate_project.py`; resource regeneration uses `Scripts/bundle_explorer.py` and `Scripts/render_assets.cjs` from this course workspace. Set `SMARTIFY_NODE_MODULES` to a directory containing `lucide` and `@napi-rs/canvas` if the default bundled runtime is unavailable. Those tools are only needed to regenerate assets, not to build/run the app.
 
