@@ -6,3 +6,5 @@ xcuserdata/
 *.xcresult/
 build/
 .superpowers/
+__pycache__/
+*.pyc

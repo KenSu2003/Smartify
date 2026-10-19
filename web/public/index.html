@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0e12">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Smartify">
+  <title>Smartify — Team Demo</title>
+  <link rel="icon" href="assets/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="platform.css">
+</head>
+<body>
+  <main id="smartify-iphone-demo" lang="en" data-demo-build="shared-1.0">
+    <div class="sf-demo-bar"><span class="sf-demo-dot" aria-hidden="true"></span><span>Simulated demo</span><span class="sf-demo-separator">·</span><span>No hardware connection</span></div>
+    <div class="sf-screen" data-screen="home">
+      <div class="sf-wallpaper" aria-hidden="true">
+        <div class="sf-scenery" data-scene="morning"></div>
+        <div class="sf-scenery" data-scene="day"></div>
+        <div class="sf-scenery" data-scene="dusk"></div>
+        <div class="sf-scenery" data-scene="night"></div>
+        <div class="sf-atmosphere"></div><div class="sf-horizon-light"></div>
+      </div>
+      <p id="sf-boot" role="status">Opening Smartify…</p>
+      <noscript><p class="sf-boot-help">Enable JavaScript in your browser to use this interactive demo.</p></noscript>
+      <div class="sf-content"></div>
+      <div class="sf-modal-host"></div>
+      <div class="sf-toast-host" role="status" aria-atomic="true"></div>
+    </div>
+    <div class="sf-announcement" aria-live="polite" aria-atomic="true"></div>
+  </main>
+  <script src="lucide.min.js" defer></script>
+  <script src="core.js" defer></script>
+  <script src="appearance.js" defer></script>
+  <script src="hardware.js" defer></script>
+  <script src="prototype.js" defer></script>
+  <script src="bracelet.js" defer></script>
+  <script src="experience.js" defer></script>
+  <script src="comparison.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="platform.js" defer></script>
+</body>
+</html>

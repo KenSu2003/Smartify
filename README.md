@@ -1,4 +1,20 @@
-# Smartify — iPhone + bracelet phone link
+# Smartify — team demos + iPhone bracelet link
+
+## Try the demo on iPhone, Android or Web
+
+Raul and Ken: download this **feat/shared-platform-demo** branch using **Code → Download ZIP**, then extract it. Open **web/Smartify-Demo.html** on a computer, or run the command below and open its printed phone URL in Safari/Chrome on the same Wi-Fi:
+
+```sh
+python3 scripts/run_demo.py --lan
+```
+
+Windows: `py -3 scripts/run_demo.py --lan`. Convenience launchers: `Start-Demo.command` (Mac), `Start-Demo.cmd` (Windows). No front-end package installation is required. Phone access needs Python 3.9+ on the computer only.
+
+**[Full team walkthrough and setup](web/README.md)** · **[Browser-demo validation](docs/Shared-Demo-Validation.md)**
+
+The responsive browser editions retain the English v13 design, screenless interactive 3D model, part/wiring focus, prototype photo transitions, welcome credits and simulated reminder flows. They cannot connect to or vibrate a real bracelet. The Android edition is a browser demo, not an APK. The native iPhone project below is the real BLE implementation.
+
+## Native iPhone + bracelet phone link
 
 This development branch contains the native English iPhone app and a matching Nano 33 IoT **bench firmware** for the screenless bracelet. The first milestone is: connect → read device information → request one finite vibration → receive a correlated application result.
 

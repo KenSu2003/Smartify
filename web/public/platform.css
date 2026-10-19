@@ -1,0 +1,60 @@
+/* Browser adaptation; the authored v13 model and motion retain their layout. */
+:root { color-scheme: dark; background: #080a0e; }
+html { min-height: 100%; -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: #f0f3fa; background: #080a0e; }
+::selection { color: #0c0e12; background: #dfe8f7; }
+* { scrollbar-color: #535b69 #0c0e12; scrollbar-width: thin; }
+#smartify-iphone-demo {
+  --sf-page-padding: 20px;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  background: var(--sf-bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+#smartify-iphone-demo .sf-demo-bar {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  min-height: 32px;
+  color: var(--sf-muted);
+  font-size: 11px;
+  line-height: 20px;
+}
+#smartify-iphone-demo .sf-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+#smartify-iphone-demo .sf-content { flex: 1; min-height: 0; }
+#smartify-iphone-demo .sf-page { padding: 4px var(--sf-page-padding) 0; }
+#smartify-iphone-demo .sf-page:not(:has(.sf-tabbar)) { padding-bottom: 24px; }
+#smartify-iphone-demo .sf-tabbar {
+  margin-left: calc(-1 * var(--sf-page-padding));
+  margin-right: calc(-1 * var(--sf-page-padding));
+}
+#smartify-iphone-demo .sf-toolbar h1 { white-space: normal; text-wrap: balance; }
+#smartify-iphone-demo .sf-toolbar > button { min-width: 44px; }
+#smartify-iphone-demo input { caret-color: var(--sf-accent); }
+#smartify-iphone-demo .sf-wheel input { font-variant-numeric: tabular-nums; }
+#smartify-iphone-demo .sf-about { overflow-wrap: anywhere; }
+#smartify-iphone-demo button, #smartify-iphone-demo summary { cursor: pointer; }
+#smartify-iphone-demo button:disabled { cursor: default; }
+#smartify-iphone-demo a { color: var(--sf-accent); text-underline-offset: 3px; }
+#smartify-iphone-demo :is(a, summary):focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 4px; }
+#sf-boot, .sf-boot-help { padding: 24px; font-size: 16px; color: #b7bfcd; }
+#smartify-iphone-demo[data-ready="true"] #sf-boot { display: none; }
+@media (max-width: 359px) {
+  #smartify-iphone-demo { --sf-page-padding: 16px; }
+  #smartify-iphone-demo .sf-demo-bar { font-size: 10px; gap: 5px; }
+}
+@media (min-width: 700px) {
+  #smartify-iphone-demo { border-inline: 1px solid #252a33; }
+}
