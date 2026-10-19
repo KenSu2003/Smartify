@@ -1,9 +1,9 @@
-# Shared Smartify demo
+# Shared browser demo requirements
 
-The team will download this private GitHub development branch. Preserve the approved English v13 interaction and smoked-black/platinum-silver/moon-white design. Provide one responsive browser demo for iPhone Safari, Android Chrome and desktop browsers; retain the existing native iPhone app for real BLE. This delivery does not promise a native Android APK.
+Distribute the demo through the team's private GitHub repository. Support iPhone Safari, Android Chrome and desktop browsers. Keep the existing native iPhone app for BLE control.
 
-The browser demo includes Welcome and developer credits, Home, simulated alarm editing/recovery, alert teaching, interactive screenless bracelet, focused components/wiring and prototype photo comparison. Keep simulation visible on every route. Use local assets and browser-local state, without telemetry, accounts, cloud hosting or hardware access.
+Preserve the English v13 interface, smoked-black/platinum-silver/moon-white palette, welcome credits, Home, simulated alarm flow, alert teaching, screenless 3D bracelet, component/wiring focus and prototype-photo comparison. Label simulation on every route. Store state in the viewing browser and bundle all assets locally.
 
-Deliver a directly openable desktop HTML file, a Python 3 standard-library local server for phones on the same network, and optional install/offline metadata for secure contexts. Plain HTTP LAN access must work without a service worker. Default server binding is loopback; --lan deliberately shares only public demo files. No Git files, course paths or symlink escapes are served. Mobile uses safe areas and desktop uses a restrained reading width. Preserve keyboard alternatives, Reduce Motion and Larger Text.
+Provide a self-contained desktop HTML file and a Python standard-library server for phones on the same network. Bind to loopback by default; `--lan` opens local-network access to `web/public`. Reject paths outside that directory. Support plain HTTP viewing and optional secure-context installation/offline caching.
 
-Validation: pure state/model tests, static resource/package checks, service-worker lifecycle tests without a browser and server tests against disposable fixtures. Do not navigate or automate the local demo or bundled WebView; runtime touch, layout and assistive-technology acceptance remain manual team checks. Publish only a development branch to the existing private GitHub repository; do not merge or create a public site.
+Use mobile safe areas, a comfortable desktop width, keyboard alternatives, Reduce Motion and Larger Text. Validate source files, packaging, pure app logic, worker handlers and the server. Device layout, touch and assistive-technology checks remain manual. Publish a development branch in the private repository.

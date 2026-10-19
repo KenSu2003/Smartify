@@ -48,4 +48,4 @@ html+=''.join(f'<script src="{name}.js"></script>' for name in scripts)+'</body>
 for name in scripts: subprocess.run(['node','--check',str(output/f'{name}.js')],check=True)
 manifest={name:hashlib.sha256((source/name).read_bytes()).hexdigest() for name in ['app.js','bracelet.js','styles.css','prototype.js','assets/prototype-oct14.jpg']}
 (output/'source-manifest.json').write_text(json.dumps({'source':'accepted v13 concept','sha256':manifest},indent=2)+'\n')
-print('Bundled offline explorer; script syntax checked. No browser or WebView navigation performed.')
+print('Bundled offline explorer; JavaScript syntax checks passed.')

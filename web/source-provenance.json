@@ -15,7 +15,8 @@
   "adaptations": [
     "Standalone local assets and local storage, with no chat widget bridge",
     "Responsive browser shell, simulation label, scoped offline packaging",
-    "All unchanged model and transition logic retained"
+    "All unchanged model and transition logic retained",
+    "Plain-English descriptions and comments updated on October 18, 2026"
   ],
   "icon_source": "Existing native Smartify app icon and bundled Lucide MIT license"
 }

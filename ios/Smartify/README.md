@@ -5,20 +5,20 @@ An English SwiftUI foundation for the team's screenless bracelet. It preserves t
 ## Open and run
 
 1. Open `Smartify.xcodeproj` in Xcode. Select the **Smartify** scheme and an iPhone destination. Deployment target: iOS 17 or later; this project was built with Xcode 27.1.
-2. For a physical iPhone, select your development team in **Signing & Capabilities** and enable Developer Mode on the phone. A signed hardware installation was not performed in this task.
+2. For a physical iPhone, select your development team in **Signing & Capabilities** and enable Developer Mode on the phone. Install and test the signed app on your team’s iPhone.
 3. Run. Real-device mode is the default. Open **Devices → Scan for bracelet**, select the bracelet, then check the read information and tap **Test vibration**.
 4. Use the matching [bracelet bench firmware](../../firmware/SmartifyBracelet) and [bench guide](../../docs/Bench-Guide.md). Open its bounded phone window with serial `setup`; the original bracelet prototype branch does not expose this phone service.
 
-To try the flow without hardware in a Debug build, open **Home → Settings → Simulated bracelet**. A persistent label identifies simulation. Return to **Devices**, scan, connect, read the example information and test. This path cannot activate hardware. The mock transport, simulation switch and enabling launch argument are absent from Release builds. There is no silent mock fallback.
+To try the flow without hardware in a Debug build, open **Home → Settings → Simulated bracelet**. A persistent label identifies simulation. Return to **Devices**, scan, connect, read the example information and test. Debug simulation uses a local mock transport. Release builds use the real BLE transport.
 
-The optional 3D explorer remains a concept: rotating, component focus, wiring, Inside and prototype-photo comparison are bundled offline. It cannot send Bluetooth commands. The Home hero is rendered from the same screenless model. The original web demo files are unchanged.
+The optional 3D explorer remains a concept: rotating, component focus, wiring, Inside and prototype-photo comparison are bundled offline. Bluetooth commands run through the native Devices screen. The Home hero is rendered from the same screenless model. The original web demo files are unchanged.
 
 ## Implemented and intentionally pending
 
 - Implemented: service-filtered discovery; explicit selection; connection/discovery timeout; characteristic validation; notification subscription; DeviceInfo read/refresh; one serialized PREVIEW write; correlated Result; timeout/disconnect/radio/background cleanup; explicit development simulation.
-- Matching bench firmware supplied: phone service, bounded setup, finite trigger scheduler, duplicate suppression and cancellation. Pending: physical motor measurement, real-radio validation, physical setup gesture and household sensor recovery. No physical vibration was verified.
-- Alarm configuration and live household sensor status are not implemented in this increment. The Alarm tab explains this limitation without claiming to know an existing bracelet alarm; Home does not fabricate battery, sensor counts or alert readiness.
-- English interface, native Dynamic Type, VoiceOver labels, system Reduce Motion and restrained SF Symbols. Full hardware and assistive-technology acceptance remains a team check.
+- Matching bench firmware supplied: phone service, bounded setup, finite trigger scheduler, duplicate suppression and cancellation. Pending: physical motor measurement, real-radio validation, physical setup gesture and household sensor recovery. Measure motor output during the joint bench test.
+- Alarm configuration and live household sensor status are not implemented in this increment. The Alarm tab shows feature availability. Home shows the phone connection state.
+- English interface, native Dynamic Type, VoiceOver labels, system Reduce Motion and restrained SF Symbols. Next: physical-device and assistive-technology testing.
 
 ## Structure
 
@@ -33,7 +33,7 @@ The optional 3D explorer remains a concept: rotating, component focus, wiring, I
 | `SmartifyUITests` | Explicit simulation through the native UI |
 | `Docs` | Interface, GitHub audit, decisions and validation |
 
-No third-party native runtime packages or package downloads are required. `SmartifyCore` is a local Swift package. Explorer icons reuse the existing bundled Lucide library under its included license.
+The native app uses Apple frameworks and the local `SmartifyCore` package. `SmartifyCore` is a local Swift package. Explorer icons reuse the existing bundled Lucide library under its included license.
 
 ## Verification commands
 

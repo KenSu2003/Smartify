@@ -27,7 +27,7 @@
       try{
         const ghost=layer.cloneNode(true),originals=layer.querySelectorAll('canvas');
         ghost.querySelectorAll('canvas').forEach((copy,i)=>{copy.width=originals[i].width;copy.height=originals[i].height;copy.getContext('2d').drawImage(originals[i],0,0);});
-        // The frozen layer is presentation-only, never a second set of controls.
+        // Keep the outgoing snapshot inert while the new view takes interaction.
         ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
         ghost.querySelectorAll('[data-action]').forEach(el=>el.removeAttribute('data-action'));
         ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.className='sf-comparison-ghost';

@@ -2,7 +2,7 @@ import Foundation
 @preconcurrency import CoreBluetooth
 import SmartifyCore
 
-/// All delegates and timers run on the main queue. No scan starts before user intent.
+/// Run delegates and timers on the main queue; start scanning from the Scan action.
 @MainActor final class CoreBluetoothTransport: NSObject, BraceletTransport, @preconcurrency CBCentralManagerDelegate, @preconcurrency CBPeripheralDelegate {
     var onEvent: ((TransportEvent) -> Void)?
     private var central: CBCentralManager?
@@ -125,7 +125,7 @@ import SmartifyCore
     func centralManager(_ central: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
         retiring.remove(p.identifier)
         guard p === active else { return }
-        // This callback already ends the connection attempt; no cancellation is pending.
+        // Clear the completed connection attempt before reporting its error.
         active = nil; fail("Could not connect. Keep the bracelet nearby and try again.")
     }
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {

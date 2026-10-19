@@ -1,8 +1,8 @@
 (function(scope){
   'use strict';
   // Coordinates are measured in the original 562 × 1000 team video still.
-  // Only the viewport is cropped. The embedded photograph is an unretouched JPEG
-  // conversion of audit/20261014_124311-1.png, with no synthetic hardware details.
+  // The JPEG comes from audit/20261014_124311-1.png. Crop coordinates change
+  // the viewport while component coordinates stay in the original image space.
   const image={src:'assets/prototype-oct14.jpg',width:562,height:1000,alt:'The October 14 Smartify prototype on a breadboard, with a Nano controller, driver, coin motor, external pouch battery and power module.'};
   const crop={x:26,y:380,width:536,height:340};
   const parts={

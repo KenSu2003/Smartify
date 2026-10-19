@@ -1,6 +1,6 @@
 # Smartify team demo — iPhone, Android and Web
 
-Download the **feat/shared-platform-demo** branch from the private [KenSu2003/Smartify repository](https://github.com/KenSu2003/Smartify/tree/feat/shared-platform-demo): choose **Code → Download ZIP**, then extract the entire ZIP. Raul and Ken need their existing repository access. Do not download just `index.html` from the GitHub file viewer.
+Download the **feat/shared-platform-demo** branch from the private [KenSu2003/Smartify repository](https://github.com/KenSu2003/Smartify/tree/feat/shared-platform-demo): choose **Code → Download ZIP**, then extract the entire ZIP. Raul and Ken need their existing repository access. Keep the extracted folder intact.
 
 All interfaces are English. The same approved screenless bracelet, focused parts/wiring, prototype comparison, dynamic background and welcome credits are included. No front-end package installation, account setup or bracelet is required.
 
@@ -29,20 +29,20 @@ Convenience launchers are also included: **Start-Demo.command** on macOS and **S
 3. The computer can also open the printed **Computer** URL.
 4. Press **Ctrl+C** in the terminal when finished.
 
-LAN mode makes only the demo's static files available to devices that can reach that port. It does not expose Git data, native code or the rest of the downloaded folder. There is no login on the local demo server. Keep it on a trusted network and do not forward its port through a router. A teammate elsewhere should download their own copy and start it on their computer.
+LAN mode makes only the demo's static files available to devices that can reach that port. The server serves `web/public` without a login. Use it on a trusted local network and keep router port forwarding off. A teammate elsewhere should download their own copy and start it on their computer.
 
 For computer-only use, run `python3 scripts/run_demo.py` without `--lan`; it binds only to loopback.
 
 ## What each version does
 
-| Version | How to run | Hardware capability |
+| Version | How to run | Connection mode |
 |---|---|---|
-| iPhone browser demo | Safari, using the computer's phone URL | Simulated only |
-| Android browser demo | Chrome, using the computer's phone URL | Simulated only; no native APK in this delivery |
-| Desktop web demo | Open the HTML file or the local URL | Simulated only |
-| Native iPhone app | Open `ios/Smartify/Smartify.xcodeproj` in Xcode | Implemented BLE connection, device-info read and finite vibration command; real hardware acceptance remains pending |
+| iPhone browser demo | Safari, using the computer's phone URL | Simulated |
+| Android browser demo | Chrome, using the computer's phone URL | Simulated browser edition |
+| Desktop web demo | Open the HTML file or the local URL | Simulated |
+| Native iPhone app | Open `ios/Smartify/Smartify.xcodeproj` in Xcode | BLE connection, device-info read and finite vibration command; physical testing next |
 
-Native iPhone setup and Debug simulation instructions are in [the iPhone README](../ios/Smartify/README.md). The browser demo's alarm and household status screens illustrate future interaction; they do not indicate those features are implemented in the native app or firmware. Browser playback animates the pattern; it does not vibrate the phone or bracelet. No web Bluetooth or native bridge is included.
+Native iPhone setup and Debug simulation instructions are in [the iPhone README](../ios/Smartify/README.md). The browser demo previews alarm and household-status features planned for native integration. Vibration playback is an on-screen animation. Use the native iPhone app for BLE commands.
 
 ## A five-minute walkthrough for Raul and Ken
 
@@ -57,9 +57,9 @@ State is local to this browser and origin; devices do not sync. **Demo settings 
 
 ## Optional installed/offline mode
 
-The server version includes a web manifest, local icons and a scoped service worker. Installation and service workers require a supported secure context: HTTPS, or localhost on the same computer. **A phone opening an ordinary HTTP LAN IP address does not receive service-worker offline mode.** That phone demo needs the computer running. Browser menus may offer a shortcut, which is not proof of offline support.
+The server version includes a web manifest, local icons and a scoped service worker. Installation and service workers require a supported secure context: HTTPS, or localhost on the same computer. **HTTP LAN access requires the computer to stay running.** Offline caching requires HTTPS on the phone. A browser shortcut alone provides a launch icon.
 
-If the team later serves `web/public` through its own authenticated HTTPS host, Safari's **Share → Add to Home Screen** and Chrome's install option can provide an app-style launch where supported. No public site, certificate setup or tunnel is required for the current GitHub/LAN workflow. Do not disable browser security checks. See [MDN's installability guide](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) and [service-worker secure-context requirements](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API).
+If the team later serves `web/public` through its own authenticated HTTPS host, Safari's **Share → Add to Home Screen** and Chrome's install option can provide an app-style launch where supported. The current GitHub/LAN workflow runs directly over the local network. See [MDN's installability guide](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) and [service-worker secure-context requirements](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API).
 
 After updating a server-hosted copy, open it once while online to download the new release, close **all** Smartify tabs/installed windows, then reopen. The worker waits rather than reloading an active interaction. For the direct HTML file, replace it with the newly downloaded version. GitHub's file viewer itself does not run the demo.
 
@@ -83,4 +83,4 @@ node --test web/tests/*.test.cjs
 
 Node.js is required only for developer tests, not to run the demo. The packager needs only Python's standard library. The original authored v13 sources and adaptations are recorded in `source-provenance.json`; Lucide's bundled license is in `public/LUCIDE-LICENSE.txt`.
 
-See [verification and remaining manual checks](../docs/Shared-Demo-Validation.md). Source and non-browser tests do not establish real Safari/Chrome rendering, touch performance or offline installation behavior.
+See [verification and remaining manual checks](../docs/Shared-Demo-Validation.md). Safari/Chrome rendering, touch performance and offline installation are the remaining manual checks.

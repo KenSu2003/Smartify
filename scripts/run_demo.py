@@ -65,7 +65,7 @@ def lan_addresses():
     except OSError:
         pass
     try:
-        # UDP connect selects a local route; no packet is sent, and no service is contacted.
+        # UDP connect selects the local interface address without sending a datagram.
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
             route.connect(("192.0.2.1", 1))
             addresses.add(route.getsockname()[0])

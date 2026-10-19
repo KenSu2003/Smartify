@@ -2,7 +2,7 @@
 import Foundation
 import SmartifyCore
 
-/// An explicit development tool. This type does not exist in Release builds.
+/// Local simulated transport for Debug builds.
 @MainActor final class MockBraceletTransport: BraceletTransport {
     var onEvent: ((TransportEvent) -> Void)?
     private let id = UUID()

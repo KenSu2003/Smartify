@@ -1,21 +1,19 @@
-# Final independent review and corrections
+# Phone-link code review
 
-A fresh-context read-only reviewer inspected commit 054c229 and the pinned Arduino/SAMD dependencies. No Critical issue was found. The reviewer confirmed static phone/firmware UUID, property, packet and transaction compatibility.
+The review covered commit `054c229`, the phone/firmware packet contract, and the pinned Arduino/SAMD dependencies.
 
-## Important finding resolved
+## USB logging delayed motor scheduling
 
-Synchronous USB diagnostics could stall the scheduler after GO. SAMD 1.8.14 Serial bool conversion sleeps 10 ms, and USB writes may block waiting for the reader. The initial pure scheduler tests did not cover this adapter effect.
+SAMD 1.8.14 serial readiness checks wait 10 ms, and USB writes can block while waiting for a reader. Running them during a preview delayed the next motor transition.
 
-Regression: `tests/adapter_timing.cpp` includes the actual production `.ino` and substitutes only physical Arduino/USB/BLE/I2C boundaries. A slow serial sink advances time on each bool conversion and write. Before the fix, the first callback returned at simulated 8640 ms instead of 0 ms. After the fix, actual adapter GO/STOP calls occur at 0/150/300/450 ms, with zero USB writes or bool conversions during preview. A status command and a newly opened terminal cannot delay those transitions; disconnect stops the motor before logging.
+`tests/adapter_timing.cpp` runs the production sketch with a stalled USB sink. Before the fix, its first callback returned at simulated 8640 ms. After the fix, GO/STOP calls occur at 0/150/300/450 ms. Disconnect stops the motor before logging.
 
-Correction: bounded `DeferredDiagnostics` queue, no serial output/readiness checks while preview is active, at most one queued diagnostic emitted per inactive loop. Overflow drops log records and later reports the count. Input parsing remains bounded and nonblocking, so `exit` can still cancel a preview. This does not prove timing under the real radio/I2C stack.
+The fix queues diagnostics while a preview is active and sends at most one queued record per inactive loop. The queue holds 12 records. Overflow drops records and reports the count later. Serial input remains available so `exit` can stop a preview.
 
-## Documentation correction
+## Recovery wording
 
-The historical BLE contract acceptance table still implied sensor recovery in this bench build. It now explicitly separates stopped/non-advertising Recovering from future integrated-firmware sensor recovery. No sensor readiness is fabricated.
+The BLE acceptance table now describes the current state: setup ends in Recovering mode with advertising off. Restoring household sensor reception requires the sensor receiver integration.
 
-## Review boundaries retained
+## Validation
 
-Physical waveform/electrical suitability, actual radio discovery/notifications, hardware I2C failure and disconnect latency remain pending the physical bench. Sensor receiver/recovery is not part of this phone-link image. The existing offline explorer was not navigated or automated. Native build/UI evidence is the recorded implementation run; the reviewer did not rerun those long builds.
-
-The review finding is verified by regression tests and final firmware build, not a second review claiming hardware validation.
+The adapter regression, core tests and final firmware build pass. Physical motor timing, radio callbacks and sensor recovery are covered by the [bench guide](Bench-Guide.md).

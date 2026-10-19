@@ -5,8 +5,8 @@
 #include <cstring>
 
 namespace smartify {
-// A bounded queue keeps USB's potentially blocking writes (and bool conversion)
-// entirely outside an active preview. Overflow loses diagnostics, never timing.
+// Queue USB diagnostics while a preview is active so blocking writes cannot delay
+// the next motor transition. When the queue fills, drop and count new records.
 class DeferredDiagnostics {
 public:
   void line(const char* text) {

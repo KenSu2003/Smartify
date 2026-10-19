@@ -1,16 +1,16 @@
 # Raul handoff: iPhone ↔ bracelet foundation
 
-**Status: implemented in the iPhone app and the matching phone-link bench firmware on this development branch; hardware validation pending.** The original bracelet head `ab53f51` does not implement this service. This document narrows the October 16 system proposal to discovery, DeviceInfo and one finite vibration. It does not imply that phone configuration, sensor coexistence or motor timing has been validated on hardware.
+**Status: implemented in the iPhone app and matching phone-link firmware. Physical testing is next.** This contract covers discovery, DeviceInfo and one finite vibration request. Use `firmware/SmartifyBracelet` for the phone service; `bracelet@ab53f51` is the earlier motor-test prototype.
 
 ## First integration milestone
 
 The iPhone discovers the explicitly advertised bracelet service, the user selects a bracelet, the app subscribes to Result and reads DeviceInfo, then enables **Test vibration** only when supported. One tap writes one PREVIEW command. The app shows acceptance only after the matching application Result. The team then verifies the motor physically.
 
-Raul owns peripheral advertising, characteristics, validation, application Result, the finite motor scheduler and recovery to sensor reception. The phone project owns discovery/selection, subscription/read validation, request correlation, timeout, foreground lifecycle and English UI. The matching bench implementation is in `firmware/SmartifyBracelet`; no hardware was flashed. Raul still owns hardware confirmation, the physical setup gesture, motor measurement and sensor recovery. See [current handoff](../../../docs/Raul-Handoff.md).
+Raul owns peripheral advertising, characteristics, validation, application Result, the finite motor scheduler and recovery to sensor reception. The phone project owns discovery/selection, subscription/read validation, request correlation, timeout, foreground lifecycle and English UI. The matching bench implementation is in `firmware/SmartifyBracelet`. Raul still owns hardware confirmation, the physical setup gesture, motor measurement and sensor recovery. See [current handoff](../../../docs/Raul-Handoff.md).
 
 ## GATT interface
 
-Full suffix: `-E8F2-537E-4F6C-D104768A1214`. All values below are **20 bytes**, little-endian for integers. Use fixed-length binary values, not strings/JSON.
+Full suffix: `-E8F2-537E-4F6C-D104768A1214`. All values below are **20 bytes**, little-endian for integers. Encode each value as a fixed-length binary packet.
 
 | UUID | Role | Required properties |
 |---|---|---|
@@ -19,7 +19,7 @@ Full suffix: `-E8F2-537E-4F6C-D104768A1214`. All values below are **20 bytes**, 
 | `19B20002-E8F2-537E-4F6C-D104768A1214` | Command | Write with response |
 | `19B20003-E8F2-537E-4F6C-D104768A1214` | Result | Read + Notify |
 
-The phone never scans the separate `19B10000` sensor service. A readable name such as `Smartify Bracelet` helps selection but is not identity validation. The app validates DeviceInfo role and fields. UUID/name/source ID are **not authentication**; use controlled lab setup and agree physical enrollment/pairing before wider use.
+The app scans the `19B20000` phone service and validates the DeviceInfo role and fields. The device name helps the user select a bracelet. UUIDs and source IDs identify devices; enrollment and pairing are a separate step planned before wider use.
 
 ## DeviceInfo
 
@@ -34,9 +34,9 @@ The phone never scans the separate `19B10000` sensor service. A readable name su
 | 17 | 1 | mode | `1` Normal, `2` Setup, `3` Recovering |
 | 18 | 2 | reserved | Zero |
 
-**Capability bit 1 is newly proposed by this increment.** Bit 0 comes from the earlier proposal. Do not claim bit 0 until concurrency is demonstrated on the installed Nano/NINA stack. The baseline bench value is `0x0002`: preview supported, concurrent reception unavailable. Unknown bits are rejected by this app version. Coordinate changes in both codebases before adding bits or changing the pattern version.
+**Bit 1 enables finite preview.** Bit 0 represents concurrent sensor reception and requires testing on the installed Nano/NINA stack before it is enabled. The baseline bench value is `0x0002`: preview supported, concurrent reception unavailable. Unknown bits are rejected by this app version. Coordinate changes in both codebases before adding bits or changing the pattern version.
 
-The app permits PREVIEW only in Setup mode with bit 1 set. Normal/Recovering can be read but cannot be tested. Without bit 0, the app labels household alerts as unavailable during phone setup. The bench firmware implements bounded setup, but has no sensor receiver to recover. It stops in Recovering with advertising off; production sensor recovery remains pending. The app does not provide the recovery mechanism.
+The app permits PREVIEW only in Setup mode with bit 1 set. Normal/Recovering can be read but cannot be tested. Without bit 0, the app labels household alerts as unavailable during phone setup. Current firmware stops in Recovering mode with advertising off when setup ends. Restoring sensor reception is the next firmware integration.
 
 Example, ID `12345678`, boot session `0807060504030201`, setup/preview enabled:
 
@@ -62,11 +62,11 @@ Example request 42:
 01 04 2a 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00
 ```
 
-This app does not send SYNC_TIME, SET_ALARM, CANCEL_ALARM, FINISH_SETUP or ENROLL_NODE. PREVIEW must not persist configuration or advance its revision. Disconnect ends phone setup in this increment.
+The app currently sends PREVIEW. SYNC_TIME, SET_ALARM, CANCEL_ALARM, FINISH_SETUP and ENROLL_NODE are future operations. PREVIEW leaves configuration and revision unchanged. Disconnect ends setup.
 
-Suggested pattern-version-1 doorbell envelope: **150 ms on → 150 ms off → 150 ms on → stop** (450 ms total). This is a proposed target, not a measured property of the existing hardware. Current bracelet code uses DRV2605L effect 14 and blocking delays; calling `go()` followed by a delay does not prove that the motor runs for that duration. Raul must choose and measure a driver sequence or real-time mode that implements the envelope, then freeze the mapping together with the app's teaching data. Do not claim that the existing v13 visual previews already represent a measured physical waveform.
+The preview schedule is **GO at 0 ms → STOP at 150 ms → GO at 300 ms → STOP at 450 ms**. It uses DRV2605L effect 14. Because that effect plays a ROM waveform, Raul needs to measure the physical output and agree the final pattern mapping. Update the teaching animation after those measurements.
 
-Use a nonblocking elapsed-time scheduler. Validate the full packet and mode before actuation. Never queue repeated previews indefinitely. Return BUSY during a higher-priority household alert or another active preview; household alerts take priority. On disconnect, stop a preview and recover sensor reception without waiting for a phone command. A stopped/interrupted preview can still have an earlier accepted Result; acceptance is not completion.
+Use a nonblocking elapsed-time scheduler. Validate the full packet and mode before actuation. Accept one preview at a time. Return BUSY during a higher-priority household alert or another active preview; household alerts take priority. On disconnect, stop the preview and close setup. The future sensor receiver should then restore reception. An accepted Result records command acceptance even if the preview is later interrupted.
 
 ## Result
 
@@ -81,7 +81,7 @@ Use a nonblocking elapsed-time scheduler. Validate the full packet and mode befo
 | 12 | 4 | alarmUTC | Authoritative alarm; zero if none |
 | 16 | 4 | currentUTC | Current clock; zero if invalid |
 
-An initial readable Result may be all zero until the first command. The app subscribes but does not read/accept that initial value. For a valid command, update the stored Result and notify. Malformed packets with no recoverable valid ID may be rejected without a correlated Result; they must never activate the motor. Clock/config fields are retained for protocol compatibility; this increment does not expose them as alarm state.
+An initial readable Result may be all zero until the first command. The app subscribes but does not read/accept that initial value. For a valid command, update the stored Result and notify. Discard packets whose length is not 20 bytes or whose request ID is zero. For a 20-byte packet with a nonzero ID, return INVALID for invalid fields or UNSUPPORTED for an unknown operation. Validate before starting motor output. Clock and configuration fields retain their protocol positions and are zero in this firmware.
 
 Accepted request 42, no clock or alarm:
 
@@ -95,27 +95,27 @@ Busy request 42:
 01 04 2a 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00
 ```
 
-OK means **accepted by firmware**, not physical motor completion, wearer perception or user acknowledgment. The phone says “Request accepted. Check the bracelet for vibration.” A GATT write callback alone never produces this message.
+OK means **accepted by firmware**. After receiving the matching Result, the phone says “Request accepted. Check the bracelet for vibration.” Physical output is checked at the bracelet. A successful GATT write callback confirms delivery to the characteristic.
 
 ## Timing, deduplication and recovery
 
 - Advertising must be active before phone scanning; scan window is 10 s. Connection, discovery, subscription and DeviceInfo share a 12 s deadline.
 - Only one phone command is pending at a time. Result deadline is 3 s from submission, using the phone's monotonic clock.
-- No automatic PREVIEW retries. This deliberately narrows the prior generic configuration-retry proposal to avoid duplicate motor actuation. A new manual tap uses a new ID.
+- Each PREVIEW requires a manual tap and a new request ID. A timeout leaves the result unconfirmed.
 - Firmware caches the last eight results per connection. Request IDs must increase monotonically; older evicted IDs are INVALID. Same ID + identical bytes returns the cached Result without another vibration. Same ID + different bytes returns INVALID without actuation. Resolve duplicates before other state checks.
-- Drop notification/command state on disconnect or reboot. Never replay persisted PREVIEW requests. Update bootSession after reboot.
-- A lost connection, radio shutdown, backgrounded app, invalid response or timeout cannot report success. Phone backgrounding cancels setup; there is no background BLE entitlement or automatic reconnect.
+- Clear command and notification state on disconnect or reboot. Preview requests are connection-local. Generate a new bootSession after reboot.
+- Disconnect, radio shutdown, app backgrounding or a malformed Result clears readiness and leaves a pending request unconfirmed. A three-second Result timeout marks the request unconfirmed while the BLE connection can remain active. Results with a different request ID are ignored. Reconnect from the app after backgrounding.
 - Enforce the earlier proposal's setup limits: 30 s of command inactivity or 60 s total, whichever comes first. Status reads do not extend the window. Recovery and any setup-entry gesture must be implemented and documented by Raul; the proposed recovery target is 10 s in the measured bench environment.
 
-## Raul's original integration checklist
+## Hardware integration checklist
 
-Steps 2–5 now have a compiled bench implementation (excluding actual sensor recovery). The [current handoff](../../../docs/Raul-Handoff.md) identifies what remains.
+The service, codec, validation and scheduler are implemented. Use the [current handoff](../../../docs/Raul-Handoff.md) for ownership and integration order.
 
 1. Confirm installed Nano 33 IoT, NINA firmware, ArduinoBLE version, driver wiring and physical setup-entry method. Record the exact versions.
-2. Add service/characteristics and 20-byte encoding with byte-vector tests. DeviceInfo should be testable before the motor is enabled.
-3. Advertise only the bracelet phone service during bounded setup. Confirm the bracelet's central/peripheral transition; do not claim concurrency from library support alone.
-4. Parse and validate PREVIEW, return matching Result, add duplicate suppression and BUSY behavior.
-5. Implement finite nonblocking motor output, stop-on-disconnect, timeout recovery and household-alert priority.
+2. Flash the supplied firmware and verify DeviceInfo before testing the motor.
+3. Verify advertising within the setup window and measure the central/peripheral transition.
+4. Inject valid, duplicate and invalid commands; check Result IDs, duplicate handling and BUSY behavior.
+5. Measure motor output, disconnect stopping and setup deadlines. Integrate sensor recovery and household-alert priority.
 6. Measure the pattern and test alongside the phone app. Push firmware through the team's normal GitHub process with evidence and the agreed protocol version.
 
 ## Joint bench acceptance
@@ -138,4 +138,4 @@ Record serial logs, exact request/result bytes, firmware commit, phone/iOS versi
 
 ## Apple implementation references
 
-The app follows service-filtered [Core Bluetooth scanning](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/scanforperipherals(withservices:options:)), [write-with-response semantics](https://developer.apple.com/documentation/corebluetooth/cbperipheral/writevalue(_:for:type:)), and a separately subscribed application Result. The offline concept explorer uses [WKWebView local file loading](https://developer.apple.com/documentation/webkit/wkwebview/loadfileurl(_:allowingreadaccessto:)); it has no BLE bridge.
+The app follows service-filtered [Core Bluetooth scanning](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/scanforperipherals(withservices:options:)), [write-with-response semantics](https://developer.apple.com/documentation/corebluetooth/cbperipheral/writevalue(_:for:type:)), and a separately subscribed application Result. The offline concept explorer uses [WKWebView local file loading](https://developer.apple.com/documentation/webkit/wkwebview/loadfileurl(_:allowingreadaccessto:)). Native screens handle BLE commands.

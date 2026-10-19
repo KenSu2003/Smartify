@@ -6,7 +6,7 @@
 namespace smartify {
 enum class Mode : uint8_t { normal=1, setup=2, recovering=3 };
 struct Reply { bool available=false; std::array<uint8_t,20> bytes{}; };
-// Hardware-independent phone-link state machine. No allocation, sleeps, or persistence.
+// Phone-link state machine with fixed storage and elapsed-time scheduling.
 // All time differences use unsigned subtraction, including millis() wraparound.
 class PhoneLink {
 public:
@@ -34,8 +34,8 @@ public:
     if (elapsed>=450u) { preview_=motor_=false; return; }
     motor_=elapsed<150u || elapsed>=300u;
   }
-  // Future alert arbiter calls this BEFORE applying its own output. The phone
-  // layer stops only its preview and exits setup; it does not synthesize alerts.
+  // The alert arbiter calls this before taking control of the motor.
+  // Stop the phone preview and exit setup so the alert can run.
   void setPriorityAlert(bool active) {
     priorityAlert_=active;
     if (active) disconnect();
@@ -45,7 +45,7 @@ public:
     if (!connected_ || !bytes || size!=20) return {};
     const uint32_t id=read32(bytes+2);
     if (!id) return {};
-    // Duplicate resolution precedes BUSY/validation so accepted writes are never replayed.
+    // Resolve duplicates before BUSY/validation to return the original result.
     for (const auto& entry:cache_) {
       if (entry.id==id) {
         if (std::memcmp(bytes,entry.command.data(),20)!=0) return result(bytes,1);
@@ -76,7 +76,7 @@ public:
     std::memset(out,0,20); out[0]=1; out[1]=3;
     for (int i=0;i<4;++i) out[2+i]=uint8_t(source>>(8*i));
     for (int i=0;i<8;++i) out[6+i]=uint8_t(boot>>(8*i));
-    out[14]=motorReady_?2:0; // Never claim sensor concurrency without measurements.
+    out[14]=motorReady_?2:0; // Bit 1: preview available. Bit 0 stays clear until sensor concurrency is verified.
     out[16]=1; out[17]=static_cast<uint8_t>(mode_);
   }
   Mode mode() const { return mode_; }
@@ -89,13 +89,13 @@ private:
     return uint32_t(b[0]) | uint32_t(b[1])<<8 | uint32_t(b[2])<<16 | uint32_t(b[3])<<24;
   }
   static bool validPreview(const uint8_t* b) {
-    // expectedConfigRevision is deliberately ignored for PREVIEW by the wire contract.
+    // PREVIEW leaves configuration unchanged and ignores expectedConfigRevision.
     return b[0]==1 && b[1]==4 && read32(b+10)==2 && read32(b+14)==0 && !b[18] && !b[19];
   }
   static Reply result(const uint8_t* command,uint8_t status) {
     Reply reply; reply.available=true; reply.bytes[0]=1; reply.bytes[1]=command[1];
     std::memcpy(reply.bytes.data()+2,command+2,4); reply.bytes[6]=status;
-    // No clock, persisted configuration, or alarm exists in this bench firmware.
+    // Clock and configuration fields stay zero until those features are integrated.
     return reply;
   }
   void clearSession() {

@@ -1,30 +1,31 @@
-# Shared demo validation
+# Browser demo validation
 
-## Verified in this implementation
+**Result: 25 Node tests and 6 Python tests passed.**
 
-- Distribution/resource tests: the server entry's local script, stylesheet, manifest and icon references exist; the standalone HTML has no external resource dependencies; its embedded JPEG equals the source prototype photo.
-- Pure JavaScript tests: alarm state/draft/readback recovery, appearance scenes, welcome timing, motion cancellation, signal progression, selected wiring links and photo target geometry.
-- Worker handler tests in Node (no browser): offline index/photo retrieval under a subpath, pass-through for other origins/unknown files/non-GET requests, scope-specific old-cache cleanup, and failed installation when a required asset is absent.
-- Local-server tests use disposable fixtures, not the demo: GET/HEAD, JavaScript/manifest types, no-cache/nosniff headers, missing-resource 404, unsupported POST, no directory listings, hidden files, traversal and escaping symlinks.
-- Generated outputs are reproducible; script syntax and standalone CSP hashes are checked. The launcher's help works outside the repository directory.
-- A fresh Git archive extracted outside the course workspace passes the suite and regenerates an identical standalone file.
-- A Windows CP1252 filesystem-default regression first reproduced mismatched inline-script hashes. Explicit UTF-8 reads and byte-exact LF writes now preserve valid CSP hashes; the regression passes.
+## Automated checks
 
-The package tests were first run against missing deliverables, then passed with the implementation. Server and worker tests likewise failed before their implementations existed. The native iPhone and firmware files are unchanged from the preceding verified foundation; their earlier results are in [Validation.md](Validation.md).
-
-Final verification: **25 Node checks and 6 Python checks passed**. An independent read-only review identified the Windows regeneration issue above, which was fixed; no other actionable issues were reported. Actual Windows execution remains unverified.
-
-## Manual acceptance still needed
-
-No local demo, alternate-server UI or bundled WebView was navigated or automated, following the standing restriction. Consequently these are **not claimed as tested**:
-
-| Platform | Team check |
+| Area | Coverage |
 |---|---|
-| iPhone Safari | Safe areas, portrait/landscape, 3D drag/pinch, focused part and photo transitions, keyboard/picker behavior, VoiceOver and Larger text |
-| Android Chrome | The same flow, TalkBack, viewport/keyboard resizing and low-power device performance |
-| Desktop Safari/Chrome/Edge | Direct-file launch, browser-local persistence policy, keyboard navigation, layout and animations |
-| Windows launcher | `Start-Demo.cmd` on an actual Windows installation with Python 3 |
-| Secure-context installation | Manifest/install UI, storage quota failures, actual browser worker lifecycle and reopen/offline behavior |
-| Private/LAN access | Raul/Ken repository permissions, download on their machines, firewall and Wi-Fi isolation |
+| Distribution | Local asset references resolve. The standalone HTML contains its scripts, icons and photo. The embedded photo matches the source JPEG. |
+| App logic | Alarm drafts and save recovery, wallpaper scenes, welcome timing, motion cancellation, wiring selection and photo targets |
+| Offline cache | Index/photo retrieval under a subpath, request filtering, cleanup within the app's cache scope, and failed installation when an asset is missing |
+| Local server | GET/HEAD, content types, cache headers, missing files, unsupported POST, directory listings, hidden paths, traversal and symlink escapes |
+| Packaging | Repeatable output from a fresh Git archive; JavaScript syntax; inline-script CSP hashes; launcher help from another directory |
+| Windows encoding | Simulated CP1252 file defaults produce valid UTF-8 output and matching CSP hashes |
 
-The code supplies responsive browser editions for iOS and Android, plus the existing native iPhone project. No native Android application/APK or cross-platform hardware BLE implementation was added. No real alarm, household alert, battery reading, radio transaction or motor movement is verified by this browser demo.
+Worker tests run in Node. Server tests use temporary files. Browser rendering and device interaction are covered by the manual checks below.
+
+Code review found a Windows text-encoding issue in the packager. Explicit UTF-8 reads and LF output fixed it; the regression test passes. The native app and firmware results are recorded in [integration validation](Validation.md).
+
+## Manual checks to run
+
+| Platform | Check |
+|---|---|
+| iPhone Safari | Safe areas, rotation, 3D drag/pinch, component/photo transitions, keyboard, VoiceOver and Larger text |
+| Android Chrome | Touch controls, TalkBack, keyboard resizing and performance |
+| Desktop Safari/Chrome/Edge | Direct-file launch, saved state, keyboard navigation, layout and animation |
+| Windows | Start-Demo.cmd with Python 3 |
+| HTTPS installation | Install menu, offline reopening, storage errors and updates |
+| Team computers | Repository access, ZIP download, firewall and local Wi-Fi access |
+
+The browser editions simulate device connections, alarms and vibration patterns. Real BLE control is implemented in the native iPhone app. Android currently uses the browser edition.

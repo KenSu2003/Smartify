@@ -1,4 +1,4 @@
-// Smartify phone-link BENCH firmware; no household sensor receiver is included.
+// Smartify phone-link firmware for connection and motor bench tests.
 // Original motor baseline: KenSu2003/Smartify bracelet@ab53f51, ERM / library 1 / effect 14.
 #include <Arduino.h>
 #include <Wire.h>
@@ -16,8 +16,8 @@ constexpr char kService[]="19B20000-E8F2-537E-4F6C-D104768A1214";
 BLEService phoneService(kService);
 BLECharacteristic infoCharacteristic("19B20001-E8F2-537E-4F6C-D104768A1214",BLERead,20,true);
 // Keep received length. ArduinoBLE pads fixed-length short writes and truncates
-// oversized writes; a 21-byte guard capacity prevents an oversized prefix from
-// masquerading as a valid 20-byte command. Every accepted command is exactly 20.
+// oversized writes. A 21-byte buffer preserves an oversized length so validation
+// can reject it. Accepted commands are exactly 20 bytes.
 BLECharacteristic commandCharacteristic("19B20002-E8F2-537E-4F6C-D104768A1214",BLEWrite,21,false);
 BLECharacteristic resultCharacteristic("19B20003-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify,20,true);
 Adafruit_DRV2605 haptic;
@@ -88,7 +88,7 @@ void openSetup() {
     logLine("SETUP unavailable: check BLE startup and identity"); return;
   }
   if (!phone.enterSetup(millis())) { logLine("SETUP unchanged: already open or priority alert active"); return; }
-  // Reset readable Result only before a connection; never notify an all-zero Result.
+  // Clear the initial Result before connecting; notify after receiving a command.
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
   refreshInfo();
   if (!BLE.advertise()) { closeSetup(); logLine("BLE advertising failed"); return; }
@@ -111,7 +111,7 @@ void pollSerial() {
     if (open && !serialWasOpen) printStatus();
     serialWasOpen=open;
   }
-  // Bound input work per loop; an overlong line is discarded, never suffix-matched.
+  // Limit input work per loop and discard the entire line if it exceeds the buffer.
   for (uint8_t n=0;n<16 && Serial.available();++n) {
     const char c=char(Serial.read());
     if(c=='\r') continue;
@@ -130,7 +130,7 @@ void pollSerial() {
 }
 
 void setup() {
-  Serial.begin(115200); // Never wait for a host terminal.
+  Serial.begin(115200); // Continue startup while the terminal connects.
   Wire.begin();
   motorReady=haptic.begin();
   if (motorReady) {
@@ -139,7 +139,7 @@ void setup() {
   }
   phone=smartify::PhoneLink(motorReady);
   // The same SAMD21 identity word is used by the existing doorbell prototype.
-  // It is an identifier, not a credential; detect collisions during enrollment.
+  // Check for duplicate source IDs during device enrollment.
   sourceID=*(const volatile uint32_t*)0x0080A00C;
   radioReady=BLE.begin();
   if (!radioReady) return;
@@ -159,7 +159,7 @@ void setup() {
   commandCharacteristic.setEventHandler(BLEWritten,onCommand);
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
   refreshInfo();
-  // Read radio version for the bench record; this is not a concurrency assertion.
+  // Include the radio version in the bench record.
   uint8_t hv=0,lv=0; uint16_t hr=0,m=0,ls=0;
   if (HCI.readLocalVersion(hv,hr,lv,m,ls)==0) {
     char text[96]; snprintf(text,sizeof(text),"Radio HCI revision=%u LMP subversion=%u",hr,ls); logLine(text);
@@ -171,7 +171,7 @@ void loop() {
   if (wasSetup && phone.mode()!=smartify::Mode::setup) shutdownPending=true;
   if (shutdownPending) closeSetup();
   pollSerial();
-  if (radioReady) BLE.poll(); // No scan/connect, blocking delays, or motor loops.
+  if (radioReady) BLE.poll(); // Process pending peripheral events.
   phone.tick(millis()); applyMotor();
   if (wasSetup && phone.mode()!=smartify::Mode::setup) shutdownPending=true;
   if (shutdownPending) closeSetup();

@@ -10,7 +10,7 @@ const INDEX = new URL('index.html', SCOPE).href;
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
   // Keep the current page and its model interaction intact. A new version waits
-  // until all old tabs close; do not force skipWaiting or reload an active draft.
+  // until all old tabs close, preserving the active page and its draft.
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(

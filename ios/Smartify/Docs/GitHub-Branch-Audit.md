@@ -1,6 +1,6 @@
 # GitHub branch audit — October 18, 2026
 
-Repository: [KenSu2003/Smartify](https://github.com/KenSu2003/Smartify). The authenticated GitHub **Branches → All** view listed exactly six branches. Each branch's live commit link was checked. All five non-main heads match the complete source archives already retained in `docs/reviews/2026-10-18-github-snapshots/`; their archive hashes are recorded in `manifest.json`. Main's live tree contains README and LICENSE.
+Repository: [KenSu2003/Smartify](https://github.com/KenSu2003/Smartify). This audit was taken before the iPhone and shared-demo branches were created. GitHub listed the six prototype branches below. Their commit IDs were checked against source snapshots retained in the course workspace.
 
 | Branch | Verified head | Relevant contents |
 |---|---|---|
@@ -11,8 +11,10 @@ Repository: [KenSu2003/Smartify](https://github.com/KenSu2003/Smartify). The aut
 | [doorbell-node](https://github.com/KenSu2003/Smartify/tree/doorbell-node) | `0116c73a0743027de88a185d5ce43410ed9eb30a` | Doorbell bench sketch, button logic and tests |
 | [fire-alarm](https://github.com/KenSu2003/Smartify/tree/fire-alarm) | `2a0ac4a2724c931a7be7559d3b74abe101a7fb1a` | Experimental alarm stimulus and serial test |
 
-Recursive inspection of the matching full snapshots found no Swift source, Xcode project/workspace/scheme, Swift package, Flutter application, or implementation of the proposed `19B20000` phone service. Source searches included `SwiftUI`, `CBCentralManager`, `CBPeripheralManager`, `DeviceInfo`, `PREVIEW`, and the service prefix. The bracelet implementation drives effect 14 using blocking test loops; it is not yet an application-command receiver.
+These snapshots contain the hardware prototypes. The bracelet branch runs effect 14 in blocking test loops. The native app and `19B20000` phone service were added later on `feat/iphone-bracelet-link`.
 
-**Conclusion:** the requested native iPhone app and compatible phone-to-bracelet interface are absent from every current branch. The new `ios/Smartify` project is local work created after this inspection, not an existing GitHub feature. No remote branch, commit or pull request was created. The local Sprint 3 Mac receiver is a doorbell test tool; it is not an iPhone app and is not present in the current remote doorbell branch.
+## Current location
 
-Scope: current branch tips, not every deleted branch, historic commit, fork or unmerged external contribution. This report is tied to the exact commits above; subsequent pushes require another check.
+The native iPhone app and phone-link firmware were added after this audit on [feat/iphone-bracelet-link](https://github.com/KenSu2003/Smartify/tree/feat/iphone-bracelet-link). The [feat/shared-platform-demo](https://github.com/KenSu2003/Smartify/tree/feat/shared-platform-demo) branch also includes the browser demo and team launchers.
+
+The table above records the prototype revisions inspected on October 18, 2026.

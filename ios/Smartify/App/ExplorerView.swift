@@ -18,7 +18,7 @@ private struct OfflineExplorer: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        // Deliberately no script-message handler: the concept cannot send BLE commands.
+        // The WebView handles model interaction; native screens own BLE commands.
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.isOpaque = false; view.backgroundColor = .clear
