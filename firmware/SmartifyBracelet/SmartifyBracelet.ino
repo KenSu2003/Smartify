@@ -7,6 +7,7 @@
 #include <Adafruit_DRV2605.h>
 #include "PhoneLink.h"
 #include "DeferredDiagnostics.h"
+#include "EventJournal.h"
 
 #if !defined(ARDUINO_SAMD_NANO_33_IOT)
 #error "This adapter is for Arduino Nano 33 IoT only. Verify board, motor, and wiring before porting."
@@ -20,6 +21,11 @@ BLECharacteristic infoCharacteristic("19B20001-E8F2-537E-4F6C-D104768A1214",BLER
 // can reject it. Accepted commands are exactly 20 bytes.
 BLECharacteristic commandCharacteristic("19B20002-E8F2-537E-4F6C-D104768A1214",BLEWrite,21,false);
 BLECharacteristic resultCharacteristic("19B20003-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify,20,true);
+BLECharacteristic syncControlCharacteristic("19B20004-E8F2-537E-4F6C-D104768A1214",BLEWrite,21,false);
+BLECharacteristic syncStatusCharacteristic("19B20005-E8F2-537E-4F6C-D104768A1214",BLERead,20,true);
+BLECharacteristic syncEventCharacteristic("19B20006-E8F2-537E-4F6C-D104768A1214",BLERead,20,true);
+smartify::EventJournal eventJournal;
+smartify::ExtendedMillis eventClock;
 Adafruit_DRV2605 haptic;
 smartify::PhoneLink phone(false);
 smartify::DeferredDiagnostics diagnostics;
@@ -50,12 +56,30 @@ void logPacket(const char* label,const uint8_t* data,size_t size) {
   diagnostics.packet(label,data,size);
 }
 
+void clearSyncSnapshot() {
+  eventJournal.clearSnapshot();
+  syncStatusCharacteristic.writeValue(eventJournal.snapshotBytes().data(),20);
+  syncEventCharacteristic.writeValue(eventJournal.eventBytes().data(),20);
+}
+
+void onSyncControl(BLEDevice, BLECharacteristic characteristic) {
+  uint8_t bytes[21]; const int length=characteristic.readValue(bytes,sizeof(bytes));
+  phone.tick(millis()); applyMotor();
+  if (phone.connected() && phone.mode()==smartify::Mode::setup && !phone.previewActive()) {
+    eventJournal.control(bytes,length>0?size_t(length):0,bootSession,eventClock.update(millis()));
+  } else eventJournal.clearSnapshot();
+  syncStatusCharacteristic.writeValue(eventJournal.snapshotBytes().data(),20);
+  syncEventCharacteristic.writeValue(eventJournal.eventBytes().data(),20);
+}
+
 void onConnect(BLEDevice) {
+  clearSyncSnapshot();
   if (!phone.connect(millis())) { shutdownPending=true; return; }
   logLine("PHONE connected; sensor reception is NOT implemented in this bench build");
 }
 
 void onDisconnect(BLEDevice) {
+  clearSyncSnapshot();
   phone.disconnect(); applyMotor(); shutdownPending=true;
   logLine("PHONE disconnected; preview cleared");
 }
@@ -72,6 +96,7 @@ void onCommand(BLEDevice, BLECharacteristic characteristic) {
 }
 
 void closeSetup() {
+  clearSyncSnapshot();
   phone.disconnect(); applyMotor();
   if (radioReady) {
     BLE.stopAdvertise();
@@ -153,10 +178,15 @@ void setup() {
   phoneService.addCharacteristic(infoCharacteristic);
   phoneService.addCharacteristic(commandCharacteristic);
   phoneService.addCharacteristic(resultCharacteristic);
+  phoneService.addCharacteristic(syncControlCharacteristic);
+  phoneService.addCharacteristic(syncStatusCharacteristic);
+  phoneService.addCharacteristic(syncEventCharacteristic);
   BLE.addService(phoneService);
   BLE.setEventHandler(BLEConnected,onConnect);
   BLE.setEventHandler(BLEDisconnected,onDisconnect);
   commandCharacteristic.setEventHandler(BLEWritten,onCommand);
+  syncControlCharacteristic.setEventHandler(BLEWritten,onSyncControl);
+  clearSyncSnapshot();
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
   refreshInfo();
   // Include the radio version in the bench record.
@@ -167,6 +197,7 @@ void setup() {
 }
 
 void loop() {
+  eventClock.update(millis());
   phone.tick(millis()); applyMotor();
   if (wasSetup && phone.mode()!=smartify::Mode::setup) shutdownPending=true;
   if (shutdownPending) closeSetup();

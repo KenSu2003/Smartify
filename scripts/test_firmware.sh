@@ -9,3 +9,6 @@ trap 'rm -rf "$task_build"' EXIT HUP INT TERM
 "${CXX:-c++}" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I "$task_root/tests/fakes" "$task_root/tests/adapter_timing.cpp" -o "$task_build/adapter-tests"
 "$task_build/adapter-tests"
+"${CXX:-c++}" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+  "$task_root/tests/event_journal.cpp" -o "$task_build/event-tests"
+"$task_build/event-tests"
