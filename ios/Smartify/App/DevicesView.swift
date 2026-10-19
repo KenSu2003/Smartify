@@ -43,7 +43,7 @@ struct DevicesView: View {
                     LabeledContent("Mode", value: device.mode.label)
                     LabeledContent("Protocol", value: "1")
                     LabeledContent("Pattern version", value: String(device.patternVersion))
-                    Button("Refresh information") { bracelet.refresh() }.disabled(bracelet.pending)
+                    Button("Refresh information") { bracelet.refresh() }.disabled(bracelet.pending || bracelet.syncing)
                 } header: { Text("Bracelet") } footer: {
                     if !device.concurrentAlerts { Text("Household alerts are unavailable during phone setup. Disconnect when finished.") }
                 }.listRowBackground(SmartifyStyle.surface)

@@ -23,6 +23,10 @@ The UUID suffix is `-E8F2-537E-4F6C-D104768A1214`: service `19B20000`, info `19B
 5. Restore sensor reception after setup. Enter Normal mode after validating the sensor, subscribing and reading fresh state. Measure the proposed ten-second recovery target. Current firmware stays in Recovering mode with advertising off.
 6. Test central/peripheral concurrency before enabling capability bit 0. Bit 1 enables finite preview. Define enrollment and pairing before use beyond the team bench.
 
+## Event journal integration
+
+The [event sync interface](Event-Sync.md) is implemented. Feed verified sensor events into `eventJournal.record` and update receiver state from the real receiver. Its default is unavailable. Test actual node identity/session counters, duplicate delivery, buffer overflow, interrupted sync, board reboot and receiver recovery using the acceptance table in that document. Sync does not activate the motor or extend setup deadlines.
+
 ## Integration order
 
 Run the phone-link bench tests, then add the setup gesture and sensor receiver. Measure and agree the vibration patterns before updating the teaching animation. Time synchronization, persistent alarms and daily reminder configuration follow those steps.

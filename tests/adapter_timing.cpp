@@ -12,6 +12,15 @@ int main() {
   // Skip setup's physical SAMD identity read; initialize the actual runtime state.
   motorReady=radioReady=identityReady=wasSetup=true;
   phone=smartify::PhoneLink(true); CHECK(phone.enterSetup(0)); CHECK(phone.connect(0));
+  // Exercise the production GATT callback and retain history across disconnect.
+  bootSession=9;
+  CHECK(eventJournal.record(42,1,1,1,0,0));
+  uint8_t begin[20]={1,1,7,0,0,0,9};
+  syncControlCharacteristic.writeValue(begin,20); onSyncControl(BLEDevice{},syncControlCharacteristic);
+  CHECK(syncStatusCharacteristic.data[0]==1 && syncStatusCharacteristic.data[14]==1);
+  uint8_t select[20]={1,2,7,0,0,0,9,0,0,0,0,0,0,0,1};
+  syncControlCharacteristic.writeValue(select,20); onSyncControl(BLEDevice{},syncControlCharacteristic);
+  CHECK(syncEventCharacteristic.data[0]==1 && syncEventCharacteristic.data[4]==1);
   const uint8_t packet[]={1,4,42,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0};
   commandCharacteristic.writeValue(packet,20);
   onCommand(BLEDevice{},commandCharacteristic);
@@ -35,5 +44,13 @@ int main() {
   testNow=1010; onDisconnect(BLEDevice{});
   CHECK(haptic.transitions.back()==std::make_pair(1010u,false));
   CHECK(testNow==1010); CHECK(!phone.motorOn());
+  CHECK(syncStatusCharacteristic.data[0]==0 && syncEventCharacteristic.data[0]==0);
+  syncControlCharacteristic.writeValue(begin,20); onSyncControl(BLEDevice{},syncControlCharacteristic);
+  CHECK(syncStatusCharacteristic.data[0]==0);
+  CHECK(phone.enterSetup(1010)); CHECK(phone.connect(1010));
+  onSyncControl(BLEDevice{},syncControlCharacteristic);
+  CHECK(syncStatusCharacteristic.data[14]==1);
+  syncControlCharacteristic.writeValue(begin,19); onSyncControl(BLEDevice{},syncControlCharacteristic);
+  CHECK(syncStatusCharacteristic.data[0]==0 && syncEventCharacteristic.data[0]==0);
   std::puts("PASS: production adapter transitions remain 0/150/300/450ms with a stalled USB diagnostic sink; disconnect stops before logging");
 }

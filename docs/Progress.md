@@ -1,15 +1,16 @@
-# Integration milestones — October 18, 2026
+# Integration milestones — October 19, 2026
 
 | Milestone | Result |
 |---|---|
 | Phone-link core | Packet validation, setup limits, duplicate handling and finite preview scheduler implemented; six sanitizer-tested groups pass |
 | Arduino adapter | Nano 33 IoT / DRV2605L integration compiles with pinned dependencies |
-| iPhone compatibility | C++ vectors match the Swift codec; eight Swift tests pass |
-| Native app | Five simulator UI tests and unsigned Release build pass |
+| iPhone compatibility | C++ vectors match the Swift codec; 17 Swift tests pass |
+| Native app | Eight simulator UI tests and unsigned Release build pass |
 | Timing fix | Deferred USB diagnostics; production-adapter regression verifies 0/150/300/450 ms transitions |
+| Event sync | Fixed snapshots, 32-record firmware journal, atomic phone history and native status/history views implemented |
 | Shared browser demo | iPhone, Android and desktop browser package published with team launchers and instructions |
 
-Final firmware build: 65,212 bytes flash and 7,920 bytes global RAM.
+Current firmware build: 67,060 bytes flash and 9,716 bytes global RAM.
 
 ## Design decisions
 

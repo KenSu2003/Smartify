@@ -17,7 +17,7 @@ The optional 3D explorer remains a concept: rotating, component focus, wiring, I
 
 - Implemented: service-filtered discovery; explicit selection; connection/discovery timeout; characteristic validation; notification subscription; DeviceInfo read/refresh; one serialized PREVIEW write; correlated Result; timeout/disconnect/radio/background cleanup; explicit development simulation.
 - Matching bench firmware supplied: phone service, bounded setup, finite trigger scheduler, duplicate suppression and cancellation. Pending: physical motor measurement, real-radio validation, physical setup gesture and household sensor recovery. Measure motor output during the joint bench test.
-- Alarm configuration and live household sensor status are not implemented in this increment. The Alarm tab shows feature availability. Home shows the phone connection state.
+- Receiver status snapshots and retained events sync after connection and on Refresh. Home shows the last sync and three recent events; saved history remains available offline. Real sensor reception and alarm configuration are the next integrations. See [event sync](../../docs/Event-Sync.md).
 - English interface, native Dynamic Type, VoiceOver labels, system Reduce Motion and restrained SF Symbols. Next: physical-device and assistive-technology testing.
 
 ## Structure

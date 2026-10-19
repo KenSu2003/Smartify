@@ -26,7 +26,7 @@ struct SmartifyRoot: View {
                 ContentUnavailableView {
                     Label("Alarm setup comes next", systemImage: "alarm")
                 } description: {
-                    Text("This build focuses on your bracelet connection and a single vibration test. Alarm configuration is not available yet.")
+                    Text("Connect your bracelet, sync recent events and try a vibration. Alarm configuration comes in a later update.")
                 }
                 .background(SmartifyStyle.background).navigationTitle("Alarm")
             }.tabItem { Label("Alarm", systemImage: "alarm") }.tag(1)

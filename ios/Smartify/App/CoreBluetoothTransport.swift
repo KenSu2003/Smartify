@@ -14,6 +14,13 @@ import SmartifyCore
     private var infoCharacteristic: CBCharacteristic?
     private var commandCharacteristic: CBCharacteristic?
     private var resultCharacteristic: CBCharacteristic?
+    private var syncControl: CBCharacteristic?
+    private var syncSnapshot: CBCharacteristic?
+    private var syncEvent: CBCharacteristic?
+    private var syncTransaction = SyncTransaction()
+    private var syncID: UInt32 = 0
+    private var syncCapturedAt = Date()
+    private var syncDeadline: Task<Void, Never>?
     private var info: DeviceInfo?
     private var subscribed = false
     private var ready = false
@@ -54,13 +61,44 @@ import SmartifyCore
     }
 
     func refresh() {
-        guard ready, let p = active, let c = infoCharacteristic else { return }
+        guard ready, !syncTransaction.active, let p = active, let c = infoCharacteristic else { return }
         ready = false; info = nil
         onEvent?(.status(.connecting, "Reading bracelet information…"))
         handshakeTimeout(); p.readValue(for: c)
     }
 
+    func sync() {
+        guard ready, !syncTransaction.active, let info, syncControl != nil, syncSnapshot != nil, syncEvent != nil else { return }
+        guard syncID < UInt32.max else { fail("Reconnect to start another sync."); return }
+        syncID += 1; syncCapturedAt = Date()
+        do {
+            let action = try syncTransaction.begin(requestID: syncID, boot: info.bootSession, now: ProcessInfo.processInfo.systemUptime)
+            onEvent?(.syncing)
+            syncDeadline?.cancel()
+            syncDeadline = Task { @MainActor [weak self] in
+                do { try await Task.sleep(for: .seconds(20)) } catch { return }
+                guard let self, !Task.isCancelled, self.syncTransaction.active else { return }
+                self.fail(SyncError.timedOut.localizedDescription)
+            }
+            performSync(action)
+        } catch { fail(error.localizedDescription) }
+    }
+    private func performSync(_ action: SyncAction) {
+        guard let p = active else { return }
+        if case .finished(let snapshot, let events) = action {
+            timer?.cancel(); syncDeadline?.cancel()
+            onEvent?(.synchronized(snapshot, events, syncCapturedAt)); return
+        }
+        setTimeout(seconds: 3) { [weak self] in self?.fail(SyncError.timedOut.localizedDescription) }
+        switch action {
+        case .write(let data): if let c=syncControl { p.writeValue(data, for:c, type:.withResponse) }
+        case .readSnapshot: if let c=syncSnapshot { p.readValue(for:c) }
+        case .readEvent: if let c=syncEvent { p.readValue(for:c) }
+        case .finished: break
+        }
+    }
     func write(_ data: Data) {
+        guard !syncTransaction.active else { return }
         guard ready, let p = active, p.state == .connected, let c = commandCharacteristic else {
             fail("The bracelet is no longer ready. Reconnect to try again."); return
         }
@@ -70,6 +108,8 @@ import SmartifyCore
     func disconnect() { cleanup(); onEvent?(.status(.idle, "Connect when you want to check or test your bracelet.")) }
 
     private func cleanup() {
+        syncTransaction.cancel(); syncDeadline?.cancel(); syncDeadline=nil
+        syncControl=nil; syncSnapshot=nil; syncEvent=nil
         timer?.cancel(); timer = nil; pendingScan = false; scanning = false; central?.stopScan()
         if let p = active {
             retiring.insert(p.identifier)
@@ -94,7 +134,7 @@ import SmartifyCore
     private func becomeReady() {
         guard !ready, let info, subscribed, let p = active, commandCharacteristic != nil else { return }
         timer?.cancel(); ready = true
-        onEvent?(.ready(info, p.name ?? "Smartify Bracelet"))
+        onEvent?(.ready(info, p.name ?? "Smartify Bracelet", syncControl != nil))
     }
     private func publishRadioState() {
         let message: String
@@ -138,7 +178,7 @@ import SmartifyCore
         guard error == nil, let service = p.services?.first(where: { $0.uuid == serviceID }) else {
             fail("This bracelet does not expose the Smartify phone service."); return
         }
-        p.discoverCharacteristics([CBUUID(string: BraceletUUID.deviceInfo), CBUUID(string: BraceletUUID.command), CBUUID(string: BraceletUUID.result)], for: service)
+        p.discoverCharacteristics([CBUUID(string: BraceletUUID.deviceInfo), CBUUID(string: BraceletUUID.command), CBUUID(string: BraceletUUID.result), CBUUID(string: SyncUUID.control), CBUUID(string: SyncUUID.snapshot), CBUUID(string: SyncUUID.event)], for: service)
     }
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard p === active, service.uuid == serviceID else { return }
@@ -149,6 +189,14 @@ import SmartifyCore
               let r = chars.first(where: { $0.uuid == CBUUID(string: BraceletUUID.result) }), r.properties.contains([.read, .notify]) else {
             fail("The bracelet firmware is missing a required phone interface."); return
         }
+        let sc=chars.first { $0.uuid == CBUUID(string: SyncUUID.control) }
+        let ss=chars.first { $0.uuid == CBUUID(string: SyncUUID.snapshot) }
+        let se=chars.first { $0.uuid == CBUUID(string: SyncUUID.event) }
+        let hasAny = sc != nil || ss != nil || se != nil
+        if hasAny && !(sc?.properties.contains(.write) == true && ss?.properties.contains(.read) == true && se?.properties.contains(.read) == true) {
+            fail("The bracelet event sync interface is incomplete. Update its firmware."); return
+        }
+        syncControl=sc; syncSnapshot=ss; syncEvent=se
         infoCharacteristic = i; commandCharacteristic = c; resultCharacteristic = r
         p.setNotifyValue(true, for: r); p.readValue(for: i)
     }
@@ -164,9 +212,22 @@ import SmartifyCore
             do { info = try DeviceInfo.decode(data); becomeReady() }
             catch { fail(error.localizedDescription) }
         } else if c === resultCharacteristic, ready { onEvent?(.result(data)) }
+        else if ready, syncTransaction.active {
+            do {
+                if c === syncSnapshot { performSync(try syncTransaction.receiveSnapshot(data, now:ProcessInfo.processInfo.systemUptime)) }
+                else if c === syncEvent { performSync(try syncTransaction.receiveEvent(data, now:ProcessInfo.processInfo.systemUptime)) }
+            } catch { fail(error.localizedDescription) }
+        }
     }
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
-        guard p === active, c === commandCharacteristic else { return }
+        guard p === active else { return }
+        if c === syncControl, syncTransaction.active {
+            guard error == nil else { fail("Sync could not complete. Reconnect to try again."); return }
+            do { performSync(try syncTransaction.acknowledged(now:ProcessInfo.processInfo.systemUptime)) }
+            catch { fail(error.localizedDescription) }
+            return
+        }
+        guard c === commandCharacteristic else { return }
         if error != nil { fail("The request could not be confirmed. Reconnect before trying again.") }
         else { onEvent?(.writeAcknowledged) }
     }

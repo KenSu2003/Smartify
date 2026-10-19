@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var settings = false
     @State private var explorer = false
+    @State private var history = false
     let showDevices: () -> Void
     var body: some View {
         ZStack {
@@ -35,9 +36,7 @@ struct HomeView: View {
                         Button(bracelet.isReady ? "View bracelet" : "Connect bracelet", action: showDevices)
                             .buttonStyle(PrimaryAction()).accessibilityIdentifier("home-connect")
                     }.padding(22).background(SmartifyStyle.surface.opacity(0.9), in: RoundedRectangle(cornerRadius: 24))
-                    Text("Household alerts will appear here once device status is available.")
-                        .font(.footnote).foregroundStyle(SmartifyStyle.silver)
-                        .padding(.horizontal, 4).fixedSize(horizontal: false, vertical: true)
+                    EventSummaryView { history = true }
                 }.padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 30)
             }
         }.foregroundStyle(SmartifyStyle.text).navigationTitle("Smartify")
@@ -49,5 +48,6 @@ struct HomeView: View {
             }
             .sheet(isPresented: $settings) { SettingsView() }
             .sheet(isPresented: $explorer) { ExplorerView() }
+            .sheet(isPresented: $history) { EventHistoryView() }
     }
 }

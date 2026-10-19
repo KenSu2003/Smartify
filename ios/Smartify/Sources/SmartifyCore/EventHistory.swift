@@ -33,6 +33,10 @@ public struct EventHistory: Codable, Equatable, Sendable {
         for event in events {
             let item=SavedEvent(boot:snapshot.boot,sequence:event.sequence,source:event.source,sourceEventID:event.sourceEventID,
                                 kind:event.kind,outcome:event.outcome,occurredAt:capturedAt.addingTimeInterval(-Double(event.ageSeconds)))
+            if let existing=saved.first(where:{ $0.id == item.id }) {
+                guard existing.source == item.source, existing.sourceEventID == item.sourceEventID,
+                      existing.kind == item.kind, existing.outcome == item.outcome else { throw SyncError.invalidData }
+            }
             if keys.insert(item.id).inserted { saved.insert(item,at:0) }
         }
         saved=Array(saved.prefix(200))

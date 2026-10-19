@@ -8,6 +8,7 @@ import SmartifyCore
     private let id = UUID()
     private var work: Task<Void, Never>?
     private var connected = false
+    private var syncCount = 0
     private let scenario: String
     init(scenario: String = "normal") { self.scenario = scenario }
     func scan() {
@@ -26,8 +27,31 @@ import SmartifyCore
     }
     private func publishInfo() {
         let bytes: [UInt8] = [1,3,0x78,0x56,0x34,0x12,1,2,3,4,5,6,7,8,2,0,1,2,0,0]
-        do { onEvent?(.ready(try DeviceInfo.decode(Data(bytes)), "Smartify Bracelet")) }
+        do { onEvent?(.ready(try DeviceInfo.decode(Data(bytes)), "Smartify Bracelet", scenario != "legacy")) }
         catch { onEvent?(.status(.idle, error.localizedDescription)) }
+    }
+    func sync() {
+        guard connected, scenario != "legacy" else { return }
+        syncCount += 1
+        let round = syncCount
+        onEvent?(.syncing)
+        later {
+            if self.scenario == "sync-failure" { self.disconnect(); return }
+            do {
+                let hasEvents = true
+                let header: [UInt8] = [1,hasEvents ? 2 : 0,7,0,0,0,1,2,3,4,5,6,7,8,hasEvents ? 3 : 0,0,hasEvents ? 3 : 0,0,0,0]
+                let snapshot=try SyncSnapshot.decode(Data(header),requestID:7,boot:0x0807060504030201)
+                var events: [BraceletEvent]=[]
+                if hasEvents {
+                    for sequence: UInt8 in 1...3 {
+                        let kind: UInt8 = self.scenario == "conflicting-events" && round > 1 && sequence == 3 ? 2 : (sequence == 3 ? 1 : 3)
+                        let bytes: [UInt8] = [1,kind,1,0,sequence,0,0,0,0x34,0x12,0,0,(4-sequence)*30,0,0,0,sequence,0,0,0]
+                        events.append(try BraceletEvent.decode(Data(bytes)))
+                    }
+                }
+                self.onEvent?(.synchronized(snapshot,events,Date()))
+            } catch { self.onEvent?(.status(.idle,error.localizedDescription)) }
+        }
     }
     func refresh() { if connected { publishInfo() } }
     func write(_ data: Data) {

@@ -82,4 +82,47 @@ final class EventSyncTests: XCTestCase {
         XCTAssertEqual(events.map(\.kind),[.doorbell,.smoke])
     }
 
+    func testConflictingDuplicateCannotReplaceOrHideSavedEvent() throws {
+        let snapshot=try SyncSnapshot.decode(header,requestID:7,boot:9)
+        var h=EventHistory()
+        try h.merge(source:123,snapshot:snapshot,events:try [first,second].map(BraceletEvent.decode),capturedAt:Date())
+        let original=h
+        var changed=first; changed[1]=3
+        XCTAssertThrowsError(try h.merge(source:123,snapshot:snapshot,events:try [changed,second].map(BraceletEvent.decode),capturedAt:Date()))
+        XCTAssertEqual(h,original)
+    }
+    func testWholeSyncDeadlineAppliesEvenWithRegularResponses() throws {
+        var t=SyncTransaction(); _ = try t.begin(requestID:7,boot:9,now:0)
+        _ = try t.acknowledged(now:1)
+        var many=header; many[14]=32; many[16]=32
+        _ = try t.receiveSnapshot(many,now:2)
+        for sequence in 1...8 {
+            _ = try t.acknowledged(now:Double(2*sequence+1))
+            var event=first; event[4]=UInt8(sequence)
+            _ = try t.receiveEvent(event,now:Double(2*sequence+2))
+        }
+        _ = try t.acknowledged(now:19)
+        var ninth=first; ninth[4]=9
+        XCTAssertThrowsError(try t.receiveEvent(ninth,now:20))
+    }
+    func testPhoneRetentionAndReconnectGap() throws {
+        var h=EventHistory()
+        for sequence in 1...205 {
+            var packet=header; packet[14]=1; packet[16]=UInt8(sequence)
+            var event=first; event[4]=UInt8(sequence)
+            try h.merge(source:123,snapshot:SyncSnapshot.decode(packet,requestID:7,boot:9),events:[BraceletEvent.decode(event)],capturedAt:Date())
+        }
+        XCTAssertEqual(h.device(123)?.events.count,200)
+        XCTAssertEqual(h.device(123)?.events.first?.sequence,205)
+        XCTAssertEqual(h.device(123)?.historyGap,false)
+        var skipped=header; skipped[14]=1; skipped[16]=210
+        var event=first; event[4]=210
+        try h.merge(source:123,snapshot:SyncSnapshot.decode(skipped,requestID:7,boot:9),events:[BraceletEvent.decode(event)],capturedAt:Date())
+        XCTAssertEqual(h.device(123)?.historyGap,true)
+        for source: UInt32 in 1...9 {
+            try h.merge(source:source,snapshot:SyncSnapshot.decode(header,requestID:7,boot:9),events:try [first,second].map(BraceletEvent.decode),capturedAt:Date())
+        }
+        XCTAssertEqual(h.devices.count,8); XCTAssertNil(h.device(123)); XCTAssertNil(h.device(1))
+    }
+
 }

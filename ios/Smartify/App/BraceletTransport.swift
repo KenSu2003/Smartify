@@ -10,7 +10,9 @@ struct BraceletCandidate: Identifiable, Equatable {
 enum TransportEvent {
     case status(ConnectionPhase, String)
     case found(BraceletCandidate)
-    case ready(DeviceInfo, String)
+    case ready(DeviceInfo, String, Bool)
+    case syncing
+    case synchronized(SyncSnapshot, [BraceletEvent], Date)
     case result(Data)
     case writeAcknowledged
 }
@@ -19,6 +21,7 @@ enum TransportEvent {
     var onEvent: ((TransportEvent) -> Void)? { get set }
     func scan()
     func connect(_ id: UUID)
+    func sync()
     func refresh()
     func write(_ data: Data)
     func disconnect()
