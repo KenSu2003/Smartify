@@ -7,8 +7,12 @@
 - Worker handler tests in Node (no browser): offline index/photo retrieval under a subpath, pass-through for other origins/unknown files/non-GET requests, scope-specific old-cache cleanup, and failed installation when a required asset is absent.
 - Local-server tests use disposable fixtures, not the demo: GET/HEAD, JavaScript/manifest types, no-cache/nosniff headers, missing-resource 404, unsupported POST, no directory listings, hidden files, traversal and escaping symlinks.
 - Generated outputs are reproducible; script syntax and standalone CSP hashes are checked. The launcher's help works outside the repository directory.
+- A fresh Git archive extracted outside the course workspace passes the suite and regenerates an identical standalone file.
+- A Windows CP1252 filesystem-default regression first reproduced mismatched inline-script hashes. Explicit UTF-8 reads and byte-exact LF writes now preserve valid CSP hashes; the regression passes.
 
 The package tests were first run against missing deliverables, then passed with the implementation. Server and worker tests likewise failed before their implementations existed. The native iPhone and firmware files are unchanged from the preceding verified foundation; their earlier results are in [Validation.md](Validation.md).
+
+Final verification: **25 Node checks and 6 Python checks passed**. An independent read-only review identified the Windows regeneration issue above, which was fixed; no other actionable issues were reported. Actual Windows execution remains unverified.
 
 ## Manual acceptance still needed
 
