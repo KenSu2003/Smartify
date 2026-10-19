@@ -10,16 +10,15 @@ struct EventSummaryView: View {
             if bracelet.syncing {
                 Label("Syncing events…",systemImage:"arrow.triangle.2.circlepath").font(.subheadline)
             } else if let saved=bracelet.savedHistory {
-                (Text("Synced ") + Text(saved.syncedAt,style:.relative) + Text(" ago"))
-                    .font(.caption).foregroundStyle(SmartifyStyle.silver).accessibilityIdentifier("last-sync")
+                LastSyncView(date: saved.syncedAt).accessibilityIdentifier("last-sync")
                 if !bracelet.isReady {
                     Text(saved.receiver.label).font(.subheadline).foregroundStyle(SmartifyStyle.silver)
                 }
                 if saved.events.isEmpty {
-                    Text("No events recorded yet.").font(.subheadline).foregroundStyle(SmartifyStyle.silver)
+                    Text("No events yet.").font(.subheadline).foregroundStyle(SmartifyStyle.silver)
                 } else {
                     ForEach(Array(saved.events.prefix(3))) { event in EventRow(event:event) }
-                    Button("View recent events",action:showHistory).font(.subheadline)
+                    Button("View history",action:showHistory).font(.subheadline)
                         .frame(minHeight:44).accessibilityIdentifier("event-history")
                 }
                 if saved.historyGap { Text("Some earlier events are unavailable.").font(.caption).foregroundStyle(SmartifyStyle.silver) }
@@ -36,6 +35,15 @@ struct EventSummaryView: View {
                 Text(message).font(.caption).foregroundStyle(SmartifyStyle.silver)
             }
         }.frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,4)
+    }
+}
+struct LastSyncView: View {
+    let date: Date
+    var body: some View {
+        (Text("Last synced ") + Text(date, style: .relative) + Text(" ago"))
+            .font(.caption).foregroundStyle(SmartifyStyle.silver)
+            .accessibilityLabel("Last synced")
+            .accessibilityValue(date.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(Locale(identifier: "en_US"))))
     }
 }
 struct EventRow: View {
@@ -62,17 +70,17 @@ struct EventHistoryView: View {
                     Section {
                         ForEach(saved.events) { event in EventRow(event:event).padding(.vertical,4) }
                     } footer: {
-                        Text("Times are estimated from the bracelet’s event ages. Vibration started records a motor command.")
+                        Text("Times are approximate.")
                     }.listRowBackground(SmartifyStyle.surface)
                     if saved.historyGap {
-                        Section { Text("Some earlier events are unavailable after a restart or a full event buffer.").font(.footnote) }
+                        Section { Text("Some earlier events are unavailable.").font(.footnote) }
                             .listRowBackground(SmartifyStyle.surface)
                     }
                 }
             }.safeAreaInset(edge:.top,spacing:0) {
                 if bracelet.simulated { SimulationLabel().accessibilityIdentifier("history-simulation-label") }
             }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
-                .foregroundStyle(SmartifyStyle.text).navigationTitle("Recent events").navigationBarTitleDisplayMode(.inline)
+                .foregroundStyle(SmartifyStyle.text).navigationTitle("History").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Done") { dismiss() } } }
         }.preferredColorScheme(.dark)
     }

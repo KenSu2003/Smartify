@@ -31,7 +31,7 @@ struct HomeView: View {
                             Label(bracelet.statusTitle, systemImage: bracelet.isReady ? "checkmark.circle" : "link")
                                 .font(.title3.weight(.medium))
                         }
-                        Text(bracelet.isReady ? (bracelet.device?.concurrentAlerts == false ? "Household alerts are unavailable during phone setup. Disconnect when finished." : "Your bracelet is ready for a connection check and vibration test.") : "A quiet connection, whenever you need it.")
+                        Text(bracelet.isReady ? (bracelet.device?.concurrentAlerts == false ? "Disconnect when you’re done with setup." : "Sync events or try a vibration.") : "Connect to sync events and check your bracelet.")
                             .font(.body).foregroundStyle(SmartifyStyle.silver).fixedSize(horizontal: false, vertical: true)
                         Button(bracelet.isReady ? "View bracelet" : "Connect bracelet", action: showDevices)
                             .buttonStyle(PrimaryAction()).accessibilityIdentifier("home-connect")

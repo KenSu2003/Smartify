@@ -42,7 +42,7 @@ struct PrimaryAction: ButtonStyle {
 
 struct SimulationLabel: View {
     var body: some View {
-        Label("Simulated bracelet", systemImage: "testtube.2")
+        Label("Demo mode", systemImage: "testtube.2")
             .font(.caption.weight(.medium)).foregroundStyle(SmartifyStyle.silver)
             .padding(.vertical, 6).frame(maxWidth: .infinity)
             .background(SmartifyStyle.background)

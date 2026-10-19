@@ -1,4 +1,23 @@
-# Event sync validation — October 19, 2026
+# iPhone wording and sync-time validation — October 19, 2026
+
+Home, Devices, History, Settings and Alarm use shorter English labels. The existing colors, layout and bracelet artwork remain. Devices shows sync progress and the last saved sync time. Home and Devices share the same timestamp view; VoiceOver receives the full date and time, including seconds.
+
+| Check | Result |
+|---|---|
+| Swift core | 17 tests passed |
+| Full simulator UI suite | 9 tests passed |
+| Physical iPhone 16, Demo mode | Connection/vibration flow and manual-sync/persistence flow passed |
+| Signed Debug app | Built, installed over the existing app and launched |
+| History preservation | Installation preserved the archive; subsequent sync retained all 3 original events |
+| Manual sync | Saved time advanced; relaunch retained the new time |
+| Rejected sync data | Last successful timestamp and saved events retained |
+| Native screenshots | Standard and large text inspected; device footer confirmed on iPhone 16 |
+
+The previous build also advanced its saved timestamp in a controlled simulator refresh. The earlier report of an unchanged physical-phone timestamp was not reproduced, so its original cause remains undetermined. On the updated physical iPhone, the saved time advanced from 16:04:37 UTC to 16:24:08 UTC while all three event records stayed unchanged. The UI test separately compared the timestamps before and after manual sync, then checked the value after relaunch. Sync and storage algorithms are unchanged.
+
+These physical-phone tests use the virtual bracelet. Real BLE synchronization, sensor reception and motor output still require the bracelet and the [hardware acceptance checks](Event-Sync.md#hardware-acceptance).
+
+## Earlier event sync validation — October 19, 2026
 
 | Check | Result |
 |---|---|

@@ -23,12 +23,13 @@ final class SmartifyUITests: XCTestCase {
         capture(app, "Home")
         connect(app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "12345678")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["alerts-availability"].isHittable)
         capture(app, "Device information")
         app.swipeUp()
         app.buttons["test-vibration"].tap()
-        XCTAssertTrue(app.staticTexts["Simulated request accepted. No hardware was activated."].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Demo complete"].waitForExistence(timeout: 4))
         app.buttons["test-vibration"].tap()
-        XCTAssertTrue(app.staticTexts["Simulated request accepted. No hardware was activated."].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Demo complete"].waitForExistence(timeout: 4))
         capture(app, "Vibration accepted")
         app.buttons["disconnect"].tap()
         XCTAssertTrue(app.staticTexts["Not connected"].exists)
@@ -37,7 +38,7 @@ final class SmartifyUITests: XCTestCase {
     }
     @MainActor func testTimeoutIsUnconfirmedAndNeverAutomaticallyRetried() {
         let app = launch("timeout"); connect(app); app.swipeUp(); app.buttons["test-vibration"].tap()
-        XCTAssertTrue(app.staticTexts["The result could not be confirmed. No request was sent again."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No confirmation received. Check your bracelet before trying again."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["test-vibration"].isEnabled)
     }
     @MainActor func testBusyAndRadioOffAreActionable() {
@@ -71,7 +72,7 @@ final class SmartifyUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(app.staticTexts["Not connected"].waitForExistence(timeout: 4))
-        XCTAssertTrue(app.staticTexts["The result could not be confirmed. No request was sent again."].exists)
+        XCTAssertTrue(app.staticTexts["No confirmation received. Check your bracelet before trying again."].exists)
         XCTAssertFalse(app.buttons["test-vibration"].exists)
     }
     @MainActor func testAutomaticEventSyncAndSavedHistoryAfterDisconnect() {
@@ -80,7 +81,7 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["last-sync"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Doorbell"].exists)
         app.buttons["event-history"].tap()
-        XCTAssertTrue(app.navigationBars["Recent events"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Sound detected"].exists)
         XCTAssertTrue(app.staticTexts["history-simulation-label"].isHittable)
         capture(app,"Synced event history")
@@ -88,18 +89,43 @@ final class SmartifyUITests: XCTestCase {
         app.tabBars.buttons["Devices"].tap(); app.swipeUp(); app.buttons["disconnect"].tap()
         app.tabBars.buttons["Home"].tap()
         XCTAssertTrue(app.staticTexts["Doorbell"].exists)
-        XCTAssertTrue(app.staticTexts["Saved status"].exists)
+        XCTAssertTrue(app.staticTexts["Last known status"].exists)
         capture(app,"Saved events offline")
         app.terminate(); app.launch()
-        XCTAssertTrue(app.staticTexts["Saved status"].waitForExistence(timeout:4))
+        XCTAssertTrue(app.staticTexts["Last known status"].waitForExistence(timeout:4))
         XCTAssertTrue(app.staticTexts["Doorbell"].exists)
     }
     @MainActor func testOlderFirmwareKeepsConnectionAndExplainsSyncAvailability() {
         let app=launch("legacy"); connect(app)
         app.tabBars.buttons["Home"].tap()
-        XCTAssertTrue(app.staticTexts["Event sync requires newer firmware."].exists)
+        XCTAssertTrue(app.staticTexts["Update bracelet firmware to sync events."].exists)
         app.tabBars.buttons["Devices"].tap(); app.swipeUp()
         XCTAssertTrue(app.buttons["test-vibration"].isEnabled)
+    }
+
+    @MainActor func testManualRefreshUpdatesSavedSyncTime() throws {
+        continueAfterFailure = false
+        let app = launch(); connect(app)
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.staticTexts["last-sync"].waitForExistence(timeout: 5))
+        let original = try XCTUnwrap(app.staticTexts["last-sync"].value as? String)
+        XCTAssertFalse(original.isEmpty)
+        app.tabBars.buttons["Devices"].tap()
+        app.buttons["sync-button"].tap()
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.staticTexts["last-sync"].waitForExistence(timeout: 5))
+        let refreshed = try XCTUnwrap(app.staticTexts["last-sync"].value as? String)
+        XCTAssertNotEqual(refreshed, original)
+        app.buttons["event-history"].tap()
+        XCTAssertEqual(app.cells.containing(.staticText, identifier: "Doorbell").count, 1)
+        XCTAssertEqual(app.cells.containing(.staticText, identifier: "Sound detected").count, 2)
+        app.buttons["Done"].tap()
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.staticTexts["last-sync"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["last-sync"].value as? String, refreshed)
+        capture(app, "Saved sync time after relaunch")
+        app.tabBars.buttons["Alarm"].tap()
+        capture(app, "Alarm availability")
     }
 
     @MainActor func testConflictingSavedIdentityDisconnectsAndPreservesHistory() {
@@ -107,11 +133,13 @@ final class SmartifyUITests: XCTestCase {
         let app=launch("conflicting-events"); connect(app)
         app.tabBars.buttons["Home"].tap()
         XCTAssertTrue(app.staticTexts["last-sync"].waitForExistence(timeout:5))
+        let savedTime = app.staticTexts["last-sync"].value as? String
         app.tabBars.buttons["Devices"].tap()
-        app.buttons["Refresh information"].tap()
+        app.buttons["sync-button"].tap()
         XCTAssertTrue(app.staticTexts["Not connected"].waitForExistence(timeout:5))
         XCTAssertTrue(app.staticTexts["The bracelet returned invalid sync data. Reconnect to try again."].exists)
         app.tabBars.buttons["Home"].tap()
+        XCTAssertEqual(app.staticTexts["last-sync"].value as? String, savedTime)
         XCTAssertTrue(app.staticTexts["Doorbell"].exists)
         XCTAssertFalse(app.staticTexts["Smoke alert"].exists)
     }

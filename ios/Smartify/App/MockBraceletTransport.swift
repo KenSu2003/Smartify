@@ -68,7 +68,7 @@ import SmartifyCore
     }
     func disconnect() {
         work?.cancel(); connected = false
-        onEvent?(.status(.idle, "Connect when you want to check or test your bracelet."))
+        onEvent?(.status(.idle, "Connect to sync events and try a vibration."))
     }
     private func later(_ action: @escaping @MainActor () -> Void) {
         work?.cancel()

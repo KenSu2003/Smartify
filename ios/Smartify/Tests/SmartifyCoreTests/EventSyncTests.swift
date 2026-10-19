@@ -50,6 +50,7 @@ final class EventSyncTests: XCTestCase {
         try h.merge(source:123, snapshot:snapshot, events:events, capturedAt:date.addingTimeInterval(100))
         XCTAssertEqual(h.devices[0].events.count,2)
         XCTAssertEqual(h.devices[0].events.first?.occurredAt,Date(timeIntervalSince1970:992))
+        XCTAssertEqual(h.device(123)?.syncedAt, Date(timeIntervalSince1970:1100))
         try h.merge(source:456,snapshot:snapshot,events:events,capturedAt:date)
         XCTAssertEqual(h.devices.count,2)
         var reboot=header; reboot[6]=10

@@ -50,7 +50,7 @@ public enum AlertKind: UInt8, Codable, Sendable { case doorbell=1, smoke=2, soun
     public var symbol: String { switch self { case .doorbell: "bell"; case .smoke: "smoke"; case .sound: "waveform" } }
 }
 public enum AlertOutcome: UInt8, Codable, Sendable { case received=0, vibrationStarted=1, interrupted=2
-    public var label: String { switch self { case .received: "Received"; case .vibrationStarted: "Vibration started"; case .interrupted: "Interrupted" } }
+    public var label: String { switch self { case .received: "Received"; case .vibrationStarted: "Vibration requested"; case .interrupted: "Interrupted" } }
 }
 public struct BraceletEvent: Equatable, Sendable {
     public let sequence: UInt32

@@ -1,6 +1,6 @@
 # Event and status synchronization
 
-The native iPhone app reads a frozen snapshot after connecting and after **Refresh information**. It saves complete snapshots locally and shows the last successful sync, receiver status and recent events. Browser demos keep their existing simulated flows.
+The native iPhone app reads a frozen snapshot after connecting and after **Sync now**. It saves complete snapshots locally and shows the last successful sync, receiver status and recent events. Browser demos keep their existing simulated flows.
 
 The firmware stores up to 32 events in RAM. The phone retains 200 events per bracelet for the eight most recently synced bracelets. A board restart clears its RAM history and changes its boot session. Previously synced phone records remain available. The app marks a history break when a boot changes, records are missed, or sequence IDs are exhausted.
 
@@ -56,7 +56,7 @@ For a nonempty snapshot, oldest sequence = newest − count + 1. Snapshot fields
 | 12–15 | Event age in seconds at snapshot capture |
 | 16–19 | Sensor event ID |
 
-Sequence, source ID and sensor event ID are nonzero. “Vibration started” records a motor command, not a measured physical response. The phone estimates event times from ages and its sync-start time; it preserves those estimates on repeated sync. The interface labels them **About … ago**. Clock synchronization is a separate feature.
+Sequence, source ID and sensor event ID are nonzero. Outcome 1 records a motor command. The app labels it **Vibration requested**. Physical vibration is verified on the bracelet. The phone estimates event times from ages and its sync-start time; it preserves those estimates on repeated sync. The interface labels them **About … ago**. Clock synchronization is a separate feature.
 
 ### Phone exchange
 
@@ -64,9 +64,11 @@ Sequence, source ID and sensor event ID are nonzero. “Vibration started” rec
 2. Read and validate the snapshot, including its ID and boot session.
 3. For each sequence from oldest to newest: write select, await acknowledgement, read and validate the event.
 4. Validate the complete batch, merge it with local history and atomically save the file.
-5. Update the displayed sync time only after storage succeeds.
+5. Update the displayed sync time only after storage succeeds, even when no new events arrive.
 
-Each operation has a three-second deadline; the entire sync has a twenty-second deadline. Invalid data, BLE errors or timeouts end the connection and discard the incomplete batch. The app reconnects when the user chooses; it does not resend vibration commands. Sync is automatic after connection and uses the existing Refresh action. Preview is disabled during sync.
+**Syncing…** marks an active request. Home and Devices display the saved sync time. VoiceOver reads the full date and time, including seconds. Firmware without event sync shows **Refresh** for device information.
+
+Each operation has a three-second deadline; the entire sync has a twenty-second deadline. Invalid data, BLE errors or timeouts end the connection and discard the incomplete batch. The app reconnects when the user chooses; it does not resend vibration commands. Sync is automatic after connection and uses **Sync now**. Preview is disabled during sync.
 
 ## Sensor receiver integration
 
@@ -89,7 +91,7 @@ Phone setup still expires after 30 seconds without a valid preview command or 60
 
 Hardware history is stored in Application Support/Smartify/bracelet-events.json. Debug simulation uses simulated-events.json. No history is sent to a server. A record is identified by bracelet source ID, bracelet boot session and event sequence. Conflicting data under an existing identity is rejected. A restart retains earlier phone records under their original boot identities.
 
-On disconnect or app relaunch, the homepage labels the receiver report **Saved status** and displays its sync time. A connected phone with concurrent-alert capability disabled shows **Alerts paused for phone setup** when its saved receiver report was ready. The app does not equate a phone connection with working household alerts.
+On disconnect or app relaunch, the homepage labels the receiver report **Last known status** and displays its sync time. A connected phone with concurrent-alert capability disabled shows **Alerts paused** when its saved receiver report was ready. The app does not equate a phone connection with working household alerts.
 
 Disk-write failures preserve the last saved history and report that the new batch could not be saved. An unreadable history file is preserved and blocks replacement; inspect or restore that file during troubleshooting. Removing the app also removes its local history.
 

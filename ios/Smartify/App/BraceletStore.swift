@@ -4,7 +4,7 @@ import SmartifyCore
 
 @MainActor final class BraceletStore: ObservableObject {
     @Published private(set) var phase: ConnectionPhase = .idle
-    @Published private(set) var message = "Connect when you want to check or test your bracelet."
+    @Published private(set) var message = "Connect to sync events and try a vibration."
     @Published private(set) var candidates: [BraceletCandidate] = []
     @Published private(set) var device: DeviceInfo?
     @Published private(set) var deviceName = "Your bracelet"
@@ -25,9 +25,9 @@ import SmartifyCore
     }
     var savedHistory: DeviceHistory? { historySource.flatMap { history.device($0) } }
     var receiverTitle: String {
-        guard isReady, syncAvailable, syncedThisConnection else { return savedHistory == nil ? "Household alerts" : "Saved status" }
+        guard isReady, syncAvailable, syncedThisConnection else { return savedHistory == nil ? "Household alerts" : "Last known status" }
         guard let saved=savedHistory else { return "Household alerts" }
-        if device?.concurrentAlerts == false && saved.receiver == .ready { return "Alerts paused for phone setup" }
+        if device?.concurrentAlerts == false && saved.receiver == .ready { return "Alerts paused" }
         return saved.receiver.label
     }
     private func loadHistory() {
@@ -36,7 +36,7 @@ import SmartifyCore
             storageMessage=nil; historyReadable=true
         } catch {
             history=EventHistory(); historySource=nil; historyReadable=false
-            storageMessage="Saved history could not be read. The existing file is preserved."
+            storageMessage="History could not be opened. Restart Smartify to try again."
         }
     }
     private var transport: any BraceletTransport
@@ -50,14 +50,14 @@ import SmartifyCore
     var statusTitle: String {
         switch phase {
         case .ready: "Connected"
-        case .scanning: "Looking for bracelet"
+        case .scanning: "Searching"
         case .connecting: "Connecting"
         case .unavailable: "Bluetooth unavailable"
         case .idle: "Not connected"
         }
     }
     var previewMessage: String {
-        if simulated, outcome == .accepted { return "Simulated request accepted. No hardware was activated." }
+        if simulated, outcome == .accepted { return "Demo complete" }
         return outcome.message
     }
     init() {
@@ -113,16 +113,16 @@ import SmartifyCore
             else { candidates.append(candidate) }
         case .ready(let info, let name, let supportsSync):
             phase = .ready; device = info; deviceName = name; candidates = []
-            message = "Device information read successfully."
+            message = ""
             historySource=info.sourceID; syncAvailable=supportsSync; syncedThisConnection=false; syncFailure=nil
             if supportsSync { transport.sync() }
-            else { syncMessage="Event sync requires newer firmware." }
+            else { syncMessage="Update bracelet firmware to sync events." }
         case .syncing:
             syncing=true; syncMessage="Syncing events…"
         case .synchronized(let snapshot, let events, let capturedAt):
             guard isReady, let device, snapshot.boot == device.bootSession else { return }
             syncing=false
-            guard historyReadable else { syncMessage="Events could not be saved."; return }
+            guard historyReadable else { syncMessage="History could not be opened. Restart Smartify to try again."; return }
             var updated=history
             do {
                 try updated.merge(source:device.sourceID,snapshot:snapshot,events:events,capturedAt:capturedAt)
@@ -134,9 +134,9 @@ import SmartifyCore
             do {
                 try historyFile.save(updated)
                 history=updated; historySource=device.sourceID; storageMessage=nil; syncedThisConnection=true; syncFailure=nil
-                syncMessage="Events are up to date."
+                syncMessage="Up to date"
             } catch {
-                syncMessage="Events could not be saved. Refresh to try again."
+                syncMessage="Couldn’t save events. Tap Sync now to try again."
                 syncFailure=syncMessage
             }
         case .result(let data):
@@ -157,7 +157,7 @@ import SmartifyCore
         let args = ProcessInfo.processInfo.arguments
         let scenario = args.firstIndex(of: "--scenario").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "normal"
         transport = enabled ? MockBraceletTransport(scenario: scenario) : CoreBluetoothTransport()
-        message = "Connect when you want to check or test your bracelet."; bind()
+        message = "Connect to sync events and try a vibration."; bind()
     }
     #endif
 }

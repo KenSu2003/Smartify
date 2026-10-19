@@ -24,9 +24,9 @@ struct SmartifyRoot: View {
                 .tabItem { Label("Home", systemImage: "house") }.tag(0)
             NavigationStack {
                 ContentUnavailableView {
-                    Label("Alarm setup comes next", systemImage: "alarm")
+                    Label("Alarms", systemImage: "alarm")
                 } description: {
-                    Text("Connect your bracelet, sync recent events and try a vibration. Alarm configuration comes in a later update.")
+                    Text("Alarm scheduling isn’t available yet.")
                 }
                 .background(SmartifyStyle.background).navigationTitle("Alarm")
             }.tabItem { Label("Alarm", systemImage: "alarm") }.tag(1)

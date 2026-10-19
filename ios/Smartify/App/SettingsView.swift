@@ -12,17 +12,17 @@ struct SettingsView: View {
                 }.listRowBackground(SmartifyStyle.surface)
                 #if DEBUG
                 Section {
-                    Toggle("Simulated bracelet", isOn: Binding(get: { bracelet.simulated }, set: { bracelet.setSimulation($0) }))
+                    Toggle("Demo mode", isOn: Binding(get: { bracelet.simulated }, set: { bracelet.setSimulation($0) }))
                         .accessibilityIdentifier("simulation-toggle")
-                } header: { Text("Development") } footer: {
-                    Text("Try the connection flow without hardware. Switching modes disconnects the current session. Simulation never activates a real bracelet.")
+                } header: { Text("Try Smartify") } footer: {
+                    Text("Explore with a virtual bracelet. Switching modes disconnects your bracelet.")
                 }.listRowBackground(SmartifyStyle.surface)
                 #endif
                 Section("Developed by") {
                     Text("Smartify team")
                 }.listRowBackground(SmartifyStyle.surface)
                 Section {
-                    Text("Text size and Reduce Motion follow your iPhone accessibility settings.")
+                    Text("Uses your iPhone’s text size and Reduce Motion settings.")
                         .font(.subheadline).foregroundStyle(SmartifyStyle.silver)
                 }.listRowBackground(SmartifyStyle.surface)
             }.scrollContentBackground(.hidden).background(SmartifyStyle.background)

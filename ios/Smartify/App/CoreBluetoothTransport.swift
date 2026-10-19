@@ -105,7 +105,7 @@ import SmartifyCore
         p.writeValue(data, for: c, type: .withResponse)
     }
 
-    func disconnect() { cleanup(); onEvent?(.status(.idle, "Connect when you want to check or test your bracelet.")) }
+    func disconnect() { cleanup(); onEvent?(.status(.idle, "Connect to sync events and try a vibration.")) }
 
     private func cleanup() {
         syncTransaction.cancel(); syncDeadline?.cancel(); syncDeadline=nil

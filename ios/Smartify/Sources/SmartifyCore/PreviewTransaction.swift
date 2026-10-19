@@ -4,11 +4,11 @@ public enum PreviewOutcome: Equatable, Sendable {
     case idle, waiting, accepted, rejected(ResultStatus), unconfirmed
     public var message: String {
         switch self {
-        case .idle: "Send one short vibration to your bracelet."
-        case .waiting: "Waiting for the bracelet…"
-        case .accepted: "Request accepted. Check the bracelet for vibration."
+        case .idle: "Try the doorbell vibration pattern."
+        case .waiting: "Waiting for confirmation…"
+        case .accepted: "Request accepted. Feel your bracelet for the vibration."
         case .rejected(let status): status.message
-        case .unconfirmed: "The result could not be confirmed. No request was sent again."
+        case .unconfirmed: "No confirmation received. Check your bracelet before trying again."
         }
     }
 }
