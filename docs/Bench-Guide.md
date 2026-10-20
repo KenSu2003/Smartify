@@ -12,7 +12,7 @@ Prepare an iPhone with iOS 17+, a Mac with Xcode, and a USB connection to the bo
 2. Follow the [upload commands](../firmware/SmartifyBracelet/README.md#upload-and-connect) using the bracelet's actual serial port. Use `firmware/SmartifyBracelet` and its `nano33iot` profile.
 3. Open `ios/Smartify/Smartify.xcodeproj`, select the Smartify scheme, select your development team under Signing & Capabilities, and select the connected iPhone. Complete the trust and Developer Mode prompts on the iPhone. Run the app. Device installation requires a signed build.
 4. Open a serial monitor at 115200 baud, with newline line endings. The firmware prints its bench status. `status` repeats the information. If the motor is unavailable, connection and information reading remain possible but testing is disabled. A radio/identity failure prevents advertising.
-5. Type `setup`. In the app open **Devices → Scan for bracelet → Smartify Bracelet**. Verify the displayed Device ID against the serial source ID.
+5. Type `setup`. In the app open **Bracelet → Scan for bracelet → Smartify Bracelet**. Open **Device details** and verify Device ID against the serial source ID.
 6. Let the initial sync finish. A fresh board reports receiver unavailable and zero events. Tap **Test vibration** once: version 2 plays medium for five seconds. During playback, tap **Sync now**; it should finish with the same event count while playback continues. Record the COMMAND, matching RESULT and physical waveform. Serial diagnostics flush after playback; a full 12-record queue reports dropped diagnostics later.
 7. Tap **Disconnect**, or type `exit`. The firmware stops its preview and advertising. A new `setup` command is required for another connection. There is no automatic vibration replay.
 

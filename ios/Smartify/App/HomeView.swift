@@ -4,40 +4,44 @@ struct HomeView: View {
     @EnvironmentObject private var bracelet: BraceletStore
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var settings = false
-    @State private var explorer = false
-    @State private var history = false
     let showDevices: () -> Void
+    let showHistory: () -> Void
     var body: some View {
         ZStack {
             Atmosphere()
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Your bracelet").font(.title2.weight(.medium))
-                        Button { explorer = true } label: {
-                            VStack(spacing: 0) {
-                                Image("BraceletHero").resizable().scaledToFit()
-                                    .frame(maxWidth: .infinity).frame(height: typeSize.isAccessibilitySize ? 170 : 240)
-                                    .accessibilityHidden(true)
-                                Label("Explore in 3D", systemImage: "arrow.up.right")
-                                    .font(.subheadline).foregroundStyle(SmartifyStyle.silver).frame(minHeight: 44)
+                VStack(alignment: .leading, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Group {
+                            if typeSize.isAccessibilitySize {
+                                Text(bracelet.connectionTitle)
+                            } else {
+                                Label(bracelet.connectionTitle, systemImage: bracelet.isReady ? "link" : "link.badge.plus")
                             }
-                        }.buttonStyle(.plain).accessibilityLabel("Explore bracelet in 3D")
-                    }
-                    VStack(alignment: .leading, spacing: 18) {
-                        if typeSize.isAccessibilitySize {
-                            Text(bracelet.statusTitle).font(.headline)
+                        }.font(.title3.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(bracelet.isReady
+                             ? (bracelet.device?.concurrentAlerts == false
+                                ? "Household alerts are unavailable during setup."
+                                : "Your bracelet is connected.")
+                             : "Connect to sync your latest events.")
+                            .font(.subheadline).foregroundStyle(SmartifyStyle.silver)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if bracelet.isReady {
+                            Button(action: showDevices) {
+                                HStack {
+                                    Text("Manage bracelet")
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.footnote)
+                                }.frame(minHeight: 44)
+                            }.accessibilityIdentifier("home-connect")
                         } else {
-                            Label(bracelet.statusTitle, systemImage: bracelet.isReady ? "checkmark.circle" : "link")
-                                .font(.title3.weight(.medium))
+                            Button("Connect bracelet", action: showDevices)
+                                .buttonStyle(PrimaryAction()).accessibilityIdentifier("home-connect")
                         }
-                        Text(bracelet.isReady ? (bracelet.device?.concurrentAlerts == false ? "Disconnect when you’re done with setup." : "Sync events or try a vibration.") : "Connect to sync events and check your bracelet.")
-                            .font(.body).foregroundStyle(SmartifyStyle.silver).fixedSize(horizontal: false, vertical: true)
-                        Button(bracelet.isReady ? "View bracelet" : "Connect bracelet", action: showDevices)
-                            .buttonStyle(PrimaryAction()).accessibilityIdentifier("home-connect")
-                    }.padding(22).background(SmartifyStyle.surface.opacity(0.9), in: RoundedRectangle(cornerRadius: 24))
-                    EventSummaryView { history = true }
-                }.padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 30)
+                    }.padding(20).background(SmartifyStyle.surface.opacity(0.9), in: RoundedRectangle(cornerRadius: 20))
+                    EventSummaryView(showHistory: showHistory)
+                }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 24)
             }
         }.foregroundStyle(SmartifyStyle.text).navigationTitle("Smartify")
             .toolbar {
@@ -47,7 +51,5 @@ struct HomeView: View {
                 }
             }
             .sheet(isPresented: $settings) { SettingsView() }
-            .sheet(isPresented: $explorer) { ExplorerView() }
-            .sheet(isPresented: $history) { EventHistoryView() }
     }
 }

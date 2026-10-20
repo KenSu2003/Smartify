@@ -6,14 +6,20 @@ An English SwiftUI foundation for the team's screenless bracelet. It preserves t
 
 1. Open `Smartify.xcodeproj` in Xcode. Select the **Smartify** scheme and an iPhone destination. Deployment target: iOS 17 or later; this project was built with Xcode 27.1.
 2. For a physical iPhone, select your development team in **Signing & Capabilities** and enable Developer Mode on the phone. Install and test the signed app on your team’s iPhone.
-3. Run. Real-device mode is the default. Open **Devices → Scan for bracelet**, select the bracelet, then check the read information and tap **Test vibration**.
+3. Run. Tap **Get started** on the welcome screen. Real-device mode is the default. Open **Bracelet → Scan for bracelet**, select the bracelet, then tap **Test vibration**. Device ID, mode, protocol and pattern version are in **Bracelet → Device details**.
 4. Build the matching [unified bracelet firmware](../../firmware/SmartifyBracelet/README.md). Open its phone window with serial `setup`. The prototype's `ble_patterns.ino` uses a different characteristic layout.
 
-To try the flow without hardware in a Debug build, open **Home → Settings → Demo mode**. A persistent label identifies simulation. Return to **Devices**, scan, connect, read the example information and test. Debug simulation uses a local mock transport. Release builds use the real BLE transport.
+To try the flow without hardware in a Debug build, open **Home → Settings → Demo mode**. A persistent label identifies simulation. Return to **Bracelet**, scan, connect and test. Debug simulation uses a local mock transport. Release builds use the real BLE transport.
 
 The app accepts pattern versions 1 and 2. **Test vibration** sends value 2: medium for five seconds on version 2, or the original short doorbell preview on version 1. `PreviewTransaction.begin(..., pattern:)` also supports `.slow` and `.fast` on version 2. The UI retains one test button.
 
-The optional 3D explorer remains a concept: rotating, component focus, wiring, Inside and prototype-photo comparison are bundled offline. Bluetooth commands run through the native Devices screen. The Home hero is rendered from the same screenless model. The original web demo files are unchanged.
+Home shows connection status and recent events. History contains the complete saved record. Bracelet contains connection, sync and vibration controls.
+
+Open **Bracelet → Device details → Explore in 3D** for rotation, component focus, wiring, Inside and prototype-photo comparison. The explorer is bundled offline; Bluetooth commands run through the native Bracelet screen.
+
+**Bracelet → Find signal** plays sample signal data for three alert sources. Choose Approach, Move away or Signal loss, drag the timeline, and pause or resume playback. The page is labeled **Simulated signal**. It uses local sample values and leaves device commands and event history unchanged. Playback pauses when the page closes or the app enters the background.
+
+The welcome screen appears until **Get started** is tapped, then stays dismissed on later launches. Open **Home → Settings → Show welcome** to replay its animation and the developer credits. **Get started** returns the replay to Settings.
 
 Drag the model to rotate it and pinch to zoom. A gesture that starts on the model stays with the model when a finger crosses its edge. Scroll from the text or controls below the model. Tap **Done** to close the explorer.
 
@@ -21,7 +27,7 @@ Drag the model to rotate it and pinch to zoom. A gesture that starts on the mode
 
 - Implemented: service-filtered discovery; explicit selection; connection/discovery timeout; characteristic validation; notification subscription; DeviceInfo read/refresh; one serialized PREVIEW write; correlated Result; timeout/disconnect/radio/background cleanup; explicit development simulation.
 - Matching bench firmware supplied: phone service, bounded setup, finite trigger scheduler, duplicate suppression and cancellation. Pending: physical motor measurement, real-radio validation, physical setup gesture and household sensor recovery. Measure motor output during the joint bench test.
-- Receiver status snapshots and retained events sync after connection and on Refresh. Home shows the last sync and three recent events; saved history remains available offline. Real sensor reception and alarm configuration are the next integrations. See [event sync](../../docs/Event-Sync.md).
+- Receiver status snapshots and retained events sync after connection and on **Sync now**. Firmware without event sync shows **Refresh** for device information. Home shows the last sync and three recent events; saved history remains available offline. Real sensor reception and alarm configuration are the next integrations. See [event sync](../../docs/Event-Sync.md).
 - English interface, native Dynamic Type, VoiceOver labels, system Reduce Motion and restrained SF Symbols. Next: physical-device and assistive-technology testing.
 
 ## Structure
@@ -31,7 +37,9 @@ Drag the model to rotate it and pinch to zoom. A gesture that starts on the mode
 | `Sources/SmartifyCore` | Packet validation and command transaction state |
 | `App/CoreBluetoothTransport.swift` | Main-queue Core Bluetooth lifecycle |
 | `App/BraceletStore.swift` | Observable session and one-command gate |
-| `App/*View.swift` | Native Home, Devices, Settings and offline explorer container |
+| `App/*View.swift` | Native Home, History, Bracelet, Settings and offline explorer container |
+| `App/FindSignalView.swift` | Local signal simulation and playback controls |
+| `App/WelcomeView.swift` | First-launch introduction and Settings replay |
 | `Resources/Explorer` | Bundled v13 concept, local scripts/photo/Lucide icons and license; no network or native command bridge |
 | `Tests/SmartifyCoreTests` | Byte vectors and transaction behavior |
 | `SmartifyUITests` | Explicit simulation through the native UI |
@@ -53,7 +61,7 @@ xcodebuild -project Smartify.xcodeproj -scheme Smartify -configuration Release \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-For UI tests, select an available iPhone simulator in Xcode and use **Product → Test**. Tests cover the native simulated-bracelet flow and the bundled Explorer. They use Demo mode for Bluetooth. Use `xcrun simctl list devices available` to obtain a destination ID for command-line tests.
+For UI tests, select an available iPhone simulator in Xcode and use **Product → Test**. Tests cover the native simulated-bracelet flow, Explorer, signal playback, large text and welcome replay. They use Demo mode for Bluetooth. Use `xcrun simctl list devices available` to obtain a destination ID for command-line tests.
 
 The checked-in project and resources are ready to build. To regenerate them, use `python3 Scripts/generate_project.py` for the project, `Scripts/bundle_explorer.py` to bundle the course workspace demo, and `node Scripts/render_assets.cjs` for the bracelet hero. The hero renderer uses the bundled Explorer model and preserves the [finished app icon](Artwork/README.md). Set `SMARTIFY_NODE_MODULES` to a directory containing `lucide` and `@napi-rs/canvas` if the default runtime is unavailable. These dependencies are needed only for resource generation.
 

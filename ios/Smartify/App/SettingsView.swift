@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var bracelet: BraceletStore
     @Environment(\.dismiss) private var dismiss
+    @State private var welcome = false
     var body: some View {
         NavigationStack {
             List {
@@ -22,12 +23,16 @@ struct SettingsView: View {
                     Text("Smartify team")
                 }.listRowBackground(SmartifyStyle.surface)
                 Section {
+                    Button("Show welcome") { welcome = true }.accessibilityIdentifier("replay-welcome")
+                }.listRowBackground(SmartifyStyle.surface)
+                Section {
                     Text("Uses your iPhone’s text size and Reduce Motion settings.")
                         .font(.subheadline).foregroundStyle(SmartifyStyle.silver)
                 }.listRowBackground(SmartifyStyle.surface)
             }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
                 .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .fullScreenCover(isPresented: $welcome) { WelcomeView { welcome = false } }
         }
     }
 }

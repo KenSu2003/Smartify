@@ -1,4 +1,25 @@
-# Unified bracelet interface — October 20, 2026
+# App navigation and signal demo — October 20, 2026
+
+Home shows connection status and recent events. History has its own tab. Bracelet holds connection, sync and vibration controls; Device details contains the 3D explorer and technical fields. Welcome shows the bracelet artwork, developer credits and Get started, with replay in Settings.
+
+Find signal plays local sample values for Doorbell, Sound alert and Fire alarm. Its three scenarios cover increasing strength, decreasing strength and signal loss. The page displays Simulated signal and supports pause, resume and timeline scrubbing.
+
+| Check | Result |
+|---|---|
+| Swift core | 19 tests passed |
+| Full iPhone simulator UI suite | 16 tests passed, 0 failures |
+| Physical iPhone 16, Demo mode | Connection/vibration/reconnect, source selection with unchanged history, playback/signal loss and Welcome replay passed |
+| iPhone Release build | Passed with signing disabled |
+| Signed Debug app | Signature verified, installed and launched on iPhone 16 |
+| Saved history | Installation preserved the archive byte for byte; all three original events remain after testing and the sync time advanced |
+| Visual review | Default and maximum Dynamic Type captures reviewed; Home word wrapping corrected; Welcome credits and signal controls remain reachable |
+| Code review | Navigation path, history-state messages and connection waits corrected and reviewed |
+
+The navigation regression checks that Home returns to bracelet controls after visiting either detail screen. History shows active sync and firmware-update instructions. Existing Explorer drag, zoom and photo comparison tests remain in the simulator suite.
+
+Signal playback uses local state. BLE commands and stored events stay unchanged during the experiment. Physical bracelet radio, receiver and motor validation follows the [bench matrix](Bench-Guide.md).
+
+## Unified bracelet interface — October 20, 2026
 
 The unified firmware retains the prototype's slow, medium and fast rhythms for five seconds. It exposes DeviceInfo, correlated command Results and event snapshots through six characteristics. Pattern version 2 identifies the three rhythms; the app also reads version 1.
 

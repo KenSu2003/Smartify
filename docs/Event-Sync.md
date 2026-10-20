@@ -66,7 +66,7 @@ Sequence, source ID and sensor event ID are nonzero. Outcome 1 records a motor c
 4. Validate the complete batch, merge it with local history and atomically save the file.
 5. Update the displayed sync time only after storage succeeds, even when no new events arrive.
 
-**Syncing…** marks an active request. Home and Devices display the saved sync time. VoiceOver reads the full date and time, including seconds. Firmware without event sync shows **Refresh** for device information.
+**Syncing…** marks an active request. Home, History and Bracelet display the saved sync time. **Bracelet → Sync now** starts a manual sync. VoiceOver reads the full date and time, including seconds. Firmware without event sync shows **Refresh** for device information.
 
 Each operation has a three-second deadline; the entire sync has a twenty-second deadline. Invalid data, BLE errors or timeouts end the connection and discard the incomplete batch. The app reconnects when the user chooses; it does not resend vibration commands. Sync is automatic after connection and uses **Sync now**. Preview is disabled during sync.
 
@@ -94,6 +94,8 @@ Phone setup still expires after 30 seconds without a valid preview command or 60
 Hardware history is stored in Application Support/Smartify/bracelet-events.json. Debug simulation uses simulated-events.json. No history is sent to a server. A record is identified by bracelet source ID, bracelet boot session and event sequence. Conflicting data under an existing identity is rejected. A restart retains earlier phone records under their original boot identities.
 
 On disconnect or app relaunch, the homepage labels the receiver report **Last known status** and displays its sync time. A connected phone with concurrent-alert capability disabled shows **Alerts paused** when its saved receiver report was ready. The app does not equate a phone connection with working household alerts.
+
+Home shows the three most recent events; the History tab shows the saved record. **Bracelet → Find signal** uses local sample playback and does not write events or send device commands.
 
 Disk-write failures preserve the last saved history and report that the new batch could not be saved. An unreadable history file is preserved and blocks replacement; inspect or restore that file during troubleshooting. Removing the app also removes its local history.
 

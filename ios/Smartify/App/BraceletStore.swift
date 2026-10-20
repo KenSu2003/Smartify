@@ -56,6 +56,9 @@ import SmartifyCore
         case .idle: "Not connected"
         }
     }
+    var connectionTitle: String {
+        isReady && device?.mode == .setup ? "Connected for setup" : statusTitle
+    }
     var previewMessage: String {
         if simulated, outcome == .accepted { return "Demo complete" }
         return outcome.message
