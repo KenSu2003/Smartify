@@ -22,6 +22,104 @@ final class SmartifyUITests: XCTestCase {
     @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
+    @MainActor private func allowSystemPermission() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+    }
+    @MainActor func testAlarmSaveDisablePersistAndDelete() {
+        continueAfterFailure = false
+        let app = launch()
+        app.tabBars.buttons["Alarms"].tap()
+        app.buttons["add-alarm"].tap()
+        let label = app.textFields["alarm-label"]
+        label.tap()
+        label.press(forDuration: 1)
+        if app.menuItems["Select All"].waitForExistence(timeout: 1) { app.menuItems["Select All"].tap() }
+        label.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "QA morning")
+        app.buttons["save-alarm"].tap()
+        allowSystemPermission()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "alarm-edit-", "QA morning")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+        capture(app, "Alarms")
+        let toggle = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "QA morning")).firstMatch
+        XCTAssertEqual(toggle.value as? String, "1")
+        toggle.tap()
+        let disabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: toggle)
+        wait(for: [disabled], timeout: 4)
+        app.terminate(); app.launch()
+        app.tabBars.buttons["Alarms"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 4))
+        XCTAssertEqual(toggle.value as? String, "0")
+        row.tap()
+        app.swipeUp()
+        app.buttons["delete-alarm"].tap()
+        XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 3))
+        XCTAssertFalse(row.exists)
+    }
+    @MainActor func testScheduledAlarmRequestsVibrationAndStops() {
+        continueAfterFailure = false
+        let app = launch()
+        connect(app)
+        XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Alarms"].tap()
+        app.buttons["test-alarm"].tap()
+        allowSystemPermission()
+        XCTAssertTrue(app.staticTexts["Demo vibration requested."].waitForExistence(timeout: 15), app.debugDescription)
+        capture(app, "Alarm vibration requested")
+        if app.buttons["Stop alarm"].exists { app.buttons["Stop alarm"].tap() }
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "alarm-edit-", "Test alarm")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        row.tap(); app.swipeUp(); app.buttons["delete-alarm"].tap()
+        XCTAssertFalse(row.exists)
+    }
+    @MainActor func testNotificationPermissionAndVibrationPreview() {
+        continueAfterFailure = false
+        let app = launch()
+        connect(app)
+        XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["settings"].tap()
+        app.buttons["notification-settings"].tap()
+        app.buttons["test-notification"].tap()
+        allowSystemPermission()
+        XCTAssertTrue(app.staticTexts["Test notification in 5 seconds."].waitForExistence(timeout: 5))
+        capture(app, "Notifications")
+        app.buttons["phone-notifications"].tap()
+        XCTAssertTrue(app.staticTexts["Bracelet setup required"].waitForExistence(timeout: 3))
+        app.buttons["notification-vibration"].tap()
+        XCTAssertTrue(app.staticTexts["Demo complete"].waitForExistence(timeout: 5))
+        capture(app, "Phone notification preview")
+    }
+    @MainActor func testNotificationTapOpensHistoryFromSettings() {
+        continueAfterFailure = false
+        let app = launch()
+        app.buttons["settings"].tap(); app.buttons["notification-settings"].tap()
+        app.buttons["test-notification"].tap()
+        allowSystemPermission()
+        let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard").staticTexts["Smartify · Test notification"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 8))
+        banner.tap()
+        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["History"].isSelected)
+        XCTAssertFalse(app.navigationBars["Notifications"].exists)
+    }
+    @MainActor func testAlarmAndNotificationsLargeText() {
+        continueAfterFailure = false
+        let app = launch(large: true)
+        app.tabBars.buttons["Alarms"].tap()
+        app.buttons["add-alarm"].tap()
+        capture(app, "Alarm editor large text")
+        app.swipeUp()
+        XCTAssertTrue(app.switches["Bracelet vibration"].isHittable)
+        app.buttons["Cancel"].tap()
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["settings"].tap()
+        app.buttons["notification-settings"].tap()
+        capture(app, "Notifications large text")
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["phone-notifications"].isHittable)
+    }
     @MainActor func testWelcomeCanBeReplayedWithoutResettingApp() {
         continueAfterFailure = false
         let app = launch()
@@ -222,9 +320,10 @@ final class SmartifyUITests: XCTestCase {
         capture(app, "Welcome credits accessibility text")
         app.buttons["welcome-start"].tap()
         for _ in 0..<4 {
-            if toggle.isHittable { break }
+            if toggle.isHittable && toggle.frame.minY > app.navigationBars["Settings"].frame.maxY { break }
             app.swipeDown()
         }
+        XCTAssertGreaterThan(toggle.frame.minY, app.navigationBars["Settings"].frame.maxY)
         // SwiftUI exposes the entire labeled row as a Switch; target its trailing control.
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "0")

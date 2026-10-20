@@ -33,4 +33,12 @@ Sync remains available during a preview. A fresh board returns an empty snapshot
 
 ## Integration order
 
-Run the phone-link bench tests, then add the setup gesture and sensor receiver. Measure and agree the vibration patterns before updating the teaching animation. Time synchronization, persistent alarms and daily reminder configuration follow those steps.
+Run the phone-link bench tests, then add the setup gesture and sensor receiver. Measure and agree the vibration patterns before updating the teaching animation. Bracelet time synchronization, independent alarm scheduling and daily reminder configuration remain planned after those steps.
+
+## iPhone alarms and phone notifications
+
+The phone team has implemented system iPhone alarms on iOS 26+ while retaining the app's iOS 17 minimum. When enabled for an alarm, bracelet vibration requires Smartify in the foreground and a connected, ready bracelet. It uses the existing preview command, with the medium five-second pattern on version 2. The bracelet disconnects when Smartify enters the background; iPhone alarms continue through AlarmKit. Independent bracelet scheduling still needs firmware support.
+
+Event notifications are delivered after a completed sync is saved, when enabled and authorized. Only new event IDs with an age from zero through 30 seconds qualify. Continuous background household alerts still need receiver and radio integration.
+
+Calls and other apps' notifications are not forwarded yet. The firmware team must add ANCS, pairing and a continuous phone connection. See [Alarms-Notifications.md](Alarms-Notifications.md) for team responsibilities and hardware acceptance tests.

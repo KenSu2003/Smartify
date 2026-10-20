@@ -5,6 +5,46 @@
 	};
 	"objectVersion" = 56;
 	"objects" = {
+		"5717F3BE56D19B05BADD03B5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/AlarmStore.swift";
+			"sourceTree" = "<group>";
+		};
+		"FCCCC0D10D0849E189D509BF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "5717F3BE56D19B05BADD03B5";
+		};
+		"F18662D1A7F294CC2E6F675A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/AlarmsView.swift";
+			"sourceTree" = "<group>";
+		};
+		"0F6D9929AF1D4168B7E94365" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F18662D1A7F294CC2E6F675A";
+		};
+		"0AD2BEC4C2C4495E2DAA9F45" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/NotificationStore.swift";
+			"sourceTree" = "<group>";
+		};
+		"FDCB93E56DC043B9A1C494DE" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0AD2BEC4C2C4495E2DAA9F45";
+		};
+		"2F7145962FF893DD5D30416C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "App/NotificationsView.swift";
+			"sourceTree" = "<group>";
+		};
+		"B7B2EB919D75D2D9C9E554EB" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "2F7145962FF893DD5D30416C";
+		};
 		"2B76F09094F64D0F44EEF1EF" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -190,6 +230,10 @@
 			"isa" = "PBXGroup";
 			"sourceTree" = "<group>";
 			"children" = (
+				"5717F3BE56D19B05BADD03B5",
+				"F18662D1A7F294CC2E6F675A",
+				"0AD2BEC4C2C4495E2DAA9F45",
+				"2F7145962FF893DD5D30416C",
 				"2B76F09094F64D0F44EEF1EF",
 				"75F5764F8C3B74CB6D911786",
 				"2D5A5C876ED8B475517B8D2E",
@@ -226,6 +270,10 @@
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = 2147483647;
 			"files" = (
+				"FCCCC0D10D0849E189D509BF",
+				"0F6D9929AF1D4168B7E94365",
+				"FDCB93E56DC043B9A1C494DE",
+				"B7B2EB919D75D2D9C9E554EB",
 				"AE82C8A688F81446A1751ED4",
 				"825BAC363475E032EC6DD2C5",
 				"24491FCD0EDF17978A7AE0FC",

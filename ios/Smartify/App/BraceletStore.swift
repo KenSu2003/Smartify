@@ -18,6 +18,7 @@ import SmartifyCore
     @Published private(set) var history = EventHistory()
     @Published private(set) var historySource: UInt32?
     @Published private(set) var storageMessage: String?
+    var onSyncedEvents: (([SavedEvent], [SavedEvent], UInt32, Bool) -> Void)?
     private var historyReadable = true
     private var historyFile: EventHistoryFile {
         let directory=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Smartify")
@@ -99,6 +100,12 @@ import SmartifyCore
             transport.write(data)
         } catch { message = error.localizedDescription }
     }
+    func requestAlarmVibration() -> String {
+        guard isReady else { return "Bracelet not connected." }
+        guard canPreview else { return "Bracelet busy. The iPhone alarm is active." }
+        preview()
+        return simulated ? "Demo vibration requested." : "Bracelet vibration requested."
+    }
     private func receive(_ event: TransportEvent) {
         switch event {
         case .status(let phase, let message):
@@ -135,9 +142,11 @@ import SmartifyCore
                 return
             }
             do {
+                let previous = history.device(device.sourceID)?.events ?? []
                 try historyFile.save(updated)
                 history=updated; historySource=device.sourceID; storageMessage=nil; syncedThisConnection=true; syncFailure=nil
                 syncMessage="Up to date"
+                onSyncedEvents?(previous, updated.device(device.sourceID)?.events ?? [], device.sourceID, simulated)
             } catch {
                 syncMessage="Couldn’t save events. Tap Sync now to try again."
                 syncFailure=syncMessage

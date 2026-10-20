@@ -13,7 +13,7 @@ To try the flow without hardware in a Debug build, open **Home → Settings → 
 
 The app accepts pattern versions 1 and 2. **Test vibration** sends value 2: medium for five seconds on version 2, or the original short doorbell preview on version 1. `PreviewTransaction.begin(..., pattern:)` also supports `.slow` and `.fast` on version 2. The UI retains one test button.
 
-Home shows connection status and recent events. History contains the complete saved record. Bracelet contains connection, sync and vibration controls.
+Home shows connection status and recent events. History contains the complete saved record. Alarms manages iPhone alarm schedules. Bracelet contains connection, sync and vibration controls.
 
 Open **Bracelet → Device details → Explore in 3D** for rotation, component focus, wiring, Inside and prototype-photo comparison. The explorer is bundled offline; Bluetooth commands run through the native Bracelet screen.
 
@@ -27,7 +27,7 @@ Drag the model to rotate it and pinch to zoom. A gesture that starts on the mode
 
 - Implemented: service-filtered discovery; explicit selection; connection/discovery timeout; characteristic validation; notification subscription; DeviceInfo read/refresh; one serialized PREVIEW write; correlated Result; timeout/disconnect/radio/background cleanup; explicit development simulation.
 - Matching bench firmware supplied: phone service, bounded setup, finite trigger scheduler, duplicate suppression and cancellation. Pending: physical motor measurement, real-radio validation, physical setup gesture and household sensor recovery. Measure motor output during the joint bench test.
-- Receiver status snapshots and retained events sync after connection and on **Sync now**. Firmware without event sync shows **Refresh** for device information. Home shows the last sync and three recent events; saved history remains available offline. Real sensor reception and alarm configuration are the next integrations. See [event sync](../../docs/Event-Sync.md).
+- Receiver status snapshots and retained events sync after connection and on **Sync now**. Firmware without event sync shows **Refresh** for device information. Home shows the last sync and three recent events; saved history remains available offline. Real sensor reception and independent bracelet alarm scheduling remain planned. See [event sync](../../docs/Event-Sync.md).
 - English interface, native Dynamic Type, VoiceOver labels, system Reduce Motion and restrained SF Symbols. Next: physical-device and assistive-technology testing.
 
 ## Structure
@@ -37,7 +37,9 @@ Drag the model to rotate it and pinch to zoom. A gesture that starts on the mode
 | `Sources/SmartifyCore` | Packet validation and command transaction state |
 | `App/CoreBluetoothTransport.swift` | Main-queue Core Bluetooth lifecycle |
 | `App/BraceletStore.swift` | Observable session and one-command gate |
-| `App/*View.swift` | Native Home, History, Bracelet, Settings and offline explorer container |
+| `App/AlarmStore.swift` | iOS 26 system alarm scheduling, saved records and foreground vibration requests |
+| `App/NotificationStore.swift` | Local notification permission, fresh-event delivery and History navigation |
+| `App/*View.swift` | Native Home, History, Alarms, Bracelet, Settings, Notifications and offline explorer container |
 | `App/FindSignalView.swift` | Local signal simulation and playback controls |
 | `App/WelcomeView.swift` | First-launch introduction and Settings replay |
 | `Resources/Explorer` | Bundled v13 concept, local scripts/photo/Lucide icons and license; no network or native command bridge |
@@ -66,3 +68,9 @@ For UI tests, select an available iPhone simulator in Xcode and use **Product �
 The checked-in project and resources are ready to build. To regenerate them, use `python3 Scripts/generate_project.py` for the project, `Scripts/bundle_explorer.py` to bundle the course workspace demo, and `node Scripts/render_assets.cjs` for the bracelet hero. The hero renderer uses the bundled Explorer model and preserves the [finished app icon](Artwork/README.md). Set `SMARTIFY_NODE_MODULES` to a directory containing `lucide` and `@napi-rs/canvas` if the default runtime is unavailable. These dependencies are needed only for resource generation.
 
 See [all-branch GitHub audit](Docs/GitHub-Branch-Audit.md), [hardware handoff](Docs/Bracelet-BLE-Interface.md), and [validation](Docs/Validation.md). Current integration status: [validation](../../docs/Validation.md).
+
+## Alarms and notifications
+
+Use **Alarms** to schedule, edit, disable or delete a system iPhone alarm on iOS 26 or later. The app still supports iOS 17; earlier versions show the alarm version requirement. Bracelet vibration requires Smartify to remain in the foreground with the bracelet connected and ready. Independent bracelet scheduling remains planned.
+
+**Home → Settings → Notifications** controls event notifications and includes a notification test. New events notify only after a completed sync is saved and only when they are no more than 30 seconds old. The phone-notification page provides a bracelet vibration preview; calls and other apps still require ANCS firmware integration. See the [alarm and notification guide](../../docs/Alarms-Notifications.md).

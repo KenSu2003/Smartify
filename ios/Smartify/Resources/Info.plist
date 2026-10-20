@@ -26,6 +26,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Smartify schedules the alarms you create.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Smartify uses Bluetooth to connect to your bracelet, read its information and send a vibration test.</string>
 	<key>UIApplicationSceneManifest</key>

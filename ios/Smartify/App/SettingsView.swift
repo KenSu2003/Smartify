@@ -11,6 +11,11 @@ struct SettingsView: View {
                     Text("Smartify").font(.title2.weight(.semibold))
                     Text("A quieter way to stay aware.").foregroundStyle(SmartifyStyle.silver)
                 }.listRowBackground(SmartifyStyle.surface)
+                Section {
+                    NavigationLink { NotificationsView() } label: {
+                        Label("Notifications", systemImage: "bell.badge")
+                    }.accessibilityIdentifier("notification-settings")
+                }.listRowBackground(SmartifyStyle.surface)
                 #if DEBUG
                 Section {
                     Toggle("Demo mode", isOn: Binding(get: { bracelet.simulated }, set: { bracelet.setSimulation($0) }))

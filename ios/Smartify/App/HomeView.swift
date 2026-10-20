@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var bracelet: BraceletStore
+    @EnvironmentObject private var notifications: NotificationStore
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var settings = false
     let showDevices: () -> Void
@@ -51,5 +52,6 @@ struct HomeView: View {
                 }
             }
             .sheet(isPresented: $settings) { SettingsView() }
+            .onChange(of: notifications.historyRequest) { _, _ in settings = false }
     }
 }

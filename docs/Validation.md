@@ -1,4 +1,25 @@
-# App navigation and signal demo — October 20, 2026
+# iPhone alarms and notifications — October 20, 2026
+
+Alarms supports one-time, daily and weekday schedules through AlarmKit on iOS 26+. A ringing alarm requests one vibration when Smartify is in the foreground and its bracelet is ready. Notification settings control alerts for newly saved events and provide a test notification and bracelet vibration preview.
+
+| Check | Result |
+|---|---|
+| Swift core | 24 tests passed, including alarm dates, edit journal state, vibration transitions and event notification filtering |
+| Simulator UI | 20 cases passed in the full 21-case run; the remaining large-text test passed after correcting its tap target |
+| Physical iPhone 16, Demo mode | Three tests passed: alarm save/disable/restart/delete, notification permission and vibration preview, timed alarm/vibration/stop |
+| Notification navigation | Tapping the test notification closed Settings and opened History |
+| iPhone Release build | Passed with signing disabled |
+| Signed Debug app | Built, installed over the existing app and launched on iPhone 16 |
+| Saved data | The original three event records were unchanged; test alarms were removed |
+| Visual review | Independent review approved the standard iPhone and maximum Dynamic Type captures for Alarms and Notifications |
+
+The large-text test initially tapped Done because the switch row was partly behind the navigation bar. It now scrolls the full row into view before tapping. The app code was unchanged for this correction.
+
+Code review led to an atomic alarm edit journal, cancellation checks during notification delivery, test timing calculated after authorization and main-actor notification navigation.
+
+Calls and other apps' notifications require paired ANCS firmware and a continuous phone connection. The current page provides a vibration preview. Physical motor output, locked-phone forwarding and sensor/phone radio concurrency remain in the [hardware acceptance plan](Alarms-Notifications.md#hardware-acceptance).
+
+## App navigation and signal demo — October 20, 2026
 
 Home shows connection status and recent events. History has its own tab. Bracelet holds connection, sync and vibration controls; Device details contains the 3D explorer and technical fields. Welcome shows the bracelet artwork, developer credits and Get started, with replay in Settings.
 
