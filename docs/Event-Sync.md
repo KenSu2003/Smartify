@@ -70,6 +70,8 @@ Sequence, source ID and sensor event ID are nonzero. Outcome 1 records a motor c
 
 Each operation has a three-second deadline; the entire sync has a twenty-second deadline. Invalid data, BLE errors or timeouts end the connection and discard the incomplete batch. The app reconnects when the user chooses; it does not resend vibration commands. Sync is automatic after connection and uses **Sync now**. Preview is disabled during sync.
 
+After a preview Result arrives, sync can run while the bracelet finishes its five-second pattern. Snapshot reads do not restart or stop playback. Manual previews do not create household events.
+
 ## Sensor receiver integration
 
 Call from the main loop after validating the sensor identity and deciding how to handle its alert:

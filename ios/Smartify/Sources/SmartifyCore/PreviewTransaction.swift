@@ -1,10 +1,14 @@
 import Foundation
 
+public enum VibrationPattern: UInt8, CaseIterable, Sendable {
+    case slow = 1, medium = 2, fast = 3
+}
+
 public enum PreviewOutcome: Equatable, Sendable {
     case idle, waiting, accepted, rejected(ResultStatus), unconfirmed
     public var message: String {
         switch self {
-        case .idle: "Try the doorbell vibration pattern."
+        case .idle: "Try a vibration pattern."
         case .waiting: "Waiting for confirmation…"
         case .accepted: "Request accepted. Feel your bracelet for the vibration."
         case .rejected(let status): status.message
@@ -21,13 +25,16 @@ public struct PreviewTransaction: Sendable {
     public var isPending: Bool { pendingID != nil }
     public init() {}
 
-    public mutating func begin(requestID: UInt32, device: DeviceInfo, now: TimeInterval) throws -> Data {
+    public mutating func begin(requestID: UInt32, device: DeviceInfo, now: TimeInterval,
+                               pattern: VibrationPattern = .medium) throws -> Data {
         guard !isPending else { throw ProtocolError.busy }
         guard device.canPreview else { throw ProtocolError.previewUnavailable }
+        // Version 1 supports only value 2, its original doorbell preview.
+        guard device.patternVersion == 2 || pattern == .medium else { throw ProtocolError.unsupportedPattern }
         guard requestID > lastID else { throw ProtocolError.invalidRequestID }
         lastID = requestID; pendingID = requestID; deadline = now + 3; outcome = .waiting
         var bytes = [UInt8](repeating: 0, count: 20)
-        bytes[0] = 1; bytes[1] = 4; bytes[10] = 2
+        bytes[0] = 1; bytes[1] = 4; bytes[10] = pattern.rawValue
         for i in 0..<4 { bytes[2 + i] = UInt8(truncatingIfNeeded: requestID >> (i * 8)) }
         return Data(bytes)
     }

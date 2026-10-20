@@ -7,9 +7,10 @@
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
 using namespace smartify;
 using Packet = std::array<uint8_t, 20>;
-static Packet preview(uint32_t id = 42) {
+static Packet preview(uint32_t id = 42, uint8_t pattern = 2) {
   Packet p = {1,4,42,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0};
   for (int i=0;i<4;++i) p[2+i] = uint8_t(id >> (8*i));
+  p[10]=pattern;
   return p;
 }
 static void ready(PhoneLink& link, uint32_t now=0) {
@@ -20,14 +21,18 @@ static Reply send(PhoneLink& link, const Packet& p, uint32_t now=0) { return lin
 
 // A missing start/stop transition or delay-based replay breaks these boundaries.
 static void finite_preview() {
-  PhoneLink l(true); ready(l);
-  auto r=send(l,preview()); CHECK(r.available); CHECK(r.bytes[6]==0);
-  CHECK(l.motorOn()); l.tick(149); CHECK(l.motorOn());
-  l.tick(150); CHECK(!l.motorOn()); CHECK(l.previewActive());
-  l.tick(299); CHECK(!l.motorOn()); l.tick(300); CHECK(l.motorOn());
-  l.tick(449); CHECK(l.motorOn()); l.tick(450); CHECK(!l.motorOn()); CHECK(!l.previewActive());
-  CHECK(send(l,preview(43),451).bytes[6]==0);
-  l.tick(2000); CHECK(!l.motorOn()); CHECK(!l.previewActive());
+  const uint32_t periods[]={600,300,150};
+  for (uint8_t pattern=1;pattern<=3;++pattern) {
+    PhoneLink l(true); ready(l);
+    auto r=send(l,preview(42,pattern)); CHECK(r.available); CHECK(r.bytes[6]==0);
+    for (uint32_t now=0;now<5000;++now) {
+      l.tick(now); CHECK(l.previewActive());
+      CHECK(l.motorOn()==(now%periods[pattern-1]<periods[pattern-1]/2));
+    }
+    l.tick(5000); CHECK(!l.motorOn()); CHECK(!l.previewActive());
+    CHECK(send(l,preview(43,pattern),5001).bytes[6]==0);
+    l.tick(20000); CHECK(!l.motorOn()); CHECK(!l.previewActive());
+  }
 }
 // Duplicate resolution must precede BUSY, never restart the motor or extend its phase.
 static void duplicate_and_busy() {
@@ -36,10 +41,10 @@ static void duplicate_and_busy() {
   CHECK(send(l,preview(43),100).bytes[6]==3);
   auto changed=preview(); changed[10]=3;
   CHECK(send(l,changed,110).bytes[6]==1);
-  l.tick(450); CHECK(!l.motorOn());
-  CHECK(send(l,preview(43),451).bytes[6]==3); // A cached failure cannot become an actuation.
+  l.tick(5000); CHECK(!l.motorOn());
+  CHECK(send(l,preview(43),5001).bytes[6]==3); // A cached failure cannot become an actuation.
   CHECK(!l.motorOn());
-  CHECK(send(l,preview(44),451).bytes[6]==0);
+  CHECK(send(l,preview(44),5001).bytes[6]==0);
 }
 // Reject packets before side effects; malformed writes cannot stretch setup.
 static void invalid_packets() {
@@ -48,6 +53,10 @@ static void invalid_packets() {
     PhoneLink l(true); ready(l); auto p=preview(); p[offset]=99;
     auto r=send(l,p); CHECK(r.available); CHECK(r.bytes[6]==1); CHECK(!l.motorOn());
     l.tick(30000); CHECK(l.mode()==Mode::recovering);
+  }
+  for (uint8_t pattern: {0,4}) {
+    PhoneLink l(true); ready(l);
+    CHECK(send(l,preview(42,pattern)).bytes[6]==1); CHECK(!l.motorOn());
   }
   for (size_t size: {size_t(0),size_t(6),size_t(19),size_t(21)}) {
     PhoneLink l(true); ready(l); uint8_t b[21]={};
@@ -64,12 +73,12 @@ static void invalid_packets() {
 // A previous result evicted from the eight-slot cache must not be replayable.
 static void cache_and_sessions() {
   PhoneLink l(true); ready(l);
-  for (uint32_t id=1;id<=10;++id) CHECK(send(l,preview(id),id*500).bytes[6]==0);
-  l.tick(5500); CHECK(!l.motorOn());
-  CHECK(send(l,preview(1),5500).bytes[6]==1); CHECK(!l.motorOn());
-  CHECK(send(l,preview(10),5501).bytes[6]==0); CHECK(!l.motorOn());
+  for (uint32_t id=1;id<=10;++id) CHECK(send(l,preview(id),id*5001).bytes[6]==0);
+  l.tick(55010); CHECK(!l.motorOn());
+  CHECK(send(l,preview(1),55010).bytes[6]==1); CHECK(!l.motorOn());
+  CHECK(send(l,preview(10),55011).bytes[6]==0); CHECK(!l.motorOn());
   l.disconnect(); CHECK(l.mode()==Mode::recovering);
-  ready(l,6000); CHECK(send(l,preview(1),6000).bytes[6]==0);
+  ready(l,56000); CHECK(send(l,preview(1),56000).bytes[6]==0);
 }
 // Inactivity, absolute deadline, wraparound, and interruption stop the output.
 static void deadlines_and_interruptions() {
@@ -88,6 +97,7 @@ static void deadlines_and_interruptions() {
   CHECK(send(wrap,preview(),start).bytes[6]==0);
   wrap.tick(start+300u); CHECK(wrap.motorOn());
   wrap.tick(start+450u); CHECK(!wrap.motorOn());
+  wrap.tick(start+5000u); CHECK(!wrap.motorOn()); CHECK(!wrap.previewActive());
   wrap.tick(start+30000u); CHECK(wrap.mode()==Mode::recovering);
   PhoneLink disconnected(true); ready(disconnected); send(disconnected,preview());
   disconnected.disconnect(); CHECK(!disconnected.motorOn()); CHECK(!disconnected.previewActive());
@@ -101,7 +111,7 @@ static void device_info() {
   l.deviceInfo(0x12345678,0x0807060504030201ull,b);
   CHECK(b[17]==3); ready(l);
   l.deviceInfo(0x12345678,0x0807060504030201ull,b);
-  const uint8_t golden[]={1,3,0x78,0x56,0x34,0x12,1,2,3,4,5,6,7,8,2,0,1,2,0,0};
+  const uint8_t golden[]={1,3,0x78,0x56,0x34,0x12,1,2,3,4,5,6,7,8,2,0,2,2,0,0};
   CHECK(std::memcmp(b,golden,20)==0);
   PhoneLink absent(false); absent.deviceInfo(1,1,b); CHECK(b[14]==0);
 }

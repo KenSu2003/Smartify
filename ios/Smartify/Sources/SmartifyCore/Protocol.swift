@@ -14,7 +14,7 @@ public enum ProtocolError: Error, LocalizedError, Equatable, Sendable {
         case .invalidPacket: "The bracelet returned invalid data. Check the firmware interface."
         case .unsupportedVersion: "This firmware protocol is not supported."
         case .unsupportedDevice: "This device is not a supported Smartify bracelet."
-        case .unsupportedPattern: "This vibration pattern version is not supported."
+        case .unsupportedPattern: "This vibration pattern is not supported."
         case .previewUnavailable: "This bracelet firmware does not offer vibration testing in its current mode."
         case .busy: "Wait for the current request to finish."
         case .invalidRequestID: "The request identifier is invalid. Reconnect and try again."
@@ -40,7 +40,7 @@ public struct DeviceInfo: Equatable, Sendable {
         guard b.count == 20, b[18] == 0, b[19] == 0 else { throw ProtocolError.invalidPacket }
         guard b[0] == 1 else { throw ProtocolError.unsupportedVersion }
         guard b[1] == 3 else { throw ProtocolError.unsupportedDevice }
-        guard b[16] == 1 else { throw ProtocolError.unsupportedPattern }
+        guard b[16] == 1 || b[16] == 2 else { throw ProtocolError.unsupportedPattern }
         guard let mode = BraceletMode(rawValue: b[17]) else { throw ProtocolError.invalidPacket }
         let source = UInt32(read(b, 2, 4)), boot = read(b, 6, 8), capabilities = UInt16(read(b, 14, 2))
         guard source != 0, boot != 0, capabilities & ~3 == 0 else { throw ProtocolError.invalidPacket }
@@ -55,7 +55,7 @@ public enum ResultStatus: UInt8, Equatable, Sendable {
         case .ok: "Vibration request accepted."
         case .invalid: "The bracelet rejected this request."
         case .conflict: "The bracelet state changed. Reconnect to refresh it."
-        case .busy: "The bracelet is handling an alert. Try again when it finishes."
+        case .busy: "The bracelet is vibrating. Try again when it finishes."
         case .clockInvalid: "The bracelet clock is not synchronized."
         case .storageError: "The bracelet reported a storage error."
         case .unsupported: "The bracelet firmware does not support this request."

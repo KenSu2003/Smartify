@@ -16,6 +16,14 @@ int main() {
   std::printf("\",\n  \"accepted\": \""); hex(ok.bytes.data());
   std::printf("\",\n  \"duplicate\": \""); hex(duplicate.bytes.data());
   std::printf("\",\n  \"busy\": \""); hex(busy.bytes.data());
+  command[2]=44; command[10]=1;
+  auto slow=link.command(command.data(),20,6000);
+  std::printf("\",\n  \"slowCommand\": \""); hex(command.data());
+  std::printf("\",\n  \"slowAccepted\": \""); hex(slow.bytes.data());
+  command[2]=45; command[10]=3;
+  auto fast=link.command(command.data(),20,12000);
+  std::printf("\",\n  \"fastCommand\": \""); hex(command.data());
+  std::printf("\",\n  \"fastAccepted\": \""); hex(fast.bytes.data());
   link.disconnect(); link.deviceInfo(0x12345678,0x0807060504030201ull,info);
   std::printf("\",\n  \"afterDisconnect\": \""); hex(info);
   std::printf("\"\n}\n");

@@ -8,22 +8,38 @@ Prepare an iPhone with iOS 17+, a Mac with Xcode, and a USB connection to the bo
 
 ## Build and install
 
-1. Run the three checks in the root README. `sh scripts/build_firmware.sh` compiles the sketch. Upload it in step 2.
-2. Identify the actual board with `arduino-cli board list`. After confirming it is the intended bracelet, upload the compiled sketch through Arduino IDE/CLI using `arduino:samd:nano_33_iot`. Use the port reported for the connected bracelet. The profile is `nano33iot`; retain the original sketch for rollback.
+1. Run the three checks in the root README. `sh scripts/build_firmware.sh` compiles the unified sketch.
+2. Follow the [upload commands](../firmware/SmartifyBracelet/README.md#upload-and-connect) using the bracelet's actual serial port. Use `firmware/SmartifyBracelet` and its `nano33iot` profile.
 3. Open `ios/Smartify/Smartify.xcodeproj`, select the Smartify scheme, select your development team under Signing & Capabilities, and select the connected iPhone. Complete the trust and Developer Mode prompts on the iPhone. Run the app. Device installation requires a signed build.
 4. Open a serial monitor at 115200 baud, with newline line endings. The firmware prints its bench status. `status` repeats the information. If the motor is unavailable, connection and information reading remain possible but testing is disabled. A radio/identity failure prevents advertising.
 5. Type `setup`. In the app open **Devices → Scan for bracelet → Smartify Bracelet**. Verify the displayed Device ID against the serial source ID.
-6. Verify Mode is Setup and tap **Test vibration** once. Record the 20-byte COMMAND and RESULT in the serial log; diagnostic output is buffered until the preview stops. A full 12-record queue drops diagnostics and later reports the count, rather than delaying the motor. Confirm exactly one finite two-trigger pattern by observing the actual motor. Record both the app Result and the observed motor output.
+6. Let the initial sync finish. A fresh board reports receiver unavailable and zero events. Tap **Test vibration** once: version 2 plays medium for five seconds. During playback, tap **Sync now**; it should finish with the same event count while playback continues. Record the COMMAND, matching RESULT and physical waveform. Serial diagnostics flush after playback; a full 12-record queue reports dropped diagnostics later.
 7. Tap **Disconnect**, or type `exit`. The firmware stops its preview and advertising. A new `setup` command is required for another connection. There is no automatic vibration replay.
 
 Setup closes after 30 seconds without a valid command, or 60 seconds total. Reads do not extend it; reconnecting/retyping setup cannot extend an existing window. The planned user flow replaces serial input with a physical setup gesture.
+
+## Test all three rhythms
+
+The app's test button uses medium. To test slow and fast, disconnect the app, send `setup` again and connect a BLE client with a hex write editor. Read DeviceInfo at `19B20001` and check byte 16 is `02`. Subscribe to Result at `19B20003`, then write each packet below to Command at `19B20002` with response. Append the shared UUID suffix from the [BLE contract](../ios/Smartify/Docs/Bracelet-BLE-Interface.md).
+
+| Rhythm | Request ID | 20-byte hex packet |
+|---|---:|---|
+| Slow | 42 | `01 04 2a 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00` |
+| Medium | 43 | `01 04 2b 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00` |
+| Fast | 44 | `01 04 2c 00 00 00 00 00 00 00 03 00 00 00 00 00 00 00 00 00` |
+
+Wait until each five-second pattern ends before sending the next. A Result echoes the operation and request ID; byte 6 is `00` for accepted. Repeating an accepted packet returns its cached Result without another vibration. A new request during playback returns `03` (BUSY); that request ID stays cached, so use a larger ID to try again.
+
+The expected cycles are slow 600 ms, medium 300 ms and fast 150 ms. Each cycle triggers effect 14 during its first half and stops during its second half. Playback ends at five seconds, cutting the last pulse short when needed. The scheduler skips missed cycles instead of replaying them.
 
 ## Record this matrix
 
 | Scenario | Required observation | Status |
 |---|---|---|
 | Scan/connect/read | Correct service and physical identity; Result subscription succeeds | Pending physical bench |
-| One preview | One request, correlated OK, measured finite physical waveform | Pending physical bench |
+| Each of three patterns | One request, correlated OK, measured five-second rhythm | Pending physical bench |
+| Sync during preview | Successful snapshot; same history; playback completes on time | Host-tested; real radio pending |
+| Fresh-board sync | Valid empty snapshot; receiver unavailable; saved sync time advances | Host/core-tested; real radio pending |
 | Same request ID, identical bytes | Cached result; no second vibration | Host-tested; physical injection pending |
 | Same ID with changed bytes or old evicted ID | INVALID; no actuation | Host-tested; physical injection pending |
 | Request while preview is active | BUSY; no unbounded queue | Host-tested; physical injection pending |
@@ -35,7 +51,7 @@ Setup closes after 30 seconds without a valid command, or 60 seconds total. Read
 | Power cycle | New nonzero boot session; no motor output until a command | Board code compiled; physical pending |
 | Sensor recovery / coexistence | Two-node recovery and measured topology | Not implemented in this bench image |
 
-A radio link loss is observed after the controller's negotiated supervision timeout, not at the instant a phone disappears. Measure that latency. The firmware emits GO/STOP transitions at target offsets 0/150/300/450 ms, and effect14 plays a ROM waveform within those windows. Measure the resulting motor-on duration. Record I2C/driver or physical traces and tune only after the hardware team confirms the motor.
+A radio link loss is observed after the controller's negotiated supervision timeout. Measure disconnect-to-stop latency. Effect 14 plays a ROM waveform within each trigger window; record I2C/driver or physical traces for all three rhythms and confirm the motor's rated drive voltage.
 
 ## Evidence record
 

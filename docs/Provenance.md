@@ -16,6 +16,8 @@ origin/main 825fb71aac65512d92faed5fcbfbaa38529e8bf7
 
 The motor configuration comes from `bracelet/src/main.cpp` on `bracelet@ab53f51`: Nano 33 IoT, DRV2605L, ERM, library 1, effect 14. The bench adapter reuses that configuration with a nonblocking scheduler.
 
+The October 20 integration incorporates the three rhythms from `bracelet/src/ble_patterns.ino`, introduced in `b21bfe6` and renamed in `6d475eb`: 600/300/150 ms periods, half-cycle trigger windows and five-second playback. The unified sketch retains its six phone characteristics, cached Results, setup deadlines and event journal. It keeps the existing driver initialization; drive-voltage calibration remains a hardware task. New requests during playback return BUSY, and disconnect stops playback.
+
 ArduinoBLE 1.4.1 and HCI.leRand usage match the team's existing doorbell prototype. The SAMD21 source word at 0x0080A00C is also used there and by the SAMD core's USB identity code. Enrollment should check the physical ID and handle collisions.
 
 The native iPhone project was developed in the course workspace before this integration request and copied with its tests/resources. The six audited prototype branches predate the native project; see the historical all-branch audit in ios/Smartify/Docs. The prior v13 explorer remains a bundled concept without a BLE bridge. Its included Lucide license is preserved.

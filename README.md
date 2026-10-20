@@ -18,12 +18,15 @@ The responsive browser editions retain the English v13 design, screenless intera
 
 This branch contains the native English iPhone app and matching Nano 33 IoT firmware for bench testing. The connection flow is: connect → read device information → request one finite vibration → receive the matching Result.
 
+The unified firmware preserves the bracelet prototype's three rhythms: slow (600 ms), medium (300 ms) and fast (150 ms), each lasting five seconds. **Test vibration** uses medium. The packet codec supports all three; the current UI keeps one test button. DeviceInfo reports pattern version 2. The app also supports version 1 firmware.
+
 The integration code is organized under `ios`, `firmware`, `web` and `scripts`. The team’s original prototypes remain on their respective branches.
 
 ## Start here
 
 - Open [`ios/Smartify/Smartify.xcodeproj`](ios/Smartify/Smartify.xcodeproj) in Xcode. Select the Smartify scheme. The existing smoked-black/platinum-silver/moon-white interface and offline screenless 3D explorer are retained.
 - Read the [bench guide](docs/Bench-Guide.md) before using a physical board. Upload steps are listed separately from build and test commands.
+- Build and upload [`firmware/SmartifyBracelet`](firmware/SmartifyBracelet/README.md) for this app. It combines the three rhythms with DeviceInfo, command results and event sync.
 - Hardware integration: [implemented interfaces and remaining hardware work](docs/Hardware-Handoff.md), plus the [exact 20-byte BLE contract](ios/Smartify/Docs/Bracelet-BLE-Interface.md).
 - [Validation and limitations](docs/Validation.md) distinguishes software tests from pending real-radio and motor measurements.
 

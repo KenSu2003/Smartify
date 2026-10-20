@@ -7,9 +7,11 @@ An English SwiftUI foundation for the team's screenless bracelet. It preserves t
 1. Open `Smartify.xcodeproj` in Xcode. Select the **Smartify** scheme and an iPhone destination. Deployment target: iOS 17 or later; this project was built with Xcode 27.1.
 2. For a physical iPhone, select your development team in **Signing & Capabilities** and enable Developer Mode on the phone. Install and test the signed app on your team’s iPhone.
 3. Run. Real-device mode is the default. Open **Devices → Scan for bracelet**, select the bracelet, then check the read information and tap **Test vibration**.
-4. Use the matching [bracelet bench firmware](../../firmware/SmartifyBracelet) and [bench guide](../../docs/Bench-Guide.md). Open its bounded phone window with serial `setup`; the original bracelet prototype branch does not expose this phone service.
+4. Build the matching [unified bracelet firmware](../../firmware/SmartifyBracelet/README.md). Open its phone window with serial `setup`. The prototype's `ble_patterns.ino` uses a different characteristic layout.
 
 To try the flow without hardware in a Debug build, open **Home → Settings → Demo mode**. A persistent label identifies simulation. Return to **Devices**, scan, connect, read the example information and test. Debug simulation uses a local mock transport. Release builds use the real BLE transport.
+
+The app accepts pattern versions 1 and 2. **Test vibration** sends value 2: medium for five seconds on version 2, or the original short doorbell preview on version 1. `PreviewTransaction.begin(..., pattern:)` also supports `.slow` and `.fast` on version 2. The UI retains one test button.
 
 The optional 3D explorer remains a concept: rotating, component focus, wiring, Inside and prototype-photo comparison are bundled offline. Bluetooth commands run through the native Devices screen. The Home hero is rendered from the same screenless model. The original web demo files are unchanged.
 

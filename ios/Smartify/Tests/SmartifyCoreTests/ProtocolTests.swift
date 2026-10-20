@@ -27,7 +27,7 @@ private func result(_ id: UInt32 = 42, status: UInt8 = 0, operation: UInt8 = 4) 
     #expect(throws: ProtocolError.self) { try DeviceInfo.decode(Data(bytes)) }
 }
 
-@Test func previewCommandIsFiniteDoorbellRequestWithNoHiddenAlarmMutation() throws {
+@Test func defaultPreviewUsesValueTwoWithoutChangingConfiguration() throws {
     var t=PreviewTransaction()
     let bytes=try t.begin(requestID:42,device:info(),now:10)
     #expect(Array(bytes) == [1,4,42,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0])
@@ -35,6 +35,31 @@ private func result(_ id: UInt32 = 42, status: UInt8 = 0, operation: UInt8 = 4) 
     t.writeAcknowledged()
     #expect(t.isPending)
     #expect(t.outcome == .waiting)
+}
+
+@Test func versionTwoEncodesAllThreePatterns() throws {
+    var bytes = infoBytes; bytes[16] = 2
+    let device = try DeviceInfo.decode(Data(bytes))
+    #expect(device.patternVersion == 2)
+    for pattern in VibrationPattern.allCases {
+        var transaction = PreviewTransaction()
+        let packet = try transaction.begin(requestID: 42, device: device, now: 0, pattern: pattern)
+        #expect(packet.count == 20)
+        #expect(packet[10] == pattern.rawValue)
+        #expect(packet[11...19].allSatisfy { $0 == 0 })
+    }
+}
+
+@Test func legacyFirmwareOnlyAcceptsTheOriginalPreviewValue() throws {
+    var transaction = PreviewTransaction()
+    for pattern in [VibrationPattern.slow, .fast] {
+        #expect(throws: ProtocolError.unsupportedPattern) {
+            try transaction.begin(requestID: 42, device: info(), now: 0, pattern: pattern)
+        }
+        #expect(!transaction.isPending)
+    }
+    let packet = try transaction.begin(requestID: 42, device: info(), now: 0)
+    #expect(packet[10] == 2)
 }
 
 @Test func resultMustMatchThePendingRequestAndMustArriveBeforeDeadline() throws {

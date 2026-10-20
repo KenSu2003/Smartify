@@ -31,8 +31,12 @@ public:
     }
     if (!preview_) { motor_=false; return; }
     const uint32_t elapsed=now-previewStart_;
-    if (elapsed>=450u) { preview_=motor_=false; return; }
-    motor_=elapsed<150u || elapsed>=300u;
+    if (elapsed>=5000u) { preview_=motor_=false; return; }
+    const uint32_t cycle=elapsed/period_;
+    const bool on=elapsed%period_<period_/2;
+    // Skip missed cycles. A new ON phase needs a fresh driver trigger.
+    if (on && (!motor_ || cycle!=pulseCycle_)) ++motorTrigger_;
+    pulseCycle_=cycle; motor_=on;
   }
   // The alert arbiter calls this before taking control of the motor.
   // Stop the phone preview and exit setup so the alert can run.
@@ -64,7 +68,11 @@ public:
       lastCommand_=now;
       if (mode_!=Mode::setup || priorityAlert_ || preview_) status=3;
       else if (!motorReady_) status=6;
-      else { previewStart_=now; preview_=motor_=true; }
+      else {
+        const uint32_t periods[]={600,300,150};
+        period_=periods[read32(bytes+10)-1];
+        previewStart_=now; pulseCycle_=0; preview_=motor_=true; ++motorTrigger_;
+      }
     }
     Reply reply=result(bytes,status);
     Entry& slot=cache_[nextSlot_];
@@ -77,10 +85,11 @@ public:
     for (int i=0;i<4;++i) out[2+i]=uint8_t(source>>(8*i));
     for (int i=0;i<8;++i) out[6+i]=uint8_t(boot>>(8*i));
     out[14]=motorReady_?2:0; // Bit 1: preview available. Bit 0 stays clear until sensor concurrency is verified.
-    out[16]=1; out[17]=static_cast<uint8_t>(mode_);
+    out[16]=2; out[17]=static_cast<uint8_t>(mode_);
   }
   Mode mode() const { return mode_; }
   bool motorOn() const { return motor_; }
+  uint32_t motorTrigger() const { return motorTrigger_; }
   bool previewActive() const { return preview_; }
   bool connected() const { return connected_; }
 private:
@@ -90,7 +99,8 @@ private:
   }
   static bool validPreview(const uint8_t* b) {
     // PREVIEW leaves configuration unchanged and ignores expectedConfigRevision.
-    return b[0]==1 && b[1]==4 && read32(b+10)==2 && read32(b+14)==0 && !b[18] && !b[19];
+    const uint32_t pattern=read32(b+10);
+    return b[0]==1 && b[1]==4 && pattern>=1 && pattern<=3 && read32(b+14)==0 && !b[18] && !b[19];
   }
   static Reply result(const uint8_t* command,uint8_t status) {
     Reply reply; reply.available=true; reply.bytes[0]=1; reply.bytes[1]=command[1];
@@ -105,6 +115,7 @@ private:
   bool motorReady_, priorityAlert_=false, connected_=false, preview_=false, motor_=false;
   Mode mode_=Mode::recovering;
   uint32_t setupStart_=0,lastCommand_=0,previewStart_=0,highestID_=0;
+  uint32_t period_=300,pulseCycle_=0,motorTrigger_=0;
   size_t nextSlot_=0;
   std::array<Entry,8> cache_{};
 };

@@ -1,6 +1,6 @@
 # Hardware handoff: iPhone ↔ bracelet foundation
 
-**Status: implemented in the iPhone app and matching phone-link firmware. Physical testing is next.** This contract covers discovery, DeviceInfo and one finite vibration request. Use `firmware/SmartifyBracelet` for the phone service; `bracelet@ab53f51` is the earlier motor-test prototype.
+This contract covers discovery, DeviceInfo, three vibration rhythms and command results. Build `firmware/SmartifyBracelet` for the app. It integrates the rhythms from `bracelet@6d475eb` with the phone and event-sync interfaces. Physical motor and radio tests are next.
 
 ## First integration milestone
 
@@ -18,6 +18,11 @@ Full suffix: `-E8F2-537E-4F6C-D104768A1214`. All values below are **20 bytes**, 
 | `19B20001-E8F2-537E-4F6C-D104768A1214` | DeviceInfo | Read |
 | `19B20002-E8F2-537E-4F6C-D104768A1214` | Command | Write with response |
 | `19B20003-E8F2-537E-4F6C-D104768A1214` | Result | Read + Notify |
+| `19B20004-E8F2-537E-4F6C-D104768A1214` | Sync Control | Write with response |
+| `19B20005-E8F2-537E-4F6C-D104768A1214` | Sync Snapshot | Read |
+| `19B20006-E8F2-537E-4F6C-D104768A1214` | Sync Event | Read |
+
+See the [event packet layouts](../../../docs/Event-Sync.md). The unified image exposes all six characteristics. The app also accepts older firmware without the three sync characteristics.
 
 The app scans the `19B20000` phone service and validates the DeviceInfo role and fields. The device name helps the user select a bracelet. UUIDs and source IDs identify devices; enrollment and pairing are a separate step planned before wider use.
 
@@ -30,7 +35,7 @@ The app scans the `19B20000` phone service and validates the DeviceInfo role and
 | 2 | 4 | sourceID | Stable, nonzero bracelet identity |
 | 6 | 8 | bootSession | Nonzero boot identity; change on every reboot |
 | 14 | 2 | capabilities | Bit 0: verified concurrent sensor reception; bit 1: finite PREVIEW implemented |
-| 16 | 1 | patternVersion | `1` |
+| 16 | 1 | patternVersion | `2` (three rhythms); app also accepts legacy `1` |
 | 17 | 1 | mode | `1` Normal, `2` Setup, `3` Recovering |
 | 18 | 2 | reserved | Zero |
 
@@ -41,7 +46,7 @@ The app permits PREVIEW only in Setup mode with bit 1 set. Normal/Recovering can
 Example, ID `12345678`, boot session `0807060504030201`, setup/preview enabled:
 
 ```text
-01 03 78 56 34 12 01 02 03 04 05 06 07 08 02 00 01 02 00 00
+01 03 78 56 34 12 01 02 03 04 05 06 07 08 02 00 02 02 00 00
 ```
 
 ## Command: PREVIEW only
@@ -52,7 +57,7 @@ Example, ID `12345678`, boot session `0807060504030201`, setup/preview enabled:
 | 1 | 1 | operation | `4` (PREVIEW) |
 | 2 | 4 | requestID | Nonzero; never reused within a connection |
 | 6 | 4 | expectedConfigRevision | `0`; ignored for PREVIEW |
-| 10 | 4 | value | `2` (doorbell pattern) |
+| 10 | 4 | value | `1` Slow, `2` Medium, `3` Fast |
 | 14 | 4 | auxiliary | `0` |
 | 18 | 2 | reserved | `0` |
 
@@ -64,7 +69,19 @@ Example request 42:
 
 The app currently sends PREVIEW. SYNC_TIME, SET_ALARM, CANCEL_ALARM, FINISH_SETUP and ENROLL_NODE are future operations. PREVIEW leaves configuration and revision unchanged. Disconnect ends setup.
 
-The preview schedule is **GO at 0 ms → STOP at 150 ms → GO at 300 ms → STOP at 450 ms**. It uses DRV2605L effect 14. Because that effect plays a ROM waveform, the hardware team needs to measure the physical output and agree the final pattern mapping. Update the teaching animation after those measurements.
+### Pattern version 2
+
+| Value | Rhythm | Cycle | GO window in each cycle | Total |
+|---:|---|---:|---:|---:|
+| 1 | Slow | 600 ms | First 300 ms | 5 s |
+| 2 | Medium | 300 ms | First 150 ms | 5 s |
+| 3 | Fast | 150 ms | First 75 ms | 5 s |
+
+All rhythms use DRV2605L effect 14, ERM and library 1. Playback starts with GO and ends at five seconds, including a partial final pulse where needed. A delayed loop skips missed cycles and resumes the current phase without a burst of old pulses. Measure the physical waveform before mapping these rhythms to household events or changing teaching animations.
+
+**Test vibration** sends value 2. The Swift codec can send all three values. Pattern version 1 supports only value 2 and retains its original GO/STOP offsets of 0/150/300/450 ms. The updated app reads both versions; install it before using version 2 firmware.
+
+The prototype's one-byte/ASCII characteristic at `19B20001` is now read-only DeviceInfo. Send the full 20-byte command to `19B20002`. Value 0 is INVALID; disconnect or exit setup to stop. A new request during playback returns BUSY. An identical duplicate returns its cached Result without restarting playback.
 
 Use a nonblocking elapsed-time scheduler. Validate the full packet and mode before actuation. Accept one preview at a time. Return BUSY during a higher-priority household alert or another active preview; household alerts take priority. On disconnect, stop the preview and close setup. The future sensor receiver should then restore reception. An accepted Result records command acceptance even if the preview is later interrupted.
 
@@ -95,7 +112,7 @@ Busy request 42:
 01 04 2a 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00
 ```
 
-OK means **accepted by firmware**. After receiving the matching Result, the phone says “Request accepted. Check the bracelet for vibration.” Physical output is checked at the bracelet. A successful GATT write callback confirms delivery to the characteristic.
+OK means **accepted by firmware**. After receiving the matching Result, the phone says “Request accepted. Feel your bracelet for the vibration.” Physical output is checked at the bracelet. A successful GATT write callback confirms delivery to the characteristic.
 
 ## Timing, deduplication and recovery
 

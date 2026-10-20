@@ -1,4 +1,22 @@
-# iPhone Explorer gestures — October 19, 2026
+# Unified bracelet interface — October 20, 2026
+
+The unified firmware retains the prototype's slow, medium and fast rhythms for five seconds. It exposes DeviceInfo, correlated command Results and event snapshots through six characteristics. Pattern version 2 identifies the three rhythms; the app also reads version 1.
+
+| Check | Result |
+|---|---|
+| Firmware host tests | Six phone-link groups, production adapter and event-journal suites passed with AddressSanitizer/UndefinedBehaviorSanitizer |
+| Cross-language packets | Generated command, Result and event packets match the Swift fixtures |
+| Swift core | 19 tests passed, including both firmware pattern versions |
+| iPhone simulator UI | 11 tests passed: connection, vibration, sync/history, errors, lifecycle and Explorer gestures |
+| Nano 33 IoT build | Passed: 67,156 bytes flash, 9,732 bytes global RAM |
+| iPhone Release build | Passed with signing disabled |
+| Independent code review | No actionable findings |
+
+The production-adapter test checks every scheduled GO/STOP transition for all three patterns with a stalled USB diagnostic sink. It also checks empty sync, retained events, sync during playback, late-cycle skipping and disconnect stopping. Manual previews leave household history unchanged.
+
+Build and upload the [unified sketch](../firmware/SmartifyBracelet/README.md), then run the [hardware matrix](Bench-Guide.md). Physical waveform, drive voltage, BLE timing and sensor reception remain to be verified on the bracelet.
+
+## Earlier iPhone Explorer gestures — October 19, 2026
 
 Model drags and pinches stay within the Explorer's model interaction, including when a finger crosses the canvas edge. Gestures starting outside the canvas scroll the page. **Done** closes the Explorer. The design and English interface are unchanged.
 

@@ -1,5 +1,5 @@
 // Smartify phone-link firmware for connection and motor bench tests.
-// Original motor baseline: Smartify bracelet@ab53f51, ERM / library 1 / effect 14.
+// Patterns: bracelet@b21bfe6. Motor: ERM / library 1 / effect 14.
 #include <Arduino.h>
 #include <Wire.h>
 #include <ArduinoBLE.h>
@@ -32,6 +32,7 @@ smartify::DeferredDiagnostics diagnostics;
 bool radioReady=false, motorReady=false, identityReady=false, motorWasOn=false;
 bool shutdownPending=false, wasSetup=false, serialWasOpen=false;
 uint32_t sourceID=0;
+uint32_t motorWasTrigger=0;
 uint64_t bootSession=0;
 char serialLine[16];
 size_t serialLength=0;
@@ -41,9 +42,12 @@ void logLine(const char* text) { diagnostics.line(text); }
 
 void applyMotor() {
   const bool on=motorReady && phone.motorOn();
-  if (on==motorWasOn) return;
-  if (on) haptic.go(); else haptic.stop();
+  const uint32_t trigger=phone.motorTrigger();
+  if (on==motorWasOn && (!on || trigger==motorWasTrigger)) return;
+  if (motorWasOn) haptic.stop();
+  if (on) haptic.go();
   motorWasOn=on;
+  motorWasTrigger=trigger;
   logLine(on?"MOTOR trigger":"MOTOR stop");
 }
 
@@ -65,17 +69,18 @@ void clearSyncSnapshot() {
 void onSyncControl(BLEDevice, BLECharacteristic characteristic) {
   uint8_t bytes[21]; const int length=characteristic.readValue(bytes,sizeof(bytes));
   phone.tick(millis()); applyMotor();
-  if (phone.connected() && phone.mode()==smartify::Mode::setup && !phone.previewActive()) {
+  if (phone.connected() && phone.mode()==smartify::Mode::setup) {
     eventJournal.control(bytes,length>0?size_t(length):0,bootSession,eventClock.update(millis()));
   } else eventJournal.clearSnapshot();
   syncStatusCharacteristic.writeValue(eventJournal.snapshotBytes().data(),20);
   syncEventCharacteristic.writeValue(eventJournal.eventBytes().data(),20);
+  phone.tick(millis()); applyMotor();
 }
 
 void onConnect(BLEDevice) {
   clearSyncSnapshot();
   if (!phone.connect(millis())) { shutdownPending=true; return; }
-  logLine("PHONE connected; sensor reception is NOT implemented in this bench build");
+  logLine("PHONE connected; sensor receiver unavailable");
 }
 
 void onDisconnect(BLEDevice) {

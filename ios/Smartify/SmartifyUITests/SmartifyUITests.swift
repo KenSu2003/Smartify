@@ -98,7 +98,7 @@ final class SmartifyUITests: XCTestCase {
     }
     @MainActor func testBusyAndRadioOffAreActionable() {
         var app = launch("busy"); connect(app); app.swipeUp(); app.buttons["test-vibration"].tap()
-        XCTAssertTrue(app.staticTexts["The bracelet is handling an alert. Try again when it finishes."].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["The bracelet is vibrating. Try again when it finishes."].waitForExistence(timeout: 4))
         app.terminate()
         app = launch("radio-off"); app.tabBars.buttons["Devices"].tap(); app.buttons["scan-button"].tap()
         XCTAssertTrue(app.staticTexts["Bluetooth unavailable"].exists)

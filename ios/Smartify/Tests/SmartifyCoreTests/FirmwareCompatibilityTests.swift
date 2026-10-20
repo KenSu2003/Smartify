@@ -2,10 +2,11 @@ import Foundation
 import Testing
 @testable import SmartifyCore
 
-// The C++ emitter executes PhoneLink, and check_protocol.py verifies this fixture
-// has not drifted. This exercises the actual firmware and phone wire boundaries.
-@Test func phoneInteroperatesWithRealFirmwareCodec() throws {
-    let url = try #require(Bundle.module.url(forResource: "phone-link-v1", withExtension: "json", subdirectory: "Fixtures"))
+// check_protocol.py compares version 2 with the current firmware's output.
+// Version 1 retains the previous firmware's packets for compatibility.
+@Test(arguments: ["phone-link-v1", "phone-link-v2"])
+func phoneInteroperatesWithFirmwareCodecs(fixtureName: String) throws {
+    let url = try #require(Bundle.module.url(forResource: fixtureName, withExtension: "json", subdirectory: "Fixtures"))
     let fixture = try JSONDecoder().decode([String:String].self, from: Data(contentsOf: url))
     func bytes(_ key: String) throws -> Data {
         let text = try #require(fixture[key])
@@ -34,6 +35,15 @@ import Testing
     let busy = transaction.receive(try CommandResult.decode(bytes("busy")), now: 0.3)
     #expect(busy)
     #expect(transaction.outcome == .rejected(.busy))
+    if device.patternVersion == 2 {
+        for (pattern, id, key) in [(VibrationPattern.slow, UInt32(44), "slow"), (.fast, 45, "fast")] {
+            let command = try transaction.begin(requestID: id, device: device, now: 1, pattern: pattern)
+            #expect(command == (try bytes(key + "Command")))
+            let matched = transaction.receive(try CommandResult.decode(bytes(key + "Accepted")), now: 1.1)
+            #expect(matched)
+            #expect(transaction.outcome == .accepted)
+        }
+    }
     let disconnected = try DeviceInfo.decode(bytes("afterDisconnect"))
     #expect(disconnected.mode == .recovering)
     #expect(!disconnected.canPreview)

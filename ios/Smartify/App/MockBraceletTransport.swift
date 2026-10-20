@@ -26,7 +26,7 @@ import SmartifyCore
         later { self.connected = true; self.publishInfo() }
     }
     private func publishInfo() {
-        let bytes: [UInt8] = [1,3,0x78,0x56,0x34,0x12,1,2,3,4,5,6,7,8,2,0,1,2,0,0]
+        let bytes: [UInt8] = [1,3,0x78,0x56,0x34,0x12,1,2,3,4,5,6,7,8,2,0,scenario == "legacy" ? 1 : 2,2,0,0]
         do { onEvent?(.ready(try DeviceInfo.decode(Data(bytes)), "Smartify Bracelet", scenario != "legacy")) }
         catch { onEvent?(.status(.idle, error.localizedDescription)) }
     }
