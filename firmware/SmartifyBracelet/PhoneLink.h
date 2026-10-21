@@ -4,13 +4,17 @@
 #include <cstdint>
 #include <cstring>
 namespace smartify {
-enum class Mode : uint8_t { normal=1, setup=2, recovering=3 };
+enum class Mode : uint8_t { normal=1, setup=2, recovering=3, phone=4 };
 struct Reply { bool available=false; std::array<uint8_t,20> bytes{}; };
 // Phone-link state machine with fixed storage and elapsed-time scheduling.
 // All time differences use unsigned subtraction, including millis() wraparound.
 class PhoneLink {
 public:
-  explicit PhoneLink(bool motorReady) : motorReady_(motorReady) {}
+  explicit PhoneLink(bool motorReady, bool phoneAlerts=false) : motorReady_(motorReady), phoneAlerts_(phoneAlerts) {}
+  void enterPhone() { mode_=Mode::phone; }
+  void leavePhone(uint32_t now) { mode_=Mode::setup; setupStart_=lastCommand_=now; }
+  void cancelPreview() { preview_=motor_=false; }
+  void setExternalMotorBusy(bool busy) { externalBusy_=busy; }
   bool enterSetup(uint32_t now) {
     if (priorityAlert_ || mode_==Mode::setup) return false;
     mode_=Mode::setup; setupStart_=lastCommand_=now; clearSession();
@@ -18,7 +22,7 @@ public:
   }
   bool connect(uint32_t now) {
     tick(now);
-    if (mode_!=Mode::setup || connected_) return false;
+    if ((mode_!=Mode::setup && mode_!=Mode::phone) || connected_) return false;
     clearSession(); connected_=true;
     return true;
   }
@@ -42,7 +46,7 @@ public:
   // Stop the phone preview and exit setup so the alert can run.
   void setPriorityAlert(bool active) {
     priorityAlert_=active;
-    if (active) disconnect();
+    if (active) { if(mode_==Mode::phone) cancelPreview(); else disconnect(); }
   }
   Reply command(const uint8_t* bytes,size_t size,uint32_t now) {
     tick(now);
@@ -66,7 +70,7 @@ public:
     else if (!validPreview(bytes)) status=1;
     else {
       lastCommand_=now;
-      if (mode_!=Mode::setup || priorityAlert_ || preview_) status=3;
+      if ((mode_!=Mode::setup && mode_!=Mode::phone) || priorityAlert_ || preview_ || externalBusy_) status=3;
       else if (!motorReady_) status=6;
       else {
         const uint32_t periods[]={600,300,150};
@@ -84,7 +88,7 @@ public:
     std::memset(out,0,20); out[0]=1; out[1]=3;
     for (int i=0;i<4;++i) out[2+i]=uint8_t(source>>(8*i));
     for (int i=0;i<8;++i) out[6+i]=uint8_t(boot>>(8*i));
-    out[14]=motorReady_?2:0; // Bit 1: preview available. Bit 0 stays clear until sensor concurrency is verified.
+    out[14]=(motorReady_?2:0) | (phoneAlerts_?4:0); // Bit 1: preview available. Bit 0 stays clear until sensor concurrency is verified.
     out[16]=2; out[17]=static_cast<uint8_t>(mode_);
   }
   Mode mode() const { return mode_; }
@@ -112,7 +116,7 @@ private:
     connected_=preview_=motor_=false; highestID_=0; nextSlot_=0;
     for (auto& entry:cache_) entry=Entry{};
   }
-  bool motorReady_, priorityAlert_=false, connected_=false, preview_=false, motor_=false;
+  bool motorReady_, phoneAlerts_=false, externalBusy_=false, priorityAlert_=false, connected_=false, preview_=false, motor_=false;
   Mode mode_=Mode::recovering;
   uint32_t setupStart_=0,lastCommand_=0,previewStart_=0,highestID_=0;
   uint32_t period_=300,pulseCycle_=0,motorTrigger_=0;

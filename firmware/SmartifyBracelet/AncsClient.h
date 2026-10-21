@@ -1,0 +1,89 @@
+#pragma once
+#include <ArduinoBLE.h>
+#include <cstring>
+#include <cstdio>
+#include <utility/ATT.h>
+#include "PhoneNotifications.h"
+namespace smartify {
+class AncsClient {
+public:
+  PhoneNotifications notifications;
+  bool discovering() const { return discovering_; }
+  bool encrypted() const { return linked_ && handle_!=0xffff && ATT.paired(handle_); }
+  bool accepts(const BLECharacteristic& characteristic) const {
+    return linked_ && receiving_ && source_ && characteristic.valueLength()==8 && characteristic.value()==source_.value();
+  }
+  void handlers(void (*notification)(BLEDevice,BLECharacteristic),void (*changed)(BLEDevice,BLECharacteristic)) {
+    notificationHandler_=notification; changedHandler_=changed;
+  }
+  void connected(BLEDevice peer) {
+    peer_=peer; linked_=true;
+    unsigned parts[6]{}; uint8_t address[6]{}; handle_=0xffff;
+    const auto text=peer.address();
+    if(std::sscanf(text.c_str(),"%2x:%2x:%2x:%2x:%2x:%2x",&parts[5],&parts[4],&parts[3],&parts[2],&parts[1],&parts[0])==6) {
+      for(uint8_t i=0;i<6;++i) address[i]=uint8_t(parts[i]);
+      for(uint8_t type=0;type<4 && handle_==0xffff;++type) handle_=ATT.connectionHandle(type,address);
+    } attempted_=false; rediscover_=true; ready_=false;
+    notifications.beginSession(); ++generation_;
+  }
+  void disconnected() {
+    linked_=ready_=false; invalidate();
+    notifications.endSession(); ++generation_;
+  }
+  void serviceChanged() {
+    ready_=false; rediscover_=true; attempted_=false; ++generation_; invalidate();
+    notifications.setEnabled(false);
+  }
+  void tick(uint32_t now,bool blocked,bool enabled,bool encrypted,bool storageError) {
+    enabled_=enabled; encrypted_=encrypted; storageError_=storageError;
+    notifications.setEnabled(enabled && encrypted && !storageError);
+    notifications.tick(now);
+    if(!linked_ || !enabled || !encrypted || storageError || blocked || notifications.active()) return;
+    if(ready_ && !rediscover_) return;
+    if(attempted_ && uint32_t(now-lastAttempt_)<5000u) return;
+    struct DiscoveryGuard { bool& active; explicit DiscoveryGuard(bool& flag):active(flag){active=true;} ~DiscoveryGuard(){active=false;} } guard(discovering_);
+    attempted_=true; lastAttempt_=now; rediscover_=false;
+    const uint32_t attempt=generation_;
+    invalidate();
+    // Full discovery discards ArduinoBLE's cached services after Service Changed.
+    if(!peer_.discoverAttributes() || !current(attempt)) return;
+    changed_=peer_.characteristic("2A05");
+    if(changed_ && changed_.canSubscribe()) {
+      changed_.setEventHandler(BLEUpdated,changedHandler_);
+      const auto changed=changed_;
+      if(!subscribe(changed) || !current(attempt)) return;
+    }
+    source_=peer_.characteristic("9FBF120D-6301-42D9-8C58-25E699A21DBD");
+    if(!source_ || !source_.canSubscribe()) return;
+    // ANCS can send initial records before the subscription response arrives.
+    source_.setEventHandler(BLEUpdated,notificationHandler_);
+    receiving_=true;
+    const auto source=source_;
+    if(subscribe(source) && current(attempt)) ready_=true;
+    else invalidate();
+  }
+  void status(uint8_t out[20]) const {
+    std::memset(out,0,20); out[0]=1;
+    out[1]=storageError_?5:!enabled_?0:!encrypted_?1:ready_?3:attempted_?4:2;
+    out[2]=enabled_?1:0; out[3]=encrypted_?1:0;
+    const uint32_t values[]={notifications.accepted(),notifications.suppressed()};
+    for(uint8_t n=0;n<2;++n) for(uint8_t i=0;i<4;++i) out[4+n*4+i]=uint8_t(values[n]>>(i*8));
+  }
+private:
+  static bool subscribe(BLECharacteristic characteristic) { return characteristic.subscribe(); }
+  void invalidate() {
+    receiving_=false;
+    if(source_) source_.setEventHandler(BLEUpdated,nullptr);
+    if(changed_) changed_.setEventHandler(BLEUpdated,nullptr);
+    source_=BLECharacteristic(); changed_=BLECharacteristic();
+  }
+  bool current(uint32_t generation) const { return linked_ && generation_==generation && ATT.connected(handle_); }
+  BLEDevice peer_;
+  BLECharacteristic source_,changed_;
+  void (*notificationHandler_)(BLEDevice,BLECharacteristic)=nullptr;
+  void (*changedHandler_)(BLEDevice,BLECharacteristic)=nullptr;
+  bool receiving_=false,discovering_=false,linked_=false,ready_=false,rediscover_=false,attempted_=false,enabled_=false,encrypted_=false,storageError_=false;
+  uint16_t handle_=0xffff;
+  uint32_t generation_=0,lastAttempt_=0;
+};
+}

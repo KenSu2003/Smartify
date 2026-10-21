@@ -11,6 +11,8 @@ enum TransportEvent {
     case status(ConnectionPhase, String)
     case found(BraceletCandidate)
     case ready(DeviceInfo, String, Bool)
+    case phoneNotifications(PhoneNotificationStatus)
+    case phoneNotificationRequest(Bool, String?)
     case syncing
     case synchronized(SyncSnapshot, [BraceletEvent], Date)
     case result(Data)
@@ -19,6 +21,8 @@ enum TransportEvent {
 
 @MainActor protocol BraceletTransport: AnyObject {
     var onEvent: ((TransportEvent) -> Void)? { get set }
+    var keepsBackgroundConnection: Bool { get }
+    func setPhoneNotifications(_ enabled: Bool)
     func scan()
     func connect(_ id: UUID)
     func sync()

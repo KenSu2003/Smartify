@@ -6,6 +6,29 @@ import SmartifyCore
 @MainActor final class CoreBluetoothTransport: NSObject, BraceletTransport, @preconcurrency CBCentralManagerDelegate, @preconcurrency CBPeripheralDelegate {
     var onEvent: ((TransportEvent) -> Void)?
     private var central: CBCentralManager?
+    private var phoneStatus: CBCharacteristic?
+    private var phoneControl: CBCharacteristic?
+    private var phoneSubscribed = false
+    private var lastPhoneStatus: PhoneNotificationStatus?
+    private var desiredPhoneSetting: Bool?
+    private var phoneWriteAcknowledged = false
+    private var phoneDeadline: Task<Void, Never>?
+    private var reconnectForANCS = false
+    private var ancsRequested = false
+    private var manuallyPaused = false
+    private let optInKey = "phone-alert-peripherals"
+    private var optedIDs: Set<UUID> {
+        get { Set((UserDefaults.standard.stringArray(forKey: optInKey) ?? []).compactMap(UUID.init(uuidString:))) }
+        set { UserDefaults.standard.set(newValue.map(\.uuidString), forKey: optInKey) }
+    }
+    var keepsBackgroundConnection: Bool { active.map { optedIDs.contains($0.identifier) } ?? false }
+    override init() {
+        super.init()
+        if !optedIDs.isEmpty { startCentral() }
+    }
+    private func startCentral() {
+        central = CBCentralManager(delegate:self,queue:.main,options:[CBCentralManagerOptionRestoreIdentifierKey:"Smartify.phone-alerts"])
+    }
     private var pendingScan = false
     private var scanning = false
     private var peripherals: [UUID: CBPeripheral] = [:]
@@ -29,9 +52,9 @@ import SmartifyCore
 
     func scan() {
         guard active == nil else { return }
-        pendingScan = true
+        pendingScan = true; manuallyPaused = false
         if central == nil {
-            central = CBCentralManager(delegate: self, queue: .main)
+            startCentral()
         } else { startScanIfPowered() }
     }
 
@@ -57,18 +80,51 @@ import SmartifyCore
         active = p; p.delegate = self
         onEvent?(.status(.connecting, "Connecting to your bracelet…"))
         handshakeTimeout()
-        central?.connect(p, options: nil)
+        connectPeripheral(p)
     }
 
+    private func connectPeripheral(_ p: CBPeripheral) {
+        ancsRequested = optedIDs.contains(p.identifier)
+        let options: [String: Any]? = ancsRequested ? [CBConnectPeripheralOptionRequiresANCS:true,CBConnectPeripheralOptionEnableAutoReconnect:true] : nil
+        central?.connect(p,options:options)
+    }
+    func setPhoneNotifications(_ enabled: Bool) {
+        guard ready, !syncTransaction.active, desiredPhoneSetting == nil,
+              let p=active, let control=phoneControl, phoneSubscribed else { return }
+        desiredPhoneSetting=enabled; phoneWriteAcknowledged=false
+        onEvent?(.phoneNotificationRequest(true,"Confirm pairing and notification sharing on your iPhone."))
+        phoneDeadline?.cancel()
+        phoneDeadline=Task { @MainActor [weak self] in
+            do { try await Task.sleep(for:.seconds(60)) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.finishPhoneRequest("Phone alerts were not confirmed. Reconnect and try again.")
+        }
+        p.writeValue(PhoneNotificationStatus.control(enabled),for:control,type:.withResponse)
+    }
+    private func finishPhoneRequest(_ message: String? = nil) {
+        desiredPhoneSetting=nil; phoneWriteAcknowledged=false; phoneDeadline?.cancel(); phoneDeadline=nil
+        onEvent?(.phoneNotificationRequest(false,message))
+    }
+    private func completePhoneRequest() {
+        guard let desired=desiredPhoneSetting, phoneWriteAcknowledged,
+              lastPhoneStatus?.enabled == desired, let p=active else { return }
+        if desired { optedIDs.insert(p.identifier) } else { optedIDs.remove(p.identifier) }
+        finishPhoneRequest()
+        if desired && !ancsRequested {
+            reconnectForANCS=true
+            onEvent?(.status(.connecting,"Connecting phone alerts…"))
+            central?.cancelPeripheralConnection(p)
+        } else { refresh() }
+    }
     func refresh() {
-        guard ready, !syncTransaction.active, let p = active, let c = infoCharacteristic else { return }
+        guard ready, desiredPhoneSetting == nil, !syncTransaction.active, let p = active, let c = infoCharacteristic else { return }
         ready = false; info = nil
         onEvent?(.status(.connecting, "Reading bracelet information…"))
         handshakeTimeout(); p.readValue(for: c)
     }
 
     func sync() {
-        guard ready, !syncTransaction.active, let info, syncControl != nil, syncSnapshot != nil, syncEvent != nil else { return }
+        guard ready, desiredPhoneSetting == nil, !syncTransaction.active, let info, syncControl != nil, syncSnapshot != nil, syncEvent != nil else { return }
         guard syncID < UInt32.max else { fail("Reconnect to start another sync."); return }
         syncID += 1; syncCapturedAt = Date()
         do {
@@ -98,27 +154,33 @@ import SmartifyCore
         }
     }
     func write(_ data: Data) {
-        guard !syncTransaction.active else { return }
+        guard !syncTransaction.active, desiredPhoneSetting == nil else { return }
         guard ready, let p = active, p.state == .connected, let c = commandCharacteristic else {
             fail("The bracelet is no longer ready. Reconnect to try again."); return
         }
         p.writeValue(data, for: c, type: .withResponse)
     }
 
-    func disconnect() { cleanup(); onEvent?(.status(.idle, "Connect to sync events and try a vibration.")) }
+    func disconnect() { manuallyPaused=true; cleanup(); onEvent?(.status(.idle, "Connect to sync events and try a vibration.")) }
 
-    private func cleanup() {
+    private func clearConnectionState() {
+        phoneStatus=nil; phoneControl=nil; phoneSubscribed=false; lastPhoneStatus=nil
+        finishPhoneRequest()
         syncTransaction.cancel(); syncDeadline?.cancel(); syncDeadline=nil
         syncControl=nil; syncSnapshot=nil; syncEvent=nil
-        timer?.cancel(); timer = nil; pendingScan = false; scanning = false; central?.stopScan()
-        if let p = active {
+        timer?.cancel(); timer=nil
+        info=nil; ready=false; subscribed=false
+        infoCharacteristic=nil; commandCharacteristic=nil; resultCharacteristic=nil
+    }
+    private func cleanup() {
+        reconnectForANCS=false; clearConnectionState()
+        pendingScan=false; scanning=false; central?.stopScan()
+        if let p=active {
             retiring.insert(p.identifier)
             central?.cancelPeripheralConnection(p)
-            p.delegate = nil
+            p.delegate=nil
         }
-        active = nil; info = nil; ready = false; subscribed = false
-        infoCharacteristic = nil; commandCharacteristic = nil; resultCharacteristic = nil
-        peripherals.removeAll()
+        active=nil; peripherals.removeAll()
     }
     private func fail(_ message: String) { cleanup(); onEvent?(.status(.idle, message)) }
     private func handshakeTimeout() {
@@ -133,7 +195,12 @@ import SmartifyCore
     }
     private func becomeReady() {
         guard !ready, let info, subscribed, let p = active, commandCharacteristic != nil else { return }
+        guard info.supportsPhoneNotifications == (phoneStatus != nil && phoneControl != nil) else {
+            fail("The phone alert interface is incomplete. Update bracelet firmware."); return
+        }
+        if info.supportsPhoneNotifications && (!phoneSubscribed || lastPhoneStatus == nil) { return }
         timer?.cancel(); ready = true
+        if let lastPhoneStatus { onEvent?(.phoneNotifications(lastPhoneStatus)) }
         onEvent?(.ready(info, p.name ?? "Smartify Bracelet", syncControl != nil))
     }
     private func publishRadioState() {
@@ -148,7 +215,14 @@ import SmartifyCore
     }
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        if central.state == .poweredOn { if pendingScan { startScanIfPowered() } }
+        if central.state == .poweredOn {
+            if pendingScan { startScanIfPowered() }
+            else if !manuallyPaused, active == nil, let id=optedIDs.first,
+                    let p=central.retrievePeripherals(withIdentifiers:[id]).first {
+                active=p; p.delegate=self
+                onEvent?(.status(.connecting,"Reconnecting phone alerts…")); connectPeripheral(p)
+            }
+        }
         else if (central.state == .unknown || central.state == .resetting), pendingScan { return }
         else { cleanup(); retiring.removeAll(); publishRadioState() }
     }
@@ -160,7 +234,7 @@ import SmartifyCore
     }
     func centralManager(_ central: CBCentralManager, didConnect p: CBPeripheral) {
         guard p === active else { central.cancelPeripheralConnection(p); return }
-        p.discoverServices([serviceID])
+        handshakeTimeout(); p.discoverServices([serviceID])
     }
     func centralManager(_ central: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
         retiring.remove(p.identifier)
@@ -168,17 +242,45 @@ import SmartifyCore
         // Clear the completed connection attempt before reporting its error.
         active = nil; fail("Could not connect. Keep the bracelet nearby and try again.")
     }
+    func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
+        let restored=dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
+        for p in restored {
+            guard active == nil, optedIDs.contains(p.identifier), !manuallyPaused else { central.cancelPeripheralConnection(p); continue }
+            active=p; p.delegate=self; ancsRequested=true
+            onEvent?(.status(.connecting,"Restoring phone alerts…"))
+            if p.state == .connected { handshakeTimeout(); p.discoverServices([serviceID]) }
+        }
+    }
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
+        disconnected(p,isReconnecting:false)
+    }
+    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, timestamp: CFAbsoluteTime, isReconnecting: Bool, error: Error?) {
+        disconnected(p,isReconnecting:isReconnecting)
+    }
+    private func disconnected(_ p: CBPeripheral, isReconnecting: Bool) {
         retiring.remove(p.identifier)
         guard p === active else { return }
-        active = nil; fail("Your bracelet disconnected. Reconnect when you are ready.")
+        let reconnect=reconnectForANCS || (!manuallyPaused && optedIDs.contains(p.identifier))
+        reconnectForANCS=false; clearConnectionState()
+        if reconnect {
+            onEvent?(.status(.connecting,"Reconnecting phone alerts…"))
+            if !isReconnecting { connectPeripheral(p) }
+        } else {
+            if isReconnecting { central?.cancelPeripheralConnection(p) }
+            active=nil; fail("Your bracelet disconnected. Reconnect when you are ready.")
+        }
+    }
+    func peripheral(_ p: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
+        guard p === active, invalidatedServices.contains(where: { $0.uuid == serviceID }) else { return }
+        clearConnectionState(); onEvent?(.status(.connecting,"Refreshing bracelet services…"))
+        handshakeTimeout(); p.discoverServices([serviceID])
     }
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
         guard p === active else { return }
         guard error == nil, let service = p.services?.first(where: { $0.uuid == serviceID }) else {
             fail("This bracelet does not expose the Smartify phone service."); return
         }
-        p.discoverCharacteristics([CBUUID(string: BraceletUUID.deviceInfo), CBUUID(string: BraceletUUID.command), CBUUID(string: BraceletUUID.result), CBUUID(string: SyncUUID.control), CBUUID(string: SyncUUID.snapshot), CBUUID(string: SyncUUID.event)], for: service)
+        p.discoverCharacteristics([CBUUID(string: BraceletUUID.deviceInfo), CBUUID(string: BraceletUUID.command), CBUUID(string: BraceletUUID.result), CBUUID(string: SyncUUID.control), CBUUID(string: SyncUUID.snapshot), CBUUID(string: SyncUUID.event), CBUUID(string: PhoneNotificationUUID.status), CBUUID(string: PhoneNotificationUUID.control)], for: service)
     }
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard p === active, service.uuid == serviceID else { return }
@@ -196,19 +298,39 @@ import SmartifyCore
         if hasAny && !(sc?.properties.contains(.write) == true && ss?.properties.contains(.read) == true && se?.properties.contains(.read) == true) {
             fail("The bracelet event sync interface is incomplete. Update its firmware."); return
         }
+        let ps=chars.first { $0.uuid == CBUUID(string:PhoneNotificationUUID.status) }
+        let pc=chars.first { $0.uuid == CBUUID(string:PhoneNotificationUUID.control) }
+        if (ps != nil || pc != nil) && !(ps?.properties.contains([.read,.notify]) == true && pc?.properties.contains(.write) == true) {
+            fail("The phone alert interface is incomplete. Update bracelet firmware."); return
+        }
+        phoneStatus=ps; phoneControl=pc
+        if let ps { p.setNotifyValue(true,for:ps); p.readValue(for:ps) }
         syncControl=sc; syncSnapshot=ss; syncEvent=se
         infoCharacteristic = i; commandCharacteristic = c; resultCharacteristic = r
         p.setNotifyValue(true, for: r); p.readValue(for: i)
     }
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?) {
-        guard p === active, c === resultCharacteristic else { return }
+        guard p === active else { return }
+        if c === phoneStatus {
+            guard error == nil, c.isNotifying else { fail("Could not read phone alert status. Reconnect to try again."); return }
+            phoneSubscribed=true; becomeReady(); return
+        }
+        guard c === resultCharacteristic else { return }
         guard error == nil, c.isNotifying else { fail("Could not enable bracelet confirmations. Reconnect to try again."); return }
         subscribed = true; becomeReady()
     }
     func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
         guard p === active else { return }
         guard error == nil, let data = c.value else { fail("Could not read the bracelet. Reconnect to try again."); return }
-        if c === infoCharacteristic {
+        if c === phoneStatus {
+            do {
+                let status=try PhoneNotificationStatus.decode(data); lastPhoneStatus=status
+                onEvent?(.phoneNotifications(status))
+                if status.state == .storageError { finishPhoneRequest("The bracelet could not save phone alerts. Try again.") }
+                else { completePhoneRequest() }
+                becomeReady()
+            } catch { fail(error.localizedDescription) }
+        } else if c === infoCharacteristic {
             do { info = try DeviceInfo.decode(data); becomeReady() }
             catch { fail(error.localizedDescription) }
         } else if c === resultCharacteristic, ready { onEvent?(.result(data)) }
@@ -221,6 +343,12 @@ import SmartifyCore
     }
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
         guard p === active else { return }
+        if c === phoneControl {
+            guard error == nil else { finishPhoneRequest("Pairing was not completed. Reconnect and allow Bluetooth pairing."); return }
+            phoneWriteAcknowledged=true; completePhoneRequest()
+            if desiredPhoneSetting != nil, let status=phoneStatus { p.readValue(for:status) }
+            return
+        }
         if c === syncControl, syncTransaction.active {
             guard error == nil else { fail("Sync could not complete. Reconnect to try again."); return }
             do { performSync(try syncTransaction.acknowledged(now:ProcessInfo.processInfo.systemUptime)) }

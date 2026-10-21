@@ -1,4 +1,24 @@
-# iPhone alarms and notifications — October 20, 2026
+# ANCS phone alerts — October 21, 2026
+
+The firmware receives shared iPhone notifications through ANCS. The app enables the feature, displays readiness and retains the paired connection in the background. The existing manual vibration patterns, event history and visual design remain.
+
+| Check | Result |
+|---|---|
+| Firmware host suites | Passed with AddressSanitizer and UndefinedBehaviorSanitizer: phone link, adapter timing, event journal, notification rules, phone mode, bond storage and ANCS adapter |
+| Shared wire fixtures | C++ phone-link and event output matches the Swift fixtures |
+| Swift core | 26 tests passed, including phone status/control decoding and mode compatibility |
+| Nano 33 IoT build | Passed: 77,836 bytes flash, 11,672 bytes global RAM |
+| iPhone Release build | Passed with signing disabled |
+| Full simulator UI | 23 tests passed, including enable/disable, background retention, legacy firmware, notifications, alarms, history, Explorer gestures and Welcome |
+| Visual inspection | Standard and maximum Dynamic Type captures checked; controls remain readable and reachable |
+
+Review regressions cover a backlog beyond 128 UIDs, nested BLE callbacks, stale sources after Service Changed, notification arrival during subscription, save failure, motor-init failure and malformed records. The adapter uses nonpolling ATT queries inside callbacks. It defers motor output until blocking discovery returns.
+
+The first switch test tapped the row center. Targeting the switch control completed enable, background and disable checks. The native switch implementation was unchanged for this correction.
+
+Physical ANCS pairing, NINA encryption, notification permissions, locked-phone delivery, radio coexistence and motor output require the [hardware matrix](Phone-Alerts.md#hardware-acceptance). The sensor receiver still needs integration through the priority and event-journal hooks.
+
+## iPhone alarms and notifications — October 20, 2026
 
 Alarms supports one-time, daily and weekday schedules through AlarmKit on iOS 26+. A ringing alarm requests one vibration when Smartify is in the foreground and its bracelet is ready. Notification settings control alerts for newly saved events and provide a test notification and bracelet vibration preview.
 

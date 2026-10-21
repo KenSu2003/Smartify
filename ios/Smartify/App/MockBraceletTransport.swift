@@ -9,6 +9,8 @@ import SmartifyCore
     private var work: Task<Void, Never>?
     private var connected = false
     private var syncCount = 0
+    private var phoneEnabled = false
+    var keepsBackgroundConnection: Bool { connected && phoneEnabled }
     private let scenario: String
     init(scenario: String = "normal") { self.scenario = scenario }
     func scan() {
@@ -26,9 +28,24 @@ import SmartifyCore
         later { self.connected = true; self.publishInfo() }
     }
     private func publishInfo() {
-        let bytes: [UInt8] = [1,3,0x78,0x56,0x34,0x12,1,2,3,4,5,6,7,8,2,0,scenario == "legacy" ? 1 : 2,2,0,0]
+        let bytes: [UInt8] = [1,3,0x78,0x56,0x34,0x12,1,2,3,4,5,6,7,8,scenario == "legacy" ? 2 : 6,0,scenario == "legacy" ? 1 : 2,phoneEnabled ? 4 : 2,0,0]
+        publishPhoneStatus()
         do { onEvent?(.ready(try DeviceInfo.decode(Data(bytes)), "Smartify Bracelet", scenario != "legacy")) }
         catch { onEvent?(.status(.idle, error.localizedDescription)) }
+    }
+    private func publishPhoneStatus() {
+        guard scenario != "legacy" else { return }
+        let bytes: [UInt8] = [1,phoneEnabled ? 3 : 0,phoneEnabled ? 1 : 0,phoneEnabled ? 1 : 0] + [UInt8](repeating:0,count:16)
+        if let status = try? PhoneNotificationStatus.decode(Data(bytes)) { onEvent?(.phoneNotifications(status)) }
+    }
+    func setPhoneNotifications(_ enabled: Bool) {
+        guard connected, scenario != "legacy" else { return }
+        onEvent?(.phoneNotificationRequest(true, "Updating phone alerts…"))
+        later {
+            self.phoneEnabled = enabled
+            self.publishInfo()
+            self.onEvent?(.phoneNotificationRequest(false, nil))
+        }
     }
     func sync() {
         guard connected, scenario != "legacy" else { return }

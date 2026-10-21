@@ -6,6 +6,8 @@
 #include <utility/HCI.h>  // Pinned ArduinoBLE 1.4.1, also used by the team's doorbell.
 #include <Adafruit_DRV2605.h>
 #include "PhoneLink.h"
+#include "PhoneBondStore.h"
+#include "AncsClient.h"
 #include "DeferredDiagnostics.h"
 #include "EventJournal.h"
 
@@ -24,12 +26,17 @@ BLECharacteristic resultCharacteristic("19B20003-E8F2-537E-4F6C-D104768A1214",BL
 BLECharacteristic syncControlCharacteristic("19B20004-E8F2-537E-4F6C-D104768A1214",BLEWrite,21,false);
 BLECharacteristic syncStatusCharacteristic("19B20005-E8F2-537E-4F6C-D104768A1214",BLERead,20,true);
 BLECharacteristic syncEventCharacteristic("19B20006-E8F2-537E-4F6C-D104768A1214",BLERead,20,true);
+BLECharacteristic phoneStatusCharacteristic("19B20007-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify,20,true);
+BLECharacteristic phoneControlCharacteristic("19B20008-E8F2-537E-4F6C-D104768A1214",BLEWrite|BLEEncryption,21,false);
+smartify::PhoneBondStore phoneBond;
+smartify::AncsClient ancs;
 smartify::EventJournal eventJournal;
 smartify::ExtendedMillis eventClock;
 Adafruit_DRV2605 haptic;
 smartify::PhoneLink phone(false);
 smartify::DeferredDiagnostics diagnostics;
 bool radioReady=false, motorReady=false, identityReady=false, motorWasOn=false;
+bool motorWasPhoneAlert=false, phoneMode=false;
 bool shutdownPending=false, wasSetup=false, serialWasOpen=false;
 uint32_t sourceID=0;
 uint32_t motorWasTrigger=0;
@@ -41,13 +48,15 @@ bool serialOverflow=false;
 void logLine(const char* text) { diagnostics.line(text); }
 
 void applyMotor() {
-  const bool on=motorReady && phone.motorOn();
-  const uint32_t trigger=phone.motorTrigger();
-  if (on==motorWasOn && (!on || trigger==motorWasTrigger)) return;
+  if(ancs.discovering()) return;
+  const bool phoneAlert=ancs.notifications.active();
+  const bool on=motorReady && (phoneAlert?ancs.notifications.motorOn():phone.motorOn());
+  const uint32_t trigger=phoneAlert?ancs.notifications.motorTrigger():phone.motorTrigger();
+  if (on==motorWasOn && (!on || (trigger==motorWasTrigger && phoneAlert==motorWasPhoneAlert))) return;
   if (motorWasOn) haptic.stop();
   if (on) haptic.go();
   motorWasOn=on;
-  motorWasTrigger=trigger;
+  motorWasTrigger=trigger; motorWasPhoneAlert=phoneAlert;
   logLine(on?"MOTOR trigger":"MOTOR stop");
 }
 
@@ -69,7 +78,7 @@ void clearSyncSnapshot() {
 void onSyncControl(BLEDevice, BLECharacteristic characteristic) {
   uint8_t bytes[21]; const int length=characteristic.readValue(bytes,sizeof(bytes));
   phone.tick(millis()); applyMotor();
-  if (phone.connected() && phone.mode()==smartify::Mode::setup) {
+  if (phone.connected() && (phone.mode()==smartify::Mode::setup || phone.mode()==smartify::Mode::phone)) {
     eventJournal.control(bytes,length>0?size_t(length):0,bootSession,eventClock.update(millis()));
   } else eventJournal.clearSnapshot();
   syncStatusCharacteristic.writeValue(eventJournal.snapshotBytes().data(),20);
@@ -77,21 +86,23 @@ void onSyncControl(BLEDevice, BLECharacteristic characteristic) {
   phone.tick(millis()); applyMotor();
 }
 
-void onConnect(BLEDevice) {
+void onConnect(BLEDevice peer) {
   clearSyncSnapshot();
   if (!phone.connect(millis())) { shutdownPending=true; return; }
+  ancs.connected(peer);
   logLine("PHONE connected; sensor receiver unavailable");
 }
 
 void onDisconnect(BLEDevice) {
   clearSyncSnapshot();
-  phone.disconnect(); applyMotor(); shutdownPending=true;
+  phone.disconnect(); ancs.disconnected(); phoneBond.disconnected(); applyMotor(); shutdownPending=true;
   logLine("PHONE disconnected; preview cleared");
 }
 
 void onCommand(BLEDevice, BLECharacteristic characteristic) {
   uint8_t bytes[21];
   const int size=characteristic.readValue(bytes,sizeof(bytes));
+  phone.setExternalMotorBusy(ancs.notifications.active());
   auto reply=phone.command(bytes,size>0?size_t(size):0,millis());
   applyMotor();
   if (reply.available) resultCharacteristic.writeValue(reply.bytes.data(),reply.bytes.size());
@@ -102,7 +113,8 @@ void onCommand(BLEDevice, BLECharacteristic characteristic) {
 
 void closeSetup() {
   clearSyncSnapshot();
-  phone.disconnect(); applyMotor();
+  phone.disconnect(); ancs.disconnected(); applyMotor();
+  phoneMode=false; phoneBond.allowPairing(false); BLE.setPairable(NO);
   if (radioReady) {
     BLE.stopAdvertise();
     if (BLE.connected()) BLE.disconnect();
@@ -117,9 +129,11 @@ void openSetup() {
   if (!radioReady || !identityReady) {
     logLine("SETUP unavailable: check BLE startup and identity"); return;
   }
+  if (phone.mode()==smartify::Mode::phone) { logLine("Phone alerts active; use exit to close the connection"); return; }
   if (!phone.enterSetup(millis())) { logLine("SETUP unchanged: already open or priority alert active"); return; }
   // Clear the initial Result before connecting; notify after receiving a command.
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
+  phoneBond.allowPairing(!phoneBond.bonded()); BLE.setPairable(phoneBond.bonded()?NO:ONCE);
   refreshInfo();
   if (!BLE.advertise()) { closeSetup(); logLine("BLE advertising failed"); return; }
   wasSetup=true;
@@ -131,12 +145,12 @@ void printStatus() {
   char text[96]; snprintf(text,sizeof(text),"source=%08lX",static_cast<unsigned long>(sourceID)); logLine(text);
   snprintf(text,sizeof(text),"radio=%s motor=%s identity=%s",radioReady?"ready":"failed",
            motorReady?"initialized":"unavailable",identityReady?"ready":"failed"); logLine(text);
-  logLine("Commands: setup, exit, status (newline). Nothing vibrates on boot.");
+  logLine("Commands: setup, exit, status, forget (newline).");
 }
 
 void pollSerial() {
   // Serial.available/read are nonblocking; Serial's bool conversion is not.
-  if (!phone.previewActive()) {
+  if (!phone.previewActive() && !ancs.notifications.active()) {
     const bool open=bool(Serial);
     if (open && !serialWasOpen) printStatus();
     serialWasOpen=open;
@@ -151,12 +165,55 @@ void pollSerial() {
         if (!strcmp(serialLine,"setup")) openSetup();
         else if (!strcmp(serialLine,"exit")) closeSetup();
         else if (!strcmp(serialLine,"status")) printStatus();
-        else if (serialLength) logLine("Unknown command. Use setup, exit, or status.");
+        else if (!strcmp(serialLine,"forget")) { closeSetup(); phoneBond.forget(); logLine(phoneBond.failed()?"Bond erase failed":"Phone bond cleared"); }
+        else if (serialLength) logLine("Unknown command. Use setup, exit, status, or forget.");
       } else logLine("Command too long; ignored");
       serialLength=0; serialOverflow=false;
     } else if (serialLength<sizeof(serialLine)-1) serialLine[serialLength++]=c;
     else serialOverflow=true;
   }
+}
+
+int storePhoneIRK(uint8_t* address,uint8_t* irk) { return phoneBond.storeIRK(address,irk); }
+int storePhoneLTK(uint8_t* address,uint8_t* ltk) { return phoneBond.storeLTK(address,ltk); }
+int getPhoneLTK(uint8_t* address,uint8_t* ltk) { return phoneBond.getLTK(address,ltk); }
+int getPhoneIRKs(uint8_t* count,uint8_t** types,uint8_t*** addresses,uint8_t*** keys) { return phoneBond.getIRKs(count,types,addresses,keys); }
+
+void refreshPhoneStatus() {
+  uint8_t bytes[20]; ancs.status(bytes);
+  if(phoneStatusCharacteristic.valueLength()!=20 || std::memcmp(phoneStatusCharacteristic.value(),bytes,20))
+    phoneStatusCharacteristic.writeValue(bytes,20);
+}
+void onPhoneNotification(BLEDevice, BLECharacteristic characteristic) {
+  if(!ancs.accepts(characteristic)) return;
+  uint8_t bytes[8]; std::memcpy(bytes,characteristic.value(),8);
+  if(!ancs.encrypted() || !phoneBond.authenticated() || !phoneMode || !phoneBond.enabled()) return;
+  ancs.notifications.setPreviewActive(phone.previewActive());
+  if(ancs.notifications.receive(bytes,8,millis())) phone.cancelPreview();
+  applyMotor();
+}
+void onPhoneServiceChanged(BLEDevice, BLECharacteristic) { ancs.serviceChanged(); applyMotor(); }
+void onPhoneControl(BLEDevice, BLECharacteristic characteristic) {
+  if(!phone.connected() || !ancs.encrypted() || !phoneBond.authenticated()) return;
+  const uint8_t* bytes=characteristic.value();
+  if(characteristic.valueLength()!=20 || bytes[0]!=1 || bytes[1]>1) return;
+  for(uint8_t i=2;i<20;++i) if(bytes[i]) return;
+  if(bytes[1] && !motorReady) return;
+  if(!phoneBond.setEnabled(bytes[1]!=0)) return;
+  phoneMode=bytes[1]!=0;
+  if(phoneMode) phone.enterPhone();
+  else { ancs.notifications.setEnabled(false); phone.leavePhone(millis()); }
+  applyMotor(); refreshInfo();
+}
+void openPhoneMode() {
+  if(!radioReady || !identityReady || !phoneBond.enabled()) return;
+  phoneMode=true; wasSetup=true; phone.enterPhone();
+  phoneBond.allowPairing(false); BLE.setPairable(NO);
+  refreshInfo(); BLE.advertise();
+}
+// The receiver calls this before starting and after finishing a household alert.
+void setHouseholdPriority(bool active) {
+  phone.setPriorityAlert(active); ancs.notifications.setPriorityAlert(active); applyMotor();
 }
 
 void setup() {
@@ -167,7 +224,8 @@ void setup() {
     haptic.useERM(); haptic.selectLibrary(1); haptic.setMode(DRV2605_MODE_INTTRIG);
     haptic.setWaveform(0,14); haptic.setWaveform(1,0); haptic.stop();
   }
-  phone=smartify::PhoneLink(motorReady);
+  phone=smartify::PhoneLink(motorReady,true);
+  phoneBond.load();
   // The same SAMD21 identity word is used by the existing doorbell prototype.
   // Check for duplicate source IDs during device enrollment.
   sourceID=*(const volatile uint32_t*)0x0080A00C;
@@ -177,6 +235,10 @@ void setup() {
   if (HCI.leRand(nonce)==0) for(uint8_t i=0;i<8;++i) bootSession|=uint64_t(nonce[i])<<(8*i);
   identityReady=sourceID!=0 && bootSession!=0;
   if (!identityReady) { BLE.end(); radioReady=false; return; }
+  BLE.setPairable(NO); BLE.setTimeout(1000);
+  BLE.setStoreIRK(storePhoneIRK); BLE.setStoreLTK(storePhoneLTK);
+  BLE.setGetIRKs(getPhoneIRKs); BLE.setGetLTK(getPhoneLTK);
+  ancs.handlers(onPhoneNotification,onPhoneServiceChanged);
   BLE.setLocalName("Smartify Bracelet"); BLE.setDeviceName("Smartify Bracelet");
   BLE.setAdvertisedService(phoneService);
   BLE.setAdvertisingInterval(160); BLE.setConnectionInterval(12,24);
@@ -186,14 +248,18 @@ void setup() {
   phoneService.addCharacteristic(syncControlCharacteristic);
   phoneService.addCharacteristic(syncStatusCharacteristic);
   phoneService.addCharacteristic(syncEventCharacteristic);
+  phoneService.addCharacteristic(phoneStatusCharacteristic);
+  phoneService.addCharacteristic(phoneControlCharacteristic);
   BLE.addService(phoneService);
   BLE.setEventHandler(BLEConnected,onConnect);
   BLE.setEventHandler(BLEDisconnected,onDisconnect);
   commandCharacteristic.setEventHandler(BLEWritten,onCommand);
   syncControlCharacteristic.setEventHandler(BLEWritten,onSyncControl);
+  phoneControlCharacteristic.setEventHandler(BLEWritten,onPhoneControl);
   clearSyncSnapshot();
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
   refreshInfo();
+  if(phoneBond.enabled()) openPhoneMode();
   // Include the radio version in the bench record.
   uint8_t hv=0,lv=0; uint16_t hr=0,m=0,ls=0;
   if (HCI.readLocalVersion(hv,hr,lv,m,ls)==0) {
@@ -203,13 +269,18 @@ void setup() {
 
 void loop() {
   eventClock.update(millis());
-  phone.tick(millis()); applyMotor();
-  if (wasSetup && phone.mode()!=smartify::Mode::setup) shutdownPending=true;
-  if (shutdownPending) closeSetup();
+  phone.tick(millis()); ancs.notifications.tick(millis()); applyMotor();
+  if(wasSetup && phone.mode()!=smartify::Mode::setup && phone.mode()!=smartify::Mode::phone) shutdownPending=true;
+  if(shutdownPending) {
+    const bool resume=phoneMode && phoneBond.enabled();
+    closeSetup(); if(resume) openPhoneMode();
+  }
   pollSerial();
-  if (radioReady) BLE.poll(); // Process pending peripheral events.
-  phone.tick(millis()); applyMotor();
-  if (wasSetup && phone.mode()!=smartify::Mode::setup) shutdownPending=true;
-  if (shutdownPending) closeSetup();
-  diagnostics.flushOne(phone.previewActive(),Serial);
+  if(radioReady) BLE.poll();
+  phone.tick(millis()); ancs.notifications.tick(millis()); applyMotor();
+  phoneBond.flush(phone.previewActive() || ancs.notifications.active());
+  const bool encrypted=ancs.encrypted() && phoneBond.authenticated();
+  ancs.tick(millis(),phone.previewActive(),phoneMode && phoneBond.enabled() && phoneBond.desiredEnabled(),encrypted,phoneBond.failed());
+  phone.tick(millis()); ancs.notifications.tick(millis()); applyMotor(); refreshPhoneStatus();
+  diagnostics.flushOne(phone.previewActive() || ancs.notifications.active(),Serial);
 }

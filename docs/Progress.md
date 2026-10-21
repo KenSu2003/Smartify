@@ -1,4 +1,20 @@
-# Integration milestones — October 19, 2026
+# Phone alerts — October 21, 2026
+
+The iPhone app and bracelet firmware now include opt-in ANCS phone alerts. Incoming calls use medium pulses; other shared notifications use short slow pulses. The existing three manual vibration patterns and event sync remain available.
+
+| Area | Implemented |
+|---|---|
+| Firmware | Encrypted control, one-phone bond storage, ANCS subscription, status and continuous phone mode |
+| Alert handling | Call priority, recent-UID deduplication, burst coalescing, removal/disconnect stopping and household-priority hook |
+| iPhone | One enable switch, readiness, background connection, restoration and automatic reconnect after opt-in |
+| Demo mode | Enable/disable, readiness, background connection and vibration preview |
+| Verification | Sanitized host regressions, Swift codecs, simulator UI and Release build; details in [Validation](Validation.md) |
+
+The current Nano build uses 77,836 bytes of flash and 11,672 bytes of global RAM. The existing English interface and colors remain.
+
+Next, run [phone-alert hardware acceptance](Phone-Alerts.md#hardware-acceptance) with the Nano 33 IoT and an iPhone. Verify NINA encryption, notification sharing, locked-phone delivery and physical motor output. Integrate the household receiver and measure radio coexistence before enabling the concurrent-alert capability.
+
+## Earlier integration milestones — October 19, 2026
 
 | Milestone | Result |
 |---|---|

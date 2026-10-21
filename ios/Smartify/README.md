@@ -23,9 +23,9 @@ The welcome screen appears until **Get started** is tapped, then stays dismissed
 
 Drag the model to rotate it and pinch to zoom. A gesture that starts on the model stays with the model when a finger crosses its edge. Scroll from the text or controls below the model. Tap **Done** to close the explorer.
 
-## Implemented and intentionally pending
+## Implementation status
 
-- Implemented: service-filtered discovery; explicit selection; connection/discovery timeout; characteristic validation; notification subscription; DeviceInfo read/refresh; one serialized PREVIEW write; correlated Result; timeout/disconnect/radio/background cleanup; explicit development simulation.
+- Implemented: service-filtered discovery; explicit selection; connection/discovery timeout; characteristic validation; notification subscription; DeviceInfo read/refresh; one serialized PREVIEW write; correlated Result; timeout/disconnect/radio cleanup; paired ANCS opt-in, background connection and restoration; explicit development simulation.
 - Matching bench firmware supplied: phone service, bounded setup, finite trigger scheduler, duplicate suppression and cancellation. Pending: physical motor measurement, real-radio validation, physical setup gesture and household sensor recovery. Measure motor output during the joint bench test.
 - Receiver status snapshots and retained events sync after connection and on **Sync now**. Firmware without event sync shows **Refresh** for device information. Home shows the last sync and three recent events; saved history remains available offline. Real sensor reception and independent bracelet alarm scheduling remain planned. See [event sync](../../docs/Event-Sync.md).
 - English interface, native Dynamic Type, VoiceOver labels, system Reduce Motion and restrained SF Symbols. Next: physical-device and assistive-technology testing.
@@ -73,4 +73,4 @@ See [all-branch GitHub audit](Docs/GitHub-Branch-Audit.md), [hardware handoff](D
 
 Use **Alarms** to schedule, edit, disable or delete a system iPhone alarm on iOS 26 or later. The app still supports iOS 17; earlier versions show the alarm version requirement. Bracelet vibration requires Smartify to remain in the foreground with the bracelet connected and ready. Independent bracelet scheduling remains planned.
 
-**Home → Settings → Notifications** controls event notifications and includes a notification test. New events notify only after a completed sync is saved and only when they are no more than 30 seconds old. The phone-notification page provides a bracelet vibration preview; calls and other apps still require ANCS firmware integration. See the [alarm and notification guide](../../docs/Alarms-Notifications.md).
+**Home → Settings → Notifications** controls event notifications and includes a notification test. New events notify only after a completed sync is saved and only when they are no more than 30 seconds old. The phone-notification page enables paired ANCS alerts, shows readiness and provides a vibration preview. Calls and app notifications are handled directly by the bracelet. See [Phone alerts](../../docs/Phone-Alerts.md) for pairing and hardware tests. See the [alarm and notification guide](../../docs/Alarms-Notifications.md).

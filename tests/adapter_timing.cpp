@@ -7,6 +7,11 @@ SlowSerial Serial;
 FakeWire Wire;
 FakeBLE BLE;
 FakeHCI HCI;
+bool flashFails=false;
+std::shared_ptr<RemoteCharacteristic> fakeSource,fakeChanged;
+void (*duringSubscribe)()=nullptr;
+void (*duringPaired)()=nullptr;
+void (*duringDiscovery)()=nullptr;
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr,"FAIL line %d: %s (clock=%u)\n",__LINE__,#x,testNow); std::exit(1); } } while(0)
 static void request(uint8_t id,uint8_t pattern) {
   const uint8_t packet[]={1,4,id,0,0,0,0,0,0,0,pattern,0,0,0,0,0,0,0,0,0};

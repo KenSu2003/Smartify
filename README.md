@@ -26,7 +26,7 @@ The integration code is organized under `ios`, `firmware`, `web` and `scripts`. 
 
 - Open [`ios/Smartify/Smartify.xcodeproj`](ios/Smartify/Smartify.xcodeproj) in Xcode. Select the Smartify scheme. The existing smoked-black/platinum-silver/moon-white interface and offline screenless 3D explorer are retained.
 - Read the [bench guide](docs/Bench-Guide.md) before using a physical board. Upload steps are listed separately from build and test commands.
-- Build and upload [`firmware/SmartifyBracelet`](firmware/SmartifyBracelet/README.md) for this app. It combines the three rhythms with DeviceInfo, command results and event sync.
+- Build and upload [`firmware/SmartifyBracelet`](firmware/SmartifyBracelet/README.md) for this app. It combines the three rhythms with DeviceInfo, command results, event sync and paired iPhone notifications.
 - Hardware integration: [implemented interfaces and remaining hardware work](docs/Hardware-Handoff.md), plus the [exact 20-byte BLE contract](ios/Smartify/Docs/Bracelet-BLE-Interface.md).
 - [Validation and limitations](docs/Validation.md) distinguishes software tests from pending real-radio and motor measurements.
 
@@ -34,13 +34,17 @@ The integration code is organized under `ios`, `firmware`, `web` and `scripts`. 
 
 The native iPhone app now syncs receiver status and the last 32 bracelet events after connection. It stores complete batches, shows three recent events on Home and keeps saved history available offline. See [event sync and hardware acceptance](docs/Event-Sync.md). The firmware supplies the journal and BLE interface; the sensor receiver must call its ingestion API to produce real household events.
 
+## Calls and app notifications
+
+Enable **Phone alerts** in **Home → Settings → Notifications → Calls & app notifications**. The paired bracelet receives incoming calls and other shared iPhone notifications through ANCS. See [setup, vibration rules and hardware checks](docs/Phone-Alerts.md).
+
 ## What works in code
 
-**iPhone:** service-filtered discovery, explicit device selection, DeviceInfo read, Result subscription, automatic event sync, persistent history, one serialized vibration command, timeout/disconnect/background cleanup, and a Debug simulation mode. Release uses the real BLE transport. All interface text is English.
+**iPhone:** service-filtered discovery, explicit device selection, DeviceInfo read, Result subscription, automatic event sync, persistent history, one serialized vibration command, timeout/disconnect cleanup, opt-in ANCS connections in the background, and a Debug simulation mode. Release uses the real BLE transport. All interface text is English.
 
-**Bracelet bench firmware:** bounded phone setup, the three connection/preview characteristics and three optional event-sync characteristics, strict validation, eight cached results, old-ID rejection, finite nonblocking effect triggers, and immediate software cancellation on disconnect/timeout. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted preview command. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
+**Bracelet firmware:** bounded setup, eight phone-service characteristics, three manual vibration patterns, event sync and paired ANCS notifications. Calls preempt ordinary phone alerts. The firmware filters repeated UIDs, coalesces bursts, stores one phone bond and stops phone playback on disconnect. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted preview command or eligible shared notification. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
 
-**Next integration work:** household sensor reception and recovery, central/peripheral concurrency tests, persistent alarms, device pairing and the physical setup gesture. Use the bench guide to measure motor output and radio behavior.
+**Next integration work:** household sensor reception and recovery, central/peripheral concurrency tests, persistent alarms and the physical setup gesture. Use the bench guide to measure motor output and radio behavior.
 
 ## Reproduce checks
 
@@ -53,6 +57,6 @@ python3 scripts/check_event_protocol.py
 sh scripts/build_firmware.sh
 ```
 
-Requirements: C++11 compiler with Address/UndefinedBehavior sanitizers, Python 3, Xcode/Swift, Arduino CLI. The firmware build uses `firmware/SmartifyBracelet/sketch.yaml` to pin SAMD 1.8.14, ArduinoBLE 1.4.1, DRV2605 1.2.4 and BusIO 1.17.4. Optional environment variables: `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE`, `SMARTIFY_FIRMWARE_BUILD`. Build outputs default to `/tmp`.
+Requirements: C++11 compiler with Address/UndefinedBehavior sanitizers, Python 3, Xcode/Swift, Arduino CLI. The firmware build uses `firmware/SmartifyBracelet/sketch.yaml` to pin SAMD 1.8.14, ArduinoBLE 1.4.1, DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0. Optional environment variables: `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE`, `SMARTIFY_FIRMWARE_BUILD`. Build outputs default to `/tmp`.
 
 Native app checks and signing instructions are in [the iPhone README](ios/Smartify/README.md). The native project includes its tests and resources and builds directly from this repository. Optional asset-regeneration scripts use the original course-workspace inputs; the generated assets are checked in.

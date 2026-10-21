@@ -18,6 +18,14 @@ import SmartifyCore
     @Published private(set) var history = EventHistory()
     @Published private(set) var historySource: UInt32?
     @Published private(set) var storageMessage: String?
+    @Published private(set) var phoneNotifications: PhoneNotificationStatus?
+    @Published private(set) var phoneNotificationBusy = false
+    @Published private(set) var phoneNotificationMessage: String?
+    var canSetPhoneNotifications: Bool { isReady && device?.supportsPhoneNotifications == true && phoneNotifications != nil && (device?.canPreview == true || phoneNotifications?.enabled == true) && !pending && !syncing && !phoneNotificationBusy }
+    func setPhoneNotifications(_ enabled: Bool) {
+        guard canSetPhoneNotifications else { return }
+        transport.setPhoneNotifications(enabled)
+    }
     var onSyncedEvents: (([SavedEvent], [SavedEvent], UInt32, Bool) -> Void)?
     private var historyReadable = true
     private var historyFile: EventHistoryFile {
@@ -46,7 +54,7 @@ import SmartifyCore
     private var requestID: UInt32 = 0
     var isReady: Bool { phase == .ready && device != nil }
     var pending: Bool { outcome == .waiting }
-    var canPreview: Bool { isReady && device?.canPreview == true && !pending && !syncing }
+    var canPreview: Bool { isReady && device?.canPreview == true && !pending && !syncing && !phoneNotificationBusy }
     var working: Bool { phase == .scanning || phase == .connecting }
     var statusTitle: String {
         switch phase {
@@ -82,7 +90,7 @@ import SmartifyCore
     }
     func refresh() { guard isReady, !pending, !syncing else { return }; transport.refresh() }
     func disconnect() { transport.disconnect() }
-    func background() { if phase != .idle || !candidates.isEmpty { disconnect() } }
+    func background() { if !transport.keepsBackgroundConnection && (phase != .idle || !candidates.isEmpty) { disconnect() } }
     func preview() {
         guard canPreview, let device else { return }
         guard requestID < UInt32.max else { disconnect(); return }
@@ -114,6 +122,7 @@ import SmartifyCore
                 if syncing { syncMessage="Sync interrupted. Saved events are available."; syncFailure=syncMessage }
                 syncing=false; syncAvailable=false; syncedThisConnection=false
                 device = nil; deviceName = "Your bracelet"
+                phoneNotifications = nil; phoneNotificationBusy = false
                 if transaction.isPending { transaction.disconnect(); outcome = transaction.outcome }
                 expiry?.cancel()
             }
@@ -158,6 +167,8 @@ import SmartifyCore
                 outcome = transaction.outcome
                 if matched || !transaction.isPending { expiry?.cancel() }
             } catch { transport.disconnect(); message = error.localizedDescription }
+        case .phoneNotifications(let status): phoneNotifications = status
+        case .phoneNotificationRequest(let busy, let message): phoneNotificationBusy = busy; phoneNotificationMessage = message
         case .writeAcknowledged: transaction.writeAcknowledged()
         }
     }

@@ -21,10 +21,12 @@ Full suffix: `-E8F2-537E-4F6C-D104768A1214`. All values below are **20 bytes**, 
 | `19B20004-E8F2-537E-4F6C-D104768A1214` | Sync Control | Write with response |
 | `19B20005-E8F2-537E-4F6C-D104768A1214` | Sync Snapshot | Read |
 | `19B20006-E8F2-537E-4F6C-D104768A1214` | Sync Event | Read |
+| `19B20007-E8F2-537E-4F6C-D104768A1214` | Phone-alert status | Read + Notify |
+| `19B20008-E8F2-537E-4F6C-D104768A1214` | Phone-alert control | Encrypted write with response |
 
-See the [event packet layouts](../../../docs/Event-Sync.md). The unified image exposes all six characteristics. The app also accepts older firmware without the three sync characteristics.
+See the [event packet layouts](../../../docs/Event-Sync.md). The unified image exposes all eight characteristics. The app also accepts older firmware without the three sync characteristics.
 
-The app scans the `19B20000` phone service and validates the DeviceInfo role and fields. The device name helps the user select a bracelet. UUIDs and source IDs identify devices; enrollment and pairing are a separate step planned before wider use.
+The app scans the `19B20000` phone service and validates the DeviceInfo role and fields. The device name helps the user select a bracelet. UUIDs and source IDs identify devices; phone-alert control requires the saved phone bond. See [phone-alert packets and pairing](../../../docs/Phone-Alerts.md).
 
 ## DeviceInfo
 
@@ -34,14 +36,14 @@ The app scans the `19B20000` phone service and validates the DeviceInfo role and
 | 1 | 1 | role | `3` (bracelet) |
 | 2 | 4 | sourceID | Stable, nonzero bracelet identity |
 | 6 | 8 | bootSession | Nonzero boot identity; change on every reboot |
-| 14 | 2 | capabilities | Bit 0: verified concurrent sensor reception; bit 1: finite PREVIEW implemented |
+| 14 | 2 | capabilities | Bit 0: verified concurrent sensor reception; bit 1: finite PREVIEW implemented; bit 2: phone-alert interface |
 | 16 | 1 | patternVersion | `2` (three rhythms); app also accepts legacy `1` |
-| 17 | 1 | mode | `1` Normal, `2` Setup, `3` Recovering |
+| 17 | 1 | mode | `1` Normal, `2` Setup, `3` Recovering, `4` Phone alerts |
 | 18 | 2 | reserved | Zero |
 
-**Bit 1 enables finite preview.** Bit 0 represents concurrent sensor reception and requires testing on the installed Nano/NINA stack before it is enabled. The baseline bench value is `0x0002`: preview supported, concurrent reception unavailable. Unknown bits are rejected by this app version. Coordinate changes in both codebases before adding bits or changing the pattern version.
+**Bit 1 enables finite preview.** Bit 0 represents concurrent sensor reception and requires testing on the installed Nano/NINA stack before it is enabled. The current bench value is `0x0006`: preview supported, concurrent reception unavailable. Unknown bits are rejected by this app version. Coordinate changes in both codebases before adding bits or changing the pattern version.
 
-The app permits PREVIEW only in Setup mode with bit 1 set. Normal/Recovering can be read but cannot be tested. Without bit 0, the app labels household alerts as unavailable during phone setup. Current firmware stops in Recovering mode with advertising off when setup ends. Restoring sensor reception is the next firmware integration.
+The app permits PREVIEW in Setup or Phone alerts mode with bit 1 set. Normal/Recovering can be read but cannot be tested. Without bit 0, the app labels household alerts as unavailable during phone setup. Current firmware stops in Recovering mode with advertising off when setup ends. Restoring sensor reception is the next firmware integration.
 
 Example, ID `12345678`, boot session `0807060504030201`, setup/preview enabled:
 
@@ -67,7 +69,7 @@ Example request 42:
 01 04 2a 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00
 ```
 
-The app currently sends PREVIEW. SYNC_TIME, SET_ALARM, CANCEL_ALARM, FINISH_SETUP and ENROLL_NODE are future operations. PREVIEW leaves configuration and revision unchanged. Disconnect ends setup.
+The app currently sends PREVIEW. SYNC_TIME, SET_ALARM, CANCEL_ALARM, FINISH_SETUP and ENROLL_NODE are future operations. PREVIEW leaves configuration and revision unchanged. Disconnect ends ordinary setup; enabled phone-alert mode resumes advertising.
 
 ### Pattern version 2
 
@@ -121,7 +123,7 @@ OK means **accepted by firmware**. After receiving the matching Result, the phon
 - Each PREVIEW requires a manual tap and a new request ID. A timeout leaves the result unconfirmed.
 - Firmware caches the last eight results per connection. Request IDs must increase monotonically; older evicted IDs are INVALID. Same ID + identical bytes returns the cached Result without another vibration. Same ID + different bytes returns INVALID without actuation. Resolve duplicates before other state checks.
 - Clear command and notification state on disconnect or reboot. Preview requests are connection-local. Generate a new bootSession after reboot.
-- Disconnect, radio shutdown, app backgrounding or a malformed Result clears readiness and leaves a pending request unconfirmed. A three-second Result timeout marks the request unconfirmed while the BLE connection can remain active. Results with a different request ID are ignored. Reconnect from the app after backgrounding.
+- Disconnect, radio shutdown, backgrounding without phone alerts, or a malformed Result clears readiness and leaves a pending request unconfirmed. A three-second Result timeout marks the request unconfirmed while the BLE connection can remain active. Results with a different request ID are ignored. Setup sessions reconnect from the app after backgrounding. Enabled phone-alert sessions stay connected.
 - Enforce the earlier proposal's setup limits: 30 s of command inactivity or 60 s total, whichever comes first. Status reads do not extend the window. Recovery and any setup-entry gesture must be implemented and documented by the firmware team; the proposed recovery target is 10 s in the measured bench environment.
 
 ## Hardware integration checklist
@@ -147,7 +149,8 @@ The service, codec, validation and scheduler are implemented. Use the [current h
 | Duplicate same-ID injection | Cached result, one physical actuation total |
 | Same ID/different payload | INVALID, no additional actuation |
 | Busy/higher-priority alert | BUSY or documented preemption, no unbounded queue |
-| Disconnect, Bluetooth off, app background, firmware reboot | Bench image: no replay, preview stops, advertising ends in Recovering. Sensor reception recovery is a future integrated-firmware criterion. |
+| Disconnect, Bluetooth off, firmware reboot | No replay; active playback stops on disconnect. Setup ends in Recovering. Enabled phone mode resumes advertising. |
+| App background | Setup disconnects. Enabled phone mode keeps its connection. |
 | Normal/recovering mode or missing bit 1 | Device info readable; vibration test disabled |
 | Setup with bit 0 absent | Unavailable status visible. Bench image stops in Recovering after setup; restored household reception is a future integrated-firmware criterion. |
 

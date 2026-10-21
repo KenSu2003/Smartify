@@ -86,10 +86,52 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Test notification in 5 seconds."].waitForExistence(timeout: 5))
         capture(app, "Notifications")
         app.buttons["phone-notifications"].tap()
-        XCTAssertTrue(app.staticTexts["Bracelet setup required"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["phone-alerts-status"].waitForExistence(timeout: 3))
         app.buttons["notification-vibration"].tap()
         XCTAssertTrue(app.staticTexts["Demo complete"].waitForExistence(timeout: 5))
         capture(app, "Phone notification preview")
+    }
+    @MainActor private func openPhoneAlerts(_ app: XCUIApplication) {
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["settings"].tap(); app.buttons["notification-settings"].tap()
+        app.buttons["phone-notifications"].tap()
+        XCTAssertTrue(app.switches["phone-alerts-toggle"].waitForExistence(timeout: 3))
+    }
+    @MainActor func testPhoneAlertsOptInBackgroundAndDisable() {
+        continueAfterFailure = false
+        let app=launch(); connect(app)
+        XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout:5))
+        openPhoneAlerts(app)
+        let toggle=app.switches["phone-alerts-toggle"]
+        XCTAssertEqual(toggle.value as? String,"0")
+        XCTAssertTrue(toggle.isEnabled)
+        toggle.coordinate(withNormalizedOffset:CGVector(dx:0.93,dy:0.5)).tap()
+        let ready=XCTNSPredicateExpectation(predicate:NSPredicate(format:"label == %@","Phone alerts ready"),object:app.staticTexts["phone-alerts-status"])
+        wait(for:[ready],timeout:5)
+        capture(app,"Phone alerts enabled")
+        XCUIDevice.shared.press(.home); app.activate()
+        XCTAssertEqual(toggle.value as? String,"1")
+        XCTAssertEqual(app.staticTexts["phone-alerts-status"].label,"Phone alerts ready")
+        toggle.coordinate(withNormalizedOffset:CGVector(dx:0.93,dy:0.5)).tap()
+        let off=XCTNSPredicateExpectation(predicate:NSPredicate(format:"label == %@","Off"),object:app.staticTexts["phone-alerts-status"])
+        wait(for:[off],timeout:5)
+        XCUIDevice.shared.press(.home); app.activate()
+        XCTAssertEqual(app.staticTexts["phone-alerts-status"].label,"Connect your bracelet")
+    }
+    @MainActor func testPhoneAlertsLegacyAndLargeText() {
+        continueAfterFailure = false
+        var app=launch("legacy"); connect(app); openPhoneAlerts(app)
+        XCTAssertEqual(app.staticTexts["phone-alerts-status"].label,"Firmware update required")
+        XCTAssertFalse(app.switches["phone-alerts-toggle"].isEnabled)
+        app.terminate()
+        app=launch(large:true); connect(app)
+        XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout:5))
+        app.tabBars.buttons["Home"].tap(); app.buttons["settings"].tap(); app.buttons["notification-settings"].tap()
+        app.swipeUp(); app.buttons["phone-notifications"].tap()
+        XCTAssertTrue(app.switches["phone-alerts-toggle"].isHittable)
+        capture(app,"Phone alerts large text")
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["notification-vibration"].isHittable)
     }
     @MainActor func testNotificationTapOpensHistoryFromSettings() {
         continueAfterFailure = false

@@ -18,6 +18,8 @@ Prepare an iPhone with iOS 17+, a Mac with Xcode, and a USB connection to the bo
 
 Setup closes after 30 seconds without a valid command, or 60 seconds total. Reads do not extend it; reconnecting/retyping setup cannot extend an existing window. The planned user flow replaces serial input with a physical setup gesture.
 
+For calls and other app notifications, continue with [Phone alerts setup and acceptance](Phone-Alerts.md). Its persistent paired mode replaces setup timeouts only after opt-in.
+
 ## Test all three rhythms
 
 The app's test button uses medium. To test slow and fast, disconnect the app, send `setup` again and connect a BLE client with a hex write editor. Read DeviceInfo at `19B20001` and check byte 16 is `02`. Subscribe to Result at `19B20003`, then write each packet below to Command at `19B20002` with response. Append the shared UUID suffix from the [BLE contract](../ios/Smartify/Docs/Bracelet-BLE-Interface.md).
@@ -45,7 +47,7 @@ The expected cycles are slow 600 ms, medium 300 ms and fast 150 ms. Each cycle t
 | Request while preview is active | BUSY; no unbounded queue | Host-tested; physical injection pending |
 | Suppress Result notification | Phone unconfirmed after 3 seconds; no automatic replay | Native simulation-tested; real radio pending |
 | Disconnect during preview | Software stop; no replay on reconnect | Host/native simulation-tested; real radio pending |
-| Bluetooth off / app background | Phone readiness clears; firmware stops when disconnect is detected | Native simulation-tested; real radio pending |
+| Bluetooth off / app background with phone alerts off | Phone readiness clears; firmware stops when disconnect is detected | Native simulation-tested; real radio pending |
 | 30s idle / 60s absolute setup | Link closes, advertising stops, no new actuation | Host-tested; radio timing pending |
 | Motor driver absent | DeviceInfo readable; preview capability absent | Core-tested; actual I2C disconnect pending |
 | Power cycle | New nonzero boot session; no motor output until a command | Board code compiled; physical pending |
@@ -73,4 +75,4 @@ Sensor receiver firmware (not included here):
 Outcome / issue / rollback revision:
 ```
 
-Use this build on the team bench. Device enrollment and bonding are planned before wider use; current BLE names, UUIDs and source IDs identify the device.
+Use this build on the team bench. Phone alerts use one saved phone bond; use USB `forget` and iPhone Bluetooth settings to change phones. BLE names, UUIDs and source IDs identify the device.

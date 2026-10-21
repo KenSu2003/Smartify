@@ -1,8 +1,8 @@
 # Unified bracelet firmware
 
-Use this sketch with the native Smartify app. It combines the three prototype vibration rhythms, device information, command results and event synchronization.
+Use this sketch with the native Smartify app. It combines the three prototype vibration rhythms, device information, command results, event synchronization and iPhone ANCS notifications.
 
-Target: Arduino Nano 33 IoT, DRV2605L and ERM motor. Dependencies are pinned in `sketch.yaml`: SAMD 1.8.14, ArduinoBLE 1.4.1, Adafruit DRV2605 1.2.4 and BusIO 1.17.4.
+Target: Arduino Nano 33 IoT, DRV2605L and ERM motor. Dependencies are pinned in `sketch.yaml`: SAMD 1.8.14, ArduinoBLE 1.4.1, Adafruit DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0.
 
 ## Build
 
@@ -28,7 +28,7 @@ The `nano33iot` profile installs its pinned dependencies on the first build. Int
    ```
 
    If you changed the build folder or CLI configuration, use the same values for upload.
-3. Send `setup` with a newline. In the iPhone app, open **Devices → Scan for bracelet → Smartify Bracelet**.
+3. Send `setup` with a newline. In the iPhone app, open **Bracelet → Scan for bracelet → Smartify Bracelet**.
 4. Compare Device ID with the serial `source` value. Let the first sync finish, then tap **Test vibration**.
 5. Tap **Disconnect** or send `exit` to stop and close setup. Send `setup` again for another connection.
 
@@ -44,10 +44,18 @@ Setup closes after 30 seconds without a valid preview command or 60 seconds tota
 
 Each pattern ends at five seconds. All use ERM, library 1, effect 14. The driver keeps the existing initialization values; the hardware team should measure the waveform and confirm drive voltage for the installed motor.
 
-DeviceInfo reports protocol version 1 and pattern version 2. All six characteristics use the existing [20-byte contracts](../../ios/Smartify/Docs/Bracelet-BLE-Interface.md). Write commands to `19B20002`, then read or subscribe to Result at `19B20003`. `19B20001` is read-only DeviceInfo. The prototype's one-byte/ASCII code writes are replaced by these packets.
+DeviceInfo reports protocol version 1 and pattern version 2. All eight characteristics use the existing [20-byte contracts](../../ios/Smartify/Docs/Bracelet-BLE-Interface.md). Write commands to `19B20002`, then read or subscribe to Result at `19B20003`. `19B20001` is read-only DeviceInfo. The prototype's one-byte/ASCII code writes are replaced by these packets.
 
 An active pattern returns BUSY for a new preview. Identical request IDs return their cached result. Disconnect stops playback. Event sync can run during playback and does not change its duration. Manual previews do not create household events.
 
 The sensor receiver is the next hardware integration. A fresh board reports receiver unavailable and an empty event history. Feed verified sensor events into the [journal API](../../docs/Event-Sync.md#sensor-receiver-integration).
 
 Use the [bench guide](../../docs/Bench-Guide.md) to test all three patterns, packet handling, event sync and disconnect timing.
+
+## Calls and app notifications
+
+After connecting, enable **Home → Settings → Notifications → Calls & app notifications → Phone alerts**. Accept pairing and notification sharing. Enabled phone mode keeps advertising across disconnects and reboot. The existing 30/60-second limits apply while phone alerts are off.
+
+USB `forget` clears the saved phone bond. Firmware upload erases its flash storage; forget the device in iPhone Bluetooth settings and pair again after flashing. USB `exit` closes the current session.
+
+See [Phone-Alerts.md](../../docs/Phone-Alerts.md) for ANCS support, priorities, deduplication, packet layouts and hardware tests. The receiver still needs integration and concurrency measurements.

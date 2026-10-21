@@ -10,7 +10,7 @@ AlarmKit runs alarms on iOS 26 and later. The app keeps its iOS 17 minimum; earl
 
 A foreground alarm with **Bracelet vibration** enabled requests one vibration when an observed armed alarm starts ringing and the bracelet is connected and ready. It uses the existing preview command: medium for five seconds on pattern version 2, or the short doorbell preview on version 1. The request uses the existing result/timeout handling. A busy or disconnected bracelet is skipped; reopening an already ringing alarm does not replay its vibration.
 
-Smartify disconnects the bracelet when the app enters the background; iPhone alarms continue through AlarmKit. Independent bracelet scheduling remains planned and needs a clock and schedule interface in firmware.
+With Phone alerts enabled, Smartify keeps the paired Bluetooth connection in the background. Other setup sessions disconnect on backgrounding. iPhone alarms continue through AlarmKit. Independent bracelet scheduling remains planned and needs a clock and schedule interface in firmware.
 
 Saved alarms use `alarms.json`. An atomic `alarm-change.json` journal preserves an interrupted edit. On restart, an uncommitted change rolls back the system schedule; an expired fixed-time alarm is canceled instead of rescheduled. A committed change keeps the saved schedule. The list reconciles enabled state against AlarmKit.
 
@@ -24,31 +24,13 @@ Current sync runs while Smartify is open. Continuous background household alerts
 
 ## Calls, messages and other apps
 
-**Calls & app notifications** shows the bracelet setup status and a vibration preview. Live forwarding is not implemented in this firmware.
+Enable **Phone alerts** in **Calls & app notifications**. The paired bracelet receives ANCS notifications directly from the iPhone. Incoming calls use medium pulses; other shared notifications use short slow pulses. The firmware filters duplicates, coalesces bursts and gives household alerts priority.
 
-The bracelet must receive Apple Notification Center Service (ANCS) messages directly from the iPhone. The Smartify app does not read other apps' notification content.
-
-| Owner | Required work |
-|---|---|
-| Firmware | Add encrypted pairing and bond storage; discover ANCS on the connected iPhone; subscribe to Notification Source and Service Changed. |
-| Firmware | Parse the 8-byte Notification Source record. Handle Added, Modified and Removed separately; ignore PreExisting and Silent events for vibration. |
-| Firmware | Deduplicate the 32-bit notification UID within each connection session. Map incoming-call and communication categories to the agreed existing patterns. |
-| Firmware | Route notification patterns through the motor arbiter. Household priority alerts interrupt phone previews. Keep motor timing nonblocking during discovery and subscription. |
-| Firmware | Add a continuous paired phone mode with reconnect handling. The current setup mode expires after 30 seconds idle or 60 seconds total. |
-| iPhone | Once firmware reports ANCS readiness, opt in to `CBConnectPeripheralOptionRequiresANCS`, observe authorization, and replace the setup status with connection state. |
-| Team bench | Verify the pinned ArduinoBLE 1.4.1 and NINA firmware support pairing, GATT client operations over the peripheral connection and receiver concurrency. |
-
-Start with category-only vibration. Notification titles, sender names and message bodies are not needed for the screenless prototype. Do not add Control Point/Data Source attribute requests until the product needs notification text.
+See [Phone-Alerts.md](Phone-Alerts.md) for setup, packet layouts and dependency support.
 
 ## Hardware acceptance
 
-1. Pair the intended iPhone and bracelet; confirm notification sharing.
-2. Lock the iPhone. Deliver one call and one message. Record one expected vibration for each new notification.
-3. Reconnect with old notifications still in Notification Center. Confirm they do not vibrate again.
-4. Change notification-sharing permission and verify the reported state and recovery path.
-5. Trigger overlapping household and phone alerts. Verify household priority and all three motor rhythms.
-6. Disconnect, reboot and reconnect both devices. Check bond retention, duplicate filtering and motor stop behavior.
-7. Measure receiver/phone concurrency before changing the concurrent-alert capability bit.
+Run the [phone-alert test matrix](Phone-Alerts.md#hardware-acceptance) for pairing, notification sharing, locked-phone delivery, reconnects, priority and motor measurements.
 
 ## API references
 

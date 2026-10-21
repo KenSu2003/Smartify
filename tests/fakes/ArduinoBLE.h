@@ -1,34 +1,69 @@
 #pragma once
 #include "Arduino.h"
 #include <array>
-enum { BLERead=1, BLEWrite=2, BLENotify=4, BLEConnected=1, BLEDisconnected=2, BLEWritten=3 };
-struct BLEDevice {};
+#include <memory>
+enum { BLERead=1, BLEWrite=2, BLENotify=4, BLEEncryption=8, BLEConnected=1, BLEDisconnected=2, BLEWritten=3, BLEUpdated=3, NO=0, ONCE=2 };
+struct BLECharacteristic;
+struct BLEDevice {
+ std::string address() const { return "01:02:03:04:05:06"; }
+ bool connected() const;
+ bool discoverAttributes();
+ BLECharacteristic characteristic(const char* uuid);
+};
+struct RemoteCharacteristic {
+ std::array<uint8_t,32> data{}; size_t length=0;
+ void (*handler)(BLEDevice,BLECharacteristic)=nullptr;
+ bool subscribeOK=true; unsigned subscriptions=0;
+};
+extern std::shared_ptr<RemoteCharacteristic> fakeSource,fakeChanged;
+extern void (*duringSubscribe)();
+extern void (*duringPaired)();
+extern void (*duringDiscovery)();
 struct BLECharacteristic {
-  std::array<uint8_t,32> data{}; size_t length=0;
-  BLECharacteristic(const char*,int,int,bool) {}
-  int writeValue(const uint8_t* p,size_t n) { std::memcpy(data.data(),p,n); length=n; return 1; }
-  int readValue(uint8_t* p,size_t n) { size_t size=length<n?length:n; std::memcpy(p,data.data(),size); return int(size); }
-  void setEventHandler(int,void(*)(BLEDevice,BLECharacteristic)) {}
+ std::array<uint8_t,32> data{}; size_t length=0;
+ std::shared_ptr<RemoteCharacteristic> remote;
+ BLECharacteristic()=default;
+ BLECharacteristic(const char*,int,int,bool) {}
+ explicit BLECharacteristic(std::shared_ptr<RemoteCharacteristic> r):remote(r) {}
+ explicit operator bool() const { return bool(remote); }
+ int writeValue(const uint8_t* p,size_t n) { std::memcpy(data.data(),p,n); length=n; return 1; }
+ int readValue(uint8_t* p,size_t n) { size_t size=length<n?length:n; std::memcpy(p,data.data(),size); return int(size); }
+ const uint8_t* value() const { return remote?remote->data.data():data.data(); }
+ int valueLength() const { return int(remote?remote->length:length); }
+ void setEventHandler(int,void(*handler)(BLEDevice,BLECharacteristic)) { if(remote) remote->handler=handler; }
+ bool canSubscribe() const { return bool(remote); }
+ bool subscribe() { if(!remote) return false; ++remote->subscriptions; if(duringSubscribe) duringSubscribe(); return remote->subscribeOK; }
 };
 struct BLEService {
-  explicit BLEService(const char*) {}
-  void addCharacteristic(BLECharacteristic&) {}
+ explicit BLEService(const char*) {}
+ void addCharacteristic(BLECharacteristic&) {}
 };
 struct FakeBLE {
-  bool linked=false;
-  bool begin() { return true; }
-  void end() {}
-  void setLocalName(const char*) {}
-  void setDeviceName(const char*) {}
-  void setAdvertisedService(BLEService&) {}
-  void setAdvertisingInterval(int) {}
-  void setConnectionInterval(int,int) {}
-  void addService(BLEService&) {}
-  void setEventHandler(int,void(*)(BLEDevice)) {}
-  bool advertise() { return true; }
-  void stopAdvertise() {}
-  bool connected() { return linked; }
-  void disconnect() { linked=false; }
-  void poll() {}
+ bool linked=false,encrypted=false,discoveryOK=true,advertising=false;
+ unsigned discoveries=0; uint8_t pairable=0;
+ bool begin() { return true; }
+ void end() {}
+ void setLocalName(const char*) {}
+ void setDeviceName(const char*) {}
+ void setAdvertisedService(BLEService&) {}
+ void setAdvertisingInterval(int) {}
+ void setConnectionInterval(int,int) {}
+ void setTimeout(unsigned long) {}
+ void setPairable(uint8_t v) { pairable=v; }
+ bool paired() { if(duringPaired) {auto f=duringPaired; duringPaired=nullptr; f();} return encrypted; }
+ void setStoreIRK(int(*)(uint8_t*,uint8_t*)) {}
+ void setStoreLTK(int(*)(uint8_t*,uint8_t*)) {}
+ void setGetLTK(int(*)(uint8_t*,uint8_t*)) {}
+ void setGetIRKs(int(*)(uint8_t*,uint8_t**,uint8_t***,uint8_t***)) {}
+ void addService(BLEService&) {}
+ void setEventHandler(int,void(*)(BLEDevice)) {}
+ bool advertise() { advertising=true; return true; }
+ void stopAdvertise() { advertising=false; }
+ bool connected() { return linked; }
+ void disconnect() { linked=false; }
+ void poll() {}
 };
 extern FakeBLE BLE;
+inline bool BLEDevice::connected() const { return BLE.linked; }
+inline bool BLEDevice::discoverAttributes() { ++BLE.discoveries; if(duringDiscovery) duringDiscovery(); return BLE.discoveryOK; }
+inline BLECharacteristic BLEDevice::characteristic(const char* uuid) { return BLECharacteristic(!strcmp(uuid,"2A05")?fakeChanged:fakeSource); }
