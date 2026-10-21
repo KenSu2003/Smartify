@@ -2,9 +2,13 @@
 #include "Arduino.h"
 #include <array>
 #include <memory>
-enum { BLERead=1, BLEWrite=2, BLENotify=4, BLEEncryption=8, BLEConnected=1, BLEDisconnected=2, BLEWritten=3, BLEUpdated=3, NO=0, ONCE=2 };
+enum { BLERead=1, BLEWrite=2, BLENotify=4, BLEEncryption=8, BLEDiscovered=4, BLEConnected=1, BLEDisconnected=2, BLEWritten=3, BLEUpdated=3, NO=0, ONCE=2 };
 struct BLECharacteristic;
 struct BLEDevice {
+ std::string name; std::array<uint8_t,24> advertised{}; int advertisedSize=0;
+ std::string localName() const { return name; }
+ int manufacturerDataLength() const { return advertisedSize; }
+ int manufacturerData(uint8_t* b,int n) const { int count=std::min(n,advertisedSize); std::memcpy(b,advertised.data(),count); return count; }
  std::string address() const { return "01:02:03:04:05:06"; }
  bool connected() const;
  bool discoverAttributes();
@@ -39,6 +43,9 @@ struct BLEService {
  void addCharacteristic(BLECharacteristic&) {}
 };
 struct FakeBLE {
+ bool scanOK=true, scanning=false; unsigned scans=0;
+ int scan(bool duplicates) { ++scans; scanning=scanOK && duplicates; return scanning; }
+ void stopScan() { scanning=false; }
  bool linked=false,encrypted=false,discoveryOK=true,advertising=false;
  unsigned discoveries=0; uint8_t pairable=0;
  bool begin() { return true; }

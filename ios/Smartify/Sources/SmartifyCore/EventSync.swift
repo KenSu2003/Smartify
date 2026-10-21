@@ -22,7 +22,7 @@ public enum ReceiverState: UInt8, Codable, Sendable {
         switch self {
         case .unavailable: "Sensor receiver unavailable"
         case .recovering: "Restoring sensor connection"
-        case .ready: "Sensor receiver ready"
+        case .ready: "Listening for alerts"
         case .offline: "Sensor connection lost"
         }
     }
@@ -46,7 +46,7 @@ public struct SyncSnapshot: Equatable, Sendable {
     }
 }
 public enum AlertKind: UInt8, Codable, Sendable { case doorbell=1, smoke=2, sound=3
-    public var label: String { switch self { case .doorbell: "Doorbell"; case .smoke: "Smoke alert"; case .sound: "Sound detected" } }
+    public var label: String { switch self { case .doorbell: "Doorbell"; case .smoke: "Fire alarm"; case .sound: "Sound detected" } }
     public var symbol: String { switch self { case .doorbell: "bell"; case .smoke: "smoke"; case .sound: "waveform" } }
 }
 public enum AlertOutcome: UInt8, Codable, Sendable { case received=0, vibrationStarted=1, interrupted=2

@@ -14,6 +14,7 @@ public:
   void enterPhone() { mode_=Mode::phone; }
   void leavePhone(uint32_t now) { mode_=Mode::setup; setupStart_=lastCommand_=now; }
   void cancelPreview() { preview_=motor_=false; }
+  void setConcurrentReceiver(bool ready) { concurrentReceiver_=ready; }
   void setExternalMotorBusy(bool busy) { externalBusy_=busy; }
   bool enterSetup(uint32_t now) {
     if (priorityAlert_ || mode_==Mode::setup) return false;
@@ -88,7 +89,7 @@ public:
     std::memset(out,0,20); out[0]=1; out[1]=3;
     for (int i=0;i<4;++i) out[2+i]=uint8_t(source>>(8*i));
     for (int i=0;i<8;++i) out[6+i]=uint8_t(boot>>(8*i));
-    out[14]=(motorReady_?2:0) | (phoneAlerts_?4:0); // Bit 1: preview available. Bit 0 stays clear until sensor concurrency is verified.
+    out[14]=(concurrentReceiver_?1:0) | (motorReady_?2:0) | (phoneAlerts_?4:0);
     out[16]=2; out[17]=static_cast<uint8_t>(mode_);
   }
   Mode mode() const { return mode_; }
@@ -116,6 +117,7 @@ private:
     connected_=preview_=motor_=false; highestID_=0; nextSlot_=0;
     for (auto& entry:cache_) entry=Entry{};
   }
+  bool concurrentReceiver_=false;
   bool motorReady_, phoneAlerts_=false, externalBusy_=false, priorityAlert_=false, connected_=false, preview_=false, motor_=false;
   Mode mode_=Mode::recovering;
   uint32_t setupStart_=0,lastCommand_=0,previewStart_=0,highestID_=0;

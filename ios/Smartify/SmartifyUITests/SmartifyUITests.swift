@@ -311,7 +311,7 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["simulation-label"].exists)
         capture(app, "Home")
         connect(app)
-        XCTAssertTrue(app.staticTexts["alerts-availability"].isHittable)
+        XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout: 5))
         capture(app, "Bracelet controls")
         app.buttons["device-details"].tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "12345678")).firstMatch.exists)
@@ -389,6 +389,7 @@ final class SmartifyUITests: XCTestCase {
         app.tabBars.buttons["Home"].tap()
         XCTAssertTrue(app.staticTexts["last-sync"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Doorbell"].exists)
+        XCTAssertTrue(app.staticTexts["Listening for alerts"].exists)
         app.buttons["event-history"].tap()
         XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Sound detected"].exists)
@@ -467,7 +468,7 @@ final class SmartifyUITests: XCTestCase {
         app.tabBars.buttons["Home"].tap()
         XCTAssertEqual(app.staticTexts["last-sync"].value as? String, savedTime)
         XCTAssertTrue(app.staticTexts["Doorbell"].exists)
-        XCTAssertFalse(app.staticTexts["Smoke alert"].exists)
+        XCTAssertFalse(app.staticTexts["Fire alarm"].exists)
     }
 
 }

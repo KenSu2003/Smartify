@@ -15,11 +15,7 @@ struct DevicesView: View {
                         else { Image(systemName: "applewatch").foregroundStyle(SmartifyStyle.silver) }
                         Text(bracelet.connectionTitle).font(.headline).accessibilityIdentifier("connection-status")
                     }
-                    if bracelet.isReady, bracelet.device?.concurrentAlerts == false {
-                        Text("Household alerts are unavailable during setup. Disconnect when you’re done.")
-                            .font(.subheadline).foregroundStyle(SmartifyStyle.silver)
-                            .accessibilityIdentifier("alerts-availability")
-                    } else if !bracelet.isReady, !bracelet.message.isEmpty {
+                    if !bracelet.isReady, !bracelet.message.isEmpty {
                         Text(bracelet.message).font(.subheadline).foregroundStyle(SmartifyStyle.silver)
                     }
                     if !bracelet.isReady {
@@ -121,6 +117,7 @@ private struct DeviceDetailsView: View {
                     LabeledContent("Mode", value: device.mode.label)
                     LabeledContent("Protocol", value: "1")
                     LabeledContent("Pattern version", value: String(device.patternVersion))
+                    LabeledContent("Concurrent reception", value: device.concurrentAlerts ? "Verified" : "Needs hardware test")
                 } else {
                     Text("Connect your bracelet to view its information.").foregroundStyle(SmartifyStyle.silver)
                 }

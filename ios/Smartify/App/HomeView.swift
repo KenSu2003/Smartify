@@ -22,9 +22,7 @@ struct HomeView: View {
                         }.font(.title3.weight(.semibold))
                             .fixedSize(horizontal: false, vertical: true)
                         Text(bracelet.isReady
-                             ? (bracelet.device?.concurrentAlerts == false
-                                ? "Household alerts are unavailable during setup."
-                                : "Your bracelet is connected.")
+                             ? "Your bracelet is connected."
                              : "Connect to sync your latest events.")
                             .font(.subheadline).foregroundStyle(SmartifyStyle.silver)
                             .fixedSize(horizontal: false, vertical: true)

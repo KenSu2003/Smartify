@@ -4,6 +4,7 @@ profiles:
     platforms:
       - platform: arduino:samd (1.8.14)
     libraries:
+      - dir: ../libraries/SmartifySensors
       - ArduinoBLE (1.4.1)
       - Adafruit DRV2605 Library (1.2.4)
       - Adafruit BusIO (1.17.4)

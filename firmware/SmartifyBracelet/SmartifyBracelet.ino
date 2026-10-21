@@ -1,4 +1,4 @@
-// Smartify phone-link firmware for connection and motor bench tests.
+// Smartify bracelet: household events, phone alerts and event sync.
 // Patterns: bracelet@b21bfe6. Motor: ERM / library 1 / effect 14.
 #include <Arduino.h>
 #include <Wire.h>
@@ -10,9 +10,16 @@
 #include "AncsClient.h"
 #include "DeferredDiagnostics.h"
 #include "EventJournal.h"
+#include "HouseholdAlerts.h"
+#include "SensorInbox.h"
 
 #if !defined(ARDUINO_SAMD_NANO_33_IOT)
 #error "This adapter is for Arduino Nano 33 IoT only. Verify board, motor, and wiring before porting."
+#endif
+
+// Set to 1 after the radio coexistence checklist passes on the installed boards.
+#ifndef SMARTIFY_CONCURRENT_RADIO_VERIFIED
+#define SMARTIFY_CONCURRENT_RADIO_VERIFIED 0
 #endif
 
 constexpr char kService[]="19B20000-E8F2-537E-4F6C-D104768A1214";
@@ -31,12 +38,17 @@ BLECharacteristic phoneControlCharacteristic("19B20008-E8F2-537E-4F6C-D104768A12
 smartify::PhoneBondStore phoneBond;
 smartify::AncsClient ancs;
 smartify::EventJournal eventJournal;
+smartify::HouseholdAlerts household(eventJournal);
+smartify::SensorInbox sensorInbox;
+bool scanActive=false, scanAttempted=false, householdPriority=false;
+uint32_t scanAttemptAt=0;
 smartify::ExtendedMillis eventClock;
 Adafruit_DRV2605 haptic;
 smartify::PhoneLink phone(false);
 smartify::DeferredDiagnostics diagnostics;
 bool radioReady=false, motorReady=false, identityReady=false, motorWasOn=false;
-bool motorWasPhoneAlert=false, phoneMode=false;
+uint8_t motorOwner=0;
+bool phoneMode=false;
 bool shutdownPending=false, wasSetup=false, serialWasOpen=false;
 uint32_t sourceID=0;
 uint32_t motorWasTrigger=0;
@@ -50,13 +62,14 @@ void logLine(const char* text) { diagnostics.line(text); }
 void applyMotor() {
   if(ancs.discovering()) return;
   const bool phoneAlert=ancs.notifications.active();
-  const bool on=motorReady && (phoneAlert?ancs.notifications.motorOn():phone.motorOn());
-  const uint32_t trigger=phoneAlert?ancs.notifications.motorTrigger():phone.motorTrigger();
-  if (on==motorWasOn && (!on || (trigger==motorWasTrigger && phoneAlert==motorWasPhoneAlert))) return;
+  const uint8_t owner=household.active()?2:phoneAlert?1:0;
+  const bool on=motorReady && (owner==2?household.motorOn():phoneAlert?ancs.notifications.motorOn():phone.motorOn());
+  const uint32_t trigger=owner==2?household.motorTrigger():phoneAlert?ancs.notifications.motorTrigger():phone.motorTrigger();
+  if (on==motorWasOn && (!on || (trigger==motorWasTrigger && owner==motorOwner))) return;
   if (motorWasOn) haptic.stop();
   if (on) haptic.go();
   motorWasOn=on;
-  motorWasTrigger=trigger; motorWasPhoneAlert=phoneAlert;
+  motorWasTrigger=trigger; motorOwner=owner;
   logLine(on?"MOTOR trigger":"MOTOR stop");
 }
 
@@ -90,7 +103,7 @@ void onConnect(BLEDevice peer) {
   clearSyncSnapshot();
   if (!phone.connect(millis())) { shutdownPending=true; return; }
   ancs.connected(peer);
-  logLine("PHONE connected; sensor receiver unavailable");
+  logLine("PHONE connected");
 }
 
 void onDisconnect(BLEDevice) {
@@ -102,7 +115,7 @@ void onDisconnect(BLEDevice) {
 void onCommand(BLEDevice, BLECharacteristic characteristic) {
   uint8_t bytes[21];
   const int size=characteristic.readValue(bytes,sizeof(bytes));
-  phone.setExternalMotorBusy(ancs.notifications.active());
+  phone.setExternalMotorBusy(household.active() || ancs.notifications.active());
   auto reply=phone.command(bytes,size>0?size_t(size):0,millis());
   applyMotor();
   if (reply.available) resultCharacteristic.writeValue(reply.bytes.data(),reply.bytes.size());
@@ -122,7 +135,7 @@ void closeSetup() {
     BLE.stopAdvertise(); refreshInfo();
   }
   shutdownPending=false; wasSetup=false;
-  logLine("SETUP closed; motor stopped; sensor recovery pending integration");
+  logLine("SETUP closed; household receiver continues");
 }
 
 void openSetup() {
@@ -141,7 +154,7 @@ void openSetup() {
 }
 
 void printStatus() {
-  logLine("Smartify phone-link BENCH | Nano 33 IoT | no sensor reception");
+  logLine("Smartify bracelet | Nano 33 IoT");
   char text[96]; snprintf(text,sizeof(text),"source=%08lX",static_cast<unsigned long>(sourceID)); logLine(text);
   snprintf(text,sizeof(text),"radio=%s motor=%s identity=%s",radioReady?"ready":"failed",
            motorReady?"initialized":"unavailable",identityReady?"ready":"failed"); logLine(text);
@@ -149,8 +162,9 @@ void printStatus() {
 }
 
 void pollSerial() {
+  if(household.active()) return;
   // Serial.available/read are nonblocking; Serial's bool conversion is not.
-  if (!phone.previewActive() && !ancs.notifications.active()) {
+  if (!phone.previewActive() && !ancs.notifications.active() && !household.active()) {
     const bool open=bool(Serial);
     if (open && !serialWasOpen) printStatus();
     serialWasOpen=open;
@@ -216,6 +230,40 @@ void setHouseholdPriority(bool active) {
   phone.setPriorityAlert(active); ancs.notifications.setPriorityAlert(active); applyMotor();
 }
 
+void onSensorDiscovered(BLEDevice node) {
+  uint8_t bytes[24];
+  const int size=node.manufacturerDataLength();
+  if(size>24) return;
+  if(size>0 && node.manufacturerData(bytes,size)!=size) return;
+  const auto name=node.localName();
+  sensorInbox.offer(size?bytes:nullptr,size>0?size_t(size):0,name.c_str(),millis(),bootSession);
+}
+void serviceSensorScan() {
+  if(!radioReady || scanActive || household.active() || phone.previewActive() || ancs.notifications.active() || ancs.discovering()) return;
+  const uint32_t now=millis();
+  if(scanAttempted && uint32_t(now-scanAttemptAt)<5000) return;
+  scanAttempted=true; scanAttemptAt=now;
+  BLE.stopScan(); scanActive=BLE.scan(true);
+  phone.setConcurrentReceiver(scanActive && SMARTIFY_CONCURRENT_RADIO_VERIFIED);
+  eventJournal.setReceiver(scanActive?smartify::ReceiverState::ready:smartify::ReceiverState::recovering);
+  refreshInfo(); logLine(scanActive?"RECEIVER scanning":"RECEIVER retry in 5s");
+}
+void updateHousehold() {
+  household.tick(eventClock.update(millis()));
+  if(household.active()!=householdPriority) {
+    householdPriority=household.active(); setHouseholdPriority(householdPriority);
+  }
+  applyMotor();
+}
+void receiveSensorEvent() {
+  if(ancs.discovering()) return;
+  // Apply any queued start before accepting another event that could preempt it.
+  updateHousehold();
+  smartify::SensorPacket p{};
+  if(sensorInbox.take(p)) household.receive(p,eventClock.update(millis()),motorReady);
+  updateHousehold();
+}
+
 void setup() {
   Serial.begin(115200); // Continue startup while the terminal connects.
   Wire.begin();
@@ -251,6 +299,7 @@ void setup() {
   phoneService.addCharacteristic(phoneStatusCharacteristic);
   phoneService.addCharacteristic(phoneControlCharacteristic);
   BLE.addService(phoneService);
+  BLE.setEventHandler(BLEDiscovered,onSensorDiscovered);
   BLE.setEventHandler(BLEConnected,onConnect);
   BLE.setEventHandler(BLEDisconnected,onDisconnect);
   commandCharacteristic.setEventHandler(BLEWritten,onCommand);
@@ -259,6 +308,7 @@ void setup() {
   clearSyncSnapshot();
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
   refreshInfo();
+  serviceSensorScan();
   if(phoneBond.enabled()) openPhoneMode();
   // Include the radio version in the bench record.
   uint8_t hv=0,lv=0; uint16_t hr=0,m=0,ls=0;
@@ -269,18 +319,22 @@ void setup() {
 
 void loop() {
   eventClock.update(millis());
+  updateHousehold();
   phone.tick(millis()); ancs.notifications.tick(millis()); applyMotor();
   if(wasSetup && phone.mode()!=smartify::Mode::setup && phone.mode()!=smartify::Mode::phone) shutdownPending=true;
-  if(shutdownPending) {
+  if(shutdownPending && !household.active()) {
     const bool resume=phoneMode && phoneBond.enabled();
     closeSetup(); if(resume) openPhoneMode();
   }
   pollSerial();
   if(radioReady) BLE.poll();
+  receiveSensorEvent();
+  serviceSensorScan();
   phone.tick(millis()); ancs.notifications.tick(millis()); applyMotor();
-  phoneBond.flush(phone.previewActive() || ancs.notifications.active());
+  phoneBond.flush(household.active() || phone.previewActive() || ancs.notifications.active());
   const bool encrypted=ancs.encrypted() && phoneBond.authenticated();
-  ancs.tick(millis(),phone.previewActive(),phoneMode && phoneBond.enabled() && phoneBond.desiredEnabled(),encrypted,phoneBond.failed());
+  ancs.tick(millis(),household.active() || phone.previewActive(),phoneMode && phoneBond.enabled() && phoneBond.desiredEnabled(),encrypted,phoneBond.failed());
+  updateHousehold();
   phone.tick(millis()); ancs.notifications.tick(millis()); applyMotor(); refreshPhoneStatus();
-  diagnostics.flushOne(phone.previewActive() || ancs.notifications.active(),Serial);
+  diagnostics.flushOne(household.active() || phone.previewActive() || ancs.notifications.active(),Serial);
 }

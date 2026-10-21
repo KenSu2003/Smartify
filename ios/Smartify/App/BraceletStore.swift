@@ -36,7 +36,6 @@ import SmartifyCore
     var receiverTitle: String {
         guard isReady, syncAvailable, syncedThisConnection else { return savedHistory == nil ? "Household alerts" : "Last known status" }
         guard let saved=savedHistory else { return "Household alerts" }
-        if device?.concurrentAlerts == false && saved.receiver == .ready { return "Alerts paused" }
         return saved.receiver.label
     }
     private func loadHistory() {
