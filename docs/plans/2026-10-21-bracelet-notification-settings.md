@@ -60,10 +60,11 @@ Files: SmartifyApp.swift, WelcomeView.swift, focused SmartifyCore entry-state he
 - [x] Run firmware, shared fixtures, Swift, simulator UI, Release and signed Debug builds.
 - [x] Review code and inspect normal/large-text settings and Welcome captures.
 - [x] Install on the user's iPhone; test Demo settings. Current-prototype compatibility was verified on the battery-powered bracelet earlier in this session.
-- [ ] Update build/hardware/validation guides; push the existing branch.
-- [ ] Refine Sprint 4 Check-in Meeting 2 to match Check-in Meeting 1 exactly; update the user's progress report using Sprint 2/3 formatting. Preserve existing team facts and distinguish completed tests from hardware work.
+- [x] Update build/hardware/validation guides; push the existing branch.
+- [x] Refine Sprint 4 Check-in Meeting 2 to match Check-in Meeting 1 exactly; update the user's progress report using Sprint 2/3 formatting. Preserve existing team facts and distinguish completed tests from hardware work.
 
 ## Execution record
 
-- User approved the written specification and direct implementation.
 - Connection compatibility is already installed and pushed as `2bac28e`; baseline core 29 tests and simulator UI 25 tests passed. Physical 1F18 connection, medium vibration and disconnect passed; user confirmed motor output.
+- Alert controls and entry Welcome are installed on iPhone 16 and pushed as `12b0917`. Validation: 51 Swift tests, 35 simulator UI cases, 17 sanitized firmware executables plus startup rollover, Nano compilation, Release build and physical iPhone Demo checks. The four original alarm records are preserved.
+- Sprint 4 Check-in Meeting 2 and the personal progress report are updated. Native headings, list levels, checkbox glyphs, action-table shape and person chips match the requested templates. Topic 4 uses six short bullets.
