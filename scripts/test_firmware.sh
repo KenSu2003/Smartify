@@ -3,24 +3,24 @@ set -eu
 task_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 task_build=$(mktemp -d "${TMPDIR:-/tmp}/smartify-firmware.XXXXXX")
 trap 'rm -rf "$task_build"' EXIT HUP INT TERM
-"${CXX:-c++}" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+"${CXX:-c++}" -I "$task_root/firmware/libraries/SmartifySensors/src" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
   "$task_root/tests/phone_link.cpp" -o "$task_build/phone-link-tests"
 "$task_build/phone-link-tests"
-"${CXX:-c++}" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+"${CXX:-c++}" -I "$task_root/firmware/libraries/SmartifySensors/src" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I "$task_root/tests/fakes" "$task_root/tests/adapter_timing.cpp" -o "$task_build/adapter-tests"
 "$task_build/adapter-tests"
-"${CXX:-c++}" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+"${CXX:-c++}" -I "$task_root/firmware/libraries/SmartifySensors/src" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
   "$task_root/tests/event_journal.cpp" -o "$task_build/event-tests"
 "$task_build/event-tests"
 
-for task_test in phone_notifications phone_mode; do
-  "${CXX:-c++}" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+for task_test in phone_notifications phone_mode household_alerts; do
+  "${CXX:-c++}" -I "$task_root/firmware/libraries/SmartifySensors/src" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
     "$task_root/tests/$task_test.cpp" -o "$task_build/$task_test"
   "$task_build/$task_test"
 done
 
 for task_test in phone_bond_store ancs_adapter; do
-  "${CXX:-c++}" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+  "${CXX:-c++}" -I "$task_root/firmware/libraries/SmartifySensors/src" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -I "$task_root/tests/fakes" "$task_root/tests/$task_test.cpp" -o "$task_build/$task_test"
   "$task_build/$task_test"
 done
