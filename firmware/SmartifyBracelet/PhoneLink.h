@@ -14,6 +14,8 @@ public:
   void enterPhone() { mode_=Mode::phone; }
   void leavePhone(uint32_t now) { mode_=Mode::setup; setupStart_=lastCommand_=now; }
   void cancelPreview() { preview_=motor_=false; }
+  void setAlarmAllowed(bool allowed) {alarmAllowed_=allowed;if(!allowed && alarmActive())cancelPreview();}
+  bool alarmActive() const {return preview_ && alarm_;}
   void setMotorReady(bool ready) { motorReady_=ready; if(!ready) cancelPreview(); }
   void setConcurrentReceiver(bool ready) { concurrentReceiver_=ready; }
   void setExternalMotorBusy(bool busy) { externalBusy_=busy; }
@@ -68,16 +70,16 @@ public:
     highestID_=id;
     uint8_t status=0;
     if (bytes[0]!=1 || bytes[18] || bytes[19]) status=1;
-    else if (bytes[1]!=4) status=6;
+    else if (bytes[1]!=4 && bytes[1]!=7) status=6;
     else if (!validPreview(bytes)) status=1;
     else {
       lastCommand_=now;
       if ((mode_!=Mode::setup && mode_!=Mode::phone) || priorityAlert_ || preview_ || externalBusy_) status=3;
-      else if (!motorReady_) status=6;
+      else if (!motorReady_ || (bytes[1]==7 && !alarmAllowed_)) status=6;
       else {
         const uint32_t periods[]={600,300,150};
         period_=periods[read32(bytes+10)-1];
-        previewStart_=now; pulseCycle_=0; preview_=motor_=true; ++motorTrigger_;
+        previewStart_=now; pulseCycle_=0; preview_=motor_=true; alarm_=bytes[1]==7; ++motorTrigger_;
       }
     }
     Reply reply=result(bytes,status);
@@ -106,7 +108,7 @@ private:
   static bool validPreview(const uint8_t* b) {
     // PREVIEW leaves configuration unchanged and ignores expectedConfigRevision.
     const uint32_t pattern=read32(b+10);
-    return b[0]==1 && b[1]==4 && pattern>=1 && pattern<=3 && read32(b+14)==0 && !b[18] && !b[19];
+    return b[0]==1 && (b[1]==4 || b[1]==7) && pattern>=1 && pattern<=3 && read32(b+14)==0 && !b[18] && !b[19];
   }
   static Reply result(const uint8_t* command,uint8_t status) {
     Reply reply; reply.available=true; reply.bytes[0]=1; reply.bytes[1]=command[1];
@@ -118,7 +120,7 @@ private:
     connected_=preview_=motor_=false; highestID_=0; nextSlot_=0;
     for (auto& entry:cache_) entry=Entry{};
   }
-  bool concurrentReceiver_=false;
+  bool concurrentReceiver_=false,alarmAllowed_=true,alarm_=false;
   bool motorReady_, phoneAlerts_=false, externalBusy_=false, priorityAlert_=false, connected_=false, preview_=false, motor_=false;
   Mode mode_=Mode::recovering;
   uint32_t setupStart_=0,lastCommand_=0,previewStart_=0,highestID_=0;

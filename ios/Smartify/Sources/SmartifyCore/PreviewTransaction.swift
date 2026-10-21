@@ -23,11 +23,12 @@ public struct PreviewTransaction: Sendable {
     public private(set) var pendingID: UInt32?
     private var deadline: TimeInterval = 0
     private var lastID: UInt32 = 0
+    private var operation: UInt8 = 4
     public var isPending: Bool { pendingID != nil }
     public init() {}
 
     public mutating func begin(requestID: UInt32, device: DeviceInfo, now: TimeInterval,
-                               pattern: VibrationPattern = .medium) throws -> Data {
+                               pattern: VibrationPattern = .medium, alarm:Bool=false) throws -> Data {
         guard !isPending else { throw ProtocolError.busy }
         guard device.canPreview else { throw ProtocolError.previewUnavailable }
         // Version 1 supports only value 2, its original doorbell preview.
@@ -35,7 +36,8 @@ public struct PreviewTransaction: Sendable {
         guard requestID > lastID else { throw ProtocolError.invalidRequestID }
         lastID = requestID; pendingID = requestID; deadline = now + 3; outcome = .waiting
         var bytes = [UInt8](repeating: 0, count: 20)
-        bytes[0] = 1; bytes[1] = 4; bytes[10] = pattern.rawValue
+        operation=alarm ? 7:4
+        bytes[0] = 1; bytes[1] = operation; bytes[10] = pattern.rawValue
         for i in 0..<4 { bytes[2 + i] = UInt8(truncatingIfNeeded: requestID >> (i * 8)) }
         return Data(bytes)
     }
@@ -45,7 +47,7 @@ public struct PreviewTransaction: Sendable {
 
     @discardableResult public mutating func receive(_ result: CommandResult, now: TimeInterval) -> Bool {
         if expire(now: now) { return false }
-        guard let id = pendingID, id == result.requestID, result.operation == 4 else { return false }
+        guard let id = pendingID, id == result.requestID, result.operation == operation else { return false }
         pendingID = nil
         outcome = result.status == .ok ? .accepted : .rejected(result.status)
         return true

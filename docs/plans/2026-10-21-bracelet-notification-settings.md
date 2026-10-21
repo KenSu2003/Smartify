@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
-**Goal:** Add independent call and per-app bracelet controls, and show Welcome on each app entry.
+**Goal:** Add independent call, app, household and alarm vibration controls; show Welcome on each app entry and refine action styling.
 
 **Architecture:** Extend the existing ANCS filter and paired Bluetooth transport with an optional settings interface. Keep desired iPhone preferences separate from firmware-confirmed state. Welcome uses scene entry state and preserves the current navigation.
 
@@ -33,33 +33,33 @@
 
 Files: new focused policy/catalog headers under `firmware/SmartifyBracelet`; extend `AncsAppFilter.h`, `AncsClient.h`, `PhoneNotifications.h`, `SmartifyBracelet.ino`; add host tests and update `scripts/test_firmware.sh`.
 
-- [ ] Write failing tests for calls/apps, bounded persistence, fragmented app names, stale controls, disconnect and active-source cancellation.
-- [ ] Implement the optional three-characteristic interface and the exact shared packet contract.
-- [ ] Run sanitized host suites and pinned Nano compilation; report RAM/flash and emit shared fixture vectors for Swift.
-- [ ] Review the firmware change and resolve findings before final integration.
+- [x] Write failing tests for calls/apps, bounded persistence, fragmented app names, stale controls, disconnect and active-source cancellation.
+- [x] Implement the optional three-characteristic interface and the exact shared packet contract.
+- [x] Run sanitized host suites and pinned Nano compilation; report RAM/flash and emit shared fixture vectors for Swift.
+- [x] Review the firmware change and resolve findings before final integration.
 
 ### Task 2: Swift protocol, store and settings UI
 
 Files: new `Sources/SmartifyCore/BraceletAlertSettings.swift` and tests; extend transport, mock, store, NotificationsView, SettingsView and DevicesView.
 
-- [ ] Write failing codec/transaction/persistence tests using exact contract values, including stale replies and per-bracelet isolation.
-- [ ] Implement serialized command/status/data handling, local desired preferences and confirmed firmware state.
-- [ ] Add Brace­let alerts navigation, call switch, discovered app switches, search, pending/error states and explicit unsupported/Demo states.
-- [ ] Add UI tests for per-app choices, disconnected edits, unsupported prototype and maximum Dynamic Type.
+- [x] Write failing codec/transaction/persistence tests using exact contract values, including stale replies and per-bracelet isolation.
+- [x] Implement serialized command/status/data handling, local desired preferences and confirmed firmware state.
+- [x] Add Brace­let alerts navigation, call switch, discovered app switches, search, pending/error states and explicit unsupported/Demo states.
+- [x] Add UI tests for per-app choices, disconnected edits, unsupported prototype and maximum Dynamic Type.
 
 ### Task 3: Welcome on entry
 
 Files: SmartifyApp.swift, WelcomeView.swift, focused SmartifyCore entry-state helper and tests; existing Welcome UI tests.
 
-- [ ] Add failing entry-state tests for launch, background return, inactive interruption and timer cancellation.
-- [ ] Show the existing Welcome for 1.5 seconds on launch/background return; allow immediate skip and preserve current navigation. VoiceOver uses Continue.
-- [ ] Update Welcome UI tests; verify notification routing and background phone-alert behavior.
+- [x] Add failing entry-state tests for launch, background return, inactive interruption and timer cancellation.
+- [x] Show the existing Welcome for 1.5 seconds on launch/background return; allow immediate skip and preserve current navigation. VoiceOver uses Continue.
+- [x] Update Welcome UI tests; verify notification routing and background phone-alert behavior.
 
 ### Task 4: Integration and delivery
 
-- [ ] Run firmware, shared fixtures, Swift, simulator UI, Release and signed Debug builds.
-- [ ] Review code and inspect normal/large-text settings and Welcome captures.
-- [ ] Install on the user's iPhone; test Demo settings and real prototype compatibility. Ask for unlock only when installation/testing is ready.
+- [x] Run firmware, shared fixtures, Swift, simulator UI, Release and signed Debug builds.
+- [x] Review code and inspect normal/large-text settings and Welcome captures.
+- [x] Install on the user's iPhone; test Demo settings. Current-prototype compatibility was verified on the battery-powered bracelet earlier in this session.
 - [ ] Update build/hardware/validation guides; push the existing branch.
 - [ ] Refine Sprint 4 Check-in Meeting 2 to match Check-in Meeting 1 exactly; update the user's progress report using Sprint 2/3 formatting. Preserve existing team facts and distinguish completed tests from hardware work.
 

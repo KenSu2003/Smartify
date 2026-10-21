@@ -8,6 +8,7 @@
 #include "PhoneLink.h"
 #include "PhoneBondStore.h"
 #include "AncsClient.h"
+#include "BraceletAlertStore.h"
 #include "DeferredDiagnostics.h"
 #include "EventJournal.h"
 #include "HouseholdAlerts.h"
@@ -37,6 +38,24 @@ BLECharacteristic phoneStatusCharacteristic("19B20007-E8F2-537E-4F6C-D104768A121
 BLECharacteristic phoneControlCharacteristic("19B20008-E8F2-537E-4F6C-D104768A1214",BLEWrite|BLEEncryption,21,false);
 smartify::PhoneBondStore phoneBond;
 smartify::AncsClient ancs;
+smartify::BraceletAlertStore alertStore(ancs.settings);
+BLECharacteristic alertControlCharacteristic("19B20009-E8F2-537E-4F6C-D104768A1214",BLEWrite|BLEEncryption,21,false);
+BLECharacteristic alertStatusCharacteristic("19B2000A-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify|BLEEncryption,20,true);
+BLECharacteristic alertDataCharacteristic("19B2000B-E8F2-537E-4F6C-D104768A1214",BLERead|BLEEncryption,20,true);
+uint32_t alertBond=0;
+uint32_t currentAlertBond() {
+  if(!phoneBond.bonded()) return 0;
+  const auto& b=phoneBond.saved();uint32_t hash=2166136261u;
+  for(auto v:b.address) hash=(hash^v)*16777619u;
+  for(auto v:b.irk) hash=(hash^v)*16777619u;
+  for(auto v:b.ltk) hash=(hash^v)*16777619u;
+  return hash?hash:1;
+}
+void refreshAlertSettings() {
+  uint8_t bytes[20];ancs.settings.status(bytes);
+  if(alertStatusCharacteristic.valueLength()!=20 || std::memcmp(alertStatusCharacteristic.value(),bytes,20))alertStatusCharacteristic.writeValue(bytes,20);
+  ancs.settings.data(bytes);alertDataCharacteristic.writeValue(bytes,20);
+}
 smartify::EventJournal eventJournal;
 smartify::HouseholdAlerts household(eventJournal);
 smartify::SensorInbox sensorInbox;
@@ -59,6 +78,18 @@ char serialLine[16];
 size_t serialLength=0;
 bool serialOverflow=false;
 
+void applyMotor();
+void updateHousehold();
+void applySourcePolicy() {
+  const uint8_t sources=ancs.settings.effectiveSourcesAllowed();
+  household.setAllowedSources(sources);
+  phone.setAlarmAllowed((sources&8)!=0);
+}
+void onAlertControl(BLEDevice, BLECharacteristic characteristic) {
+  const bool authenticated=phone.connected() && ancs.encrypted() && phoneBond.authenticated() && phoneBond.bonded();
+  ancs.settings.control(characteristic.value(),size_t(characteristic.valueLength()),millis(),authenticated);
+  updateHousehold();ancs.applyPolicy();applyMotor();refreshAlertSettings();
+}
 void logLine(const char* text) { diagnostics.line(text); }
 
 void applyMotor() {
@@ -115,6 +146,7 @@ void onDisconnect(BLEDevice) {
 }
 
 void onCommand(BLEDevice, BLECharacteristic characteristic) {
+  updateHousehold();
   uint8_t bytes[21];
   const int size=characteristic.readValue(bytes,sizeof(bytes));
   phone.setExternalMotorBusy(household.active() || ancs.notifications.active());
@@ -205,10 +237,15 @@ void onPhoneNotification(BLEDevice, BLECharacteristic characteristic) {
   uint8_t bytes[8]; std::memcpy(bytes,characteristic.value(),8);
   if(!ancs.encrypted() || !phoneBond.authenticated() || !phoneMode || !phoneBond.enabled()) return;
   ancs.notifications.setPreviewActive(phone.previewActive());
+  if(bytes[2]==1 && (!ancs.settings.callsAllowed() || ancs.settings.pendingDisablesCalls()))bytes[1]|=1;
   const uint32_t uid=uint32_t(bytes[4])|uint32_t(bytes[5])<<8|uint32_t(bytes[6])<<16|uint32_t(bytes[7])<<24;
-  if(bytes[0]==0 && !(bytes[1]&0xe5) && bytes[2]!=1 && bytes[2]<=11 &&
-     !household.active() && !phone.previewActive() && !ancs.notifications.active() && !ancs.notifications.hasSeen(uid)) {
-    ancs.appFilter.offer(bytes,millis());
+  if(bytes[0]==2)ancs.appFilter.remove(uid);
+  if(bytes[0]==0 && !(bytes[1]&0xe5) && bytes[2]!=1 && bytes[2]<=11 && !ancs.notifications.hasSeen(uid)) {
+    if(!ancs.appFilter.hasPending(uid)) {
+      // Discover metadata after playback, but never replay a coalesced notification.
+      if(household.active() || phone.previewActive() || ancs.notifications.active())bytes[1]|=1;
+      if(!ancs.appFilter.offer(bytes,millis())) {bytes[1]|=1;ancs.notifications.receive(bytes,8,millis());}
+    }
   } else if(ancs.notifications.receive(bytes,8,millis())) phone.cancelPreview();
   applyMotor();
 }
@@ -259,6 +296,7 @@ void serviceSensorScan() {
   refreshInfo(); logLine(scanActive?"RECEIVER scanning":"RECEIVER retry in 5s");
 }
 void updateHousehold() {
+  applySourcePolicy();
   household.tick(eventClock.update(millis()));
   if(household.active()!=householdPriority) {
     householdPriority=household.active(); setHouseholdPriority(householdPriority);
@@ -301,6 +339,9 @@ void initializeRadio() {
   phoneService.addCharacteristic(syncEventCharacteristic);
   phoneService.addCharacteristic(phoneStatusCharacteristic);
   phoneService.addCharacteristic(phoneControlCharacteristic);
+  phoneService.addCharacteristic(alertControlCharacteristic);
+  phoneService.addCharacteristic(alertStatusCharacteristic);
+  phoneService.addCharacteristic(alertDataCharacteristic);
   BLE.addService(phoneService);
   BLE.setEventHandler(BLEDiscovered,onSensorDiscovered);
   BLE.setEventHandler(BLEConnected,onConnect);
@@ -308,6 +349,8 @@ void initializeRadio() {
   commandCharacteristic.setEventHandler(BLEWritten,onCommand);
   syncControlCharacteristic.setEventHandler(BLEWritten,onSyncControl);
   phoneControlCharacteristic.setEventHandler(BLEWritten,onPhoneControl);
+  alertControlCharacteristic.setEventHandler(BLEWritten,onAlertControl);
+  refreshAlertSettings();
   clearSyncSnapshot();
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
   refreshInfo();
@@ -343,7 +386,7 @@ void startBracelet(uint32_t deviceID) {
   Wire.begin();
   sourceID=deviceID; startupAt=millis();
   phone=smartify::PhoneLink(false,true);
-  phoneBond.load();
+  phoneBond.load();alertBond=currentAlertBond();alertStore.load(alertBond);applySourcePolicy();
 }
 
 void setup() {
@@ -367,6 +410,10 @@ void loop() {
   serviceSensorScan();
   phone.tick(millis()); ancs.notifications.tick(millis()); applyMotor();
   phoneBond.flush(household.active() || phone.previewActive() || ancs.notifications.active());
+  if(currentAlertBond()!=alertBond) {alertBond=currentAlertBond();alertStore.load(alertBond);}
+  updateHousehold();ancs.applyPolicy();applyMotor();
+  alertStore.flush(household.active() || phone.previewActive() || ancs.notifications.active());
+  updateHousehold();refreshAlertSettings();
   const bool encrypted=ancs.encrypted() && phoneBond.authenticated();
   ancs.tick(millis(),household.active() || phone.previewActive(),phoneMode && phoneBond.enabled() && phoneBond.desiredEnabled(),encrypted,phoneBond.failed());
   receiveSensorEvent();

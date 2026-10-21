@@ -47,7 +47,7 @@ struct AlarmsView: View {
                 Section {
                     Button("Test alarm in 10 seconds", systemImage: "play.circle") {
                         Task { await alarms.testAlarm() }
-                    }.accessibilityIdentifier("test-alarm")
+                    }.frame(minHeight:44).accessibilityIdentifier("test-alarm")
                 } footer: {
                     Text("Alarms ring on your iPhone. Bracelet vibration works while Smartify is open and connected.")
                 }.listRowBackground(SmartifyStyle.surface)

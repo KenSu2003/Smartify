@@ -40,6 +40,8 @@ public:
     motor_=on; cycle_=cycle;
   }
   bool hasSeen(uint32_t uid) const { for(size_t i=0;i<count_;++i) if(ids_[i]==uid) return true; return false; }
+  void cancel() { stop(); }
+  bool activeCall() const { return active_ && call_; }
   bool active() const { return active_; }
   bool motorOn() const { return motor_; }
   uint32_t motorTrigger() const { return trigger_; }

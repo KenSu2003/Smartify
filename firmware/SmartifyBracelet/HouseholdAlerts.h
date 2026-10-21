@@ -5,11 +5,18 @@ namespace smartify {
 class HouseholdAlerts {
 public:
   explicit HouseholdAlerts(EventJournal& journal):journal_(journal) {}
+  void setAllowedSources(uint8_t mask) {
+    allowedSources_=mask&7;
+    if(active_ && !allowed(current_.packet.kind))finish(2);
+    for(size_t i=0;i<count_;) {
+      if(!allowed(queue_[i].packet.kind)){record(queue_[i],0);remove(i);}else ++i;
+    }
+  }
   bool receive(const SensorPacket& p,uint64_t now,bool motorReady,uint64_t receivedAt=UINT64_MAX) {
     if(!p.valid() || !p.kind || !accept(p)) return false;
     tick(now);
     Pending incoming{p,receivedAt==UINT64_MAX?now:receivedAt};
-    if(!motorReady || now-incoming.at>=10000) { record(incoming,0); return true; }
+    if(!allowed(p.kind) || !motorReady || now-incoming.at>=10000) { record(incoming,0); return true; }
     if(!active_) start(incoming,now);
     else if(priority(p.kind)>priority(current_.packet.kind)) { finish(2); start(incoming,now); }
     else if(count_<queue_.size()) queue_[count_++]=incoming;
@@ -54,6 +61,7 @@ private:
     }
     slot->source=p.source; slot->boot=p.boot; slot->id=p.id; slot->used=++use_; return true;
   }
+  bool allowed(uint8_t kind) const {return (allowedSources_ & (kind==1?1:kind==2?4:2))!=0;}
   static uint8_t priority(uint8_t kind) { return kind==2?3:kind==1?2:1; }
   void record(const Pending& e,uint8_t outcome) { journal_.record(e.packet.source,e.packet.boot,e.packet.id,e.packet.kind,outcome,e.at); }
   void finish(uint8_t outcome) { record(current_,outcome); active_=motor_=false; }
@@ -66,6 +74,7 @@ private:
   size_t count_=0;
   uint64_t use_=0,start_=0;
   uint32_t cycle_=0,trigger_=0;
+  uint8_t allowedSources_=7;
   bool active_=false,motor_=false;
 };
 }

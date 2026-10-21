@@ -1,4 +1,6 @@
 import SwiftUI
+import SmartifyCore
+import UIKit
 
 @main struct SmartifyApp: App {
     @StateObject private var bracelet = BraceletStore()
@@ -34,8 +36,7 @@ struct SmartifyRoot: View {
     @EnvironmentObject private var notifications: NotificationStore
     @State private var tab = 0
     @State private var braceletPath: [BraceletDestination] = []
-    @AppStorage("welcomeSeen") private var welcomeSeen = false
-    @State private var welcome = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var handledHistoryRequest = 0
     var body: some View {
         VStack(spacing: 0) {
@@ -57,20 +58,128 @@ struct SmartifyRoot: View {
         }
         }.background(SmartifyStyle.background)
             .onChange(of: notifications.historyRequest) { _, _ in routeNotification() }
-            .onAppear {
-                routeNotification()
-                if !welcomeSeen { welcome = true }
-            }
-            .fullScreenCover(isPresented: $welcome) {
-                WelcomeView {
-                    welcomeSeen = true
-                    welcome = false
-                }
-            }
+            .onAppear { routeNotification() }
+            .background(WelcomeEntryOverlay(phase: scenePhase))
     }
     private func routeNotification() {
         guard notifications.historyRequest > handledHistoryRequest else { return }
         handledHistoryRequest = notifications.historyRequest
         tab = 1
+    }
+}
+
+// A scene window keeps the current navigation and presented sheets mounted.
+private struct WelcomeEntryOverlay: UIViewRepresentable {
+    let phase: ScenePhase
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> SceneProbe {
+        let view = SceneProbe()
+        view.isUserInteractionEnabled = false
+        view.attached = { [weak coordinator = context.coordinator] scene in
+            coordinator?.attach(to: scene)
+        }
+        return view
+    }
+
+    func updateUIView(_ uiView: SceneProbe, context: Context) {
+        context.coordinator.transition(to: phase)
+    }
+
+    static func dismantleUIView(_ uiView: SceneProbe, coordinator: Coordinator) {
+        uiView.attached = nil
+        coordinator.stop()
+    }
+
+    final class SceneProbe: UIView {
+        var attached: ((UIWindowScene) -> Void)?
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let scene = window?.windowScene { attached?(scene) }
+        }
+    }
+
+    @MainActor final class Coordinator: NSObject {
+        private var entry = WelcomeEntryState()
+        private weak var scene: UIWindowScene?
+        private var overlay: UIWindow?
+        private var timer: Task<Void, Never>?
+        private var scheduledToken: UInt64?
+
+        override init() {
+            super.init()
+            entry.setVoiceOverEnabled(UIAccessibility.isVoiceOverRunning)
+            NotificationCenter.default.addObserver(self, selector: #selector(voiceOverChanged),
+                name: UIAccessibility.voiceOverStatusDidChangeNotification, object: nil)
+        }
+
+        func attach(to scene: UIWindowScene) {
+            self.scene = scene
+            render()
+        }
+
+        func transition(to phase: ScenePhase) {
+            switch phase {
+            case .active: entry.transition(to: .active)
+            case .background: entry.transition(to: .background)
+            default: entry.transition(to: .inactive)
+            }
+            render()
+        }
+
+        @objc private func voiceOverChanged() {
+            entry.setVoiceOverEnabled(UIAccessibility.isVoiceOverRunning)
+            render()
+        }
+
+        private func dismiss() {
+            entry.dismiss()
+            render()
+        }
+
+        private func render() {
+            guard let scene else { return }
+            if entry.isVisible && overlay == nil {
+                let window = UIWindow(windowScene: scene)
+                window.frame = scene.coordinateSpace.bounds
+                window.windowLevel = .normal + 1
+                let content = WelcomeView(automatic: true) { [weak self] in self?.dismiss() }
+                    .preferredColorScheme(.dark).tint(SmartifyStyle.moon)
+                    .environment(\.locale, Locale(identifier: "en_US"))
+                let host = UIHostingController(rootView: content)
+                host.view.accessibilityViewIsModal = true
+                window.rootViewController = host
+                window.accessibilityViewIsModal = true
+                overlay = window
+                // Keep the app's key window so permissions, keyboard and alarms retain focus.
+                window.isHidden = false
+                UIAccessibility.post(notification: .screenChanged, argument: nil)
+            } else if !entry.isVisible && overlay != nil {
+                overlay?.isHidden = true
+                overlay = nil
+                UIAccessibility.post(notification: .screenChanged, argument: nil)
+            }
+            let token = entry.dismissalToken
+            guard token != scheduledToken else { return }
+            timer?.cancel()
+            scheduledToken = token
+            guard let token else { timer = nil; return }
+            timer = Task { [weak self] in
+                do { try await Task.sleep(for: .milliseconds(1500)) }
+                catch { return }
+                guard let self else { return }
+                self.entry.timerFinished(token: token)
+                self.render()
+            }
+        }
+
+        func stop() {
+            timer?.cancel()
+            timer = nil
+            overlay?.isHidden = true
+            overlay = nil
+            NotificationCenter.default.removeObserver(self)
+        }
     }
 }

@@ -14,9 +14,14 @@ enum TransportEvent {
     case prototypeReady(String, Data)
     case phoneNotifications(PhoneNotificationStatus)
     case phoneNotificationRequest(Bool, String?)
+    case alertSettingsAvailable(Bool)
+    case alertSettingsBusy(Bool)
+    case alertSettings(AlertSettingsOutput)
+    case alertSettingsFailed(String)
     case syncing
     case synchronized(SyncSnapshot, [BraceletEvent], Date)
     case result(Data)
+    case channelIdle
     case writeAcknowledged
 }
 
@@ -24,6 +29,7 @@ enum TransportEvent {
     var onEvent: ((TransportEvent) -> Void)? { get set }
     var keepsBackgroundConnection: Bool { get }
     func setPhoneNotifications(_ enabled: Bool)
+    func setAlertSettings(_ request: AlertSettingsRequest)
     func scan()
     func connect(_ id: UUID)
     func sync()

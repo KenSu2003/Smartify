@@ -13,6 +13,24 @@ import SmartifyCore
     private var desiredPhoneSetting: Bool?
     private var phoneWriteAcknowledged = false
     private var phoneDeadline: Task<Void, Never>?
+    private var settingsControl: CBCharacteristic?
+    private var settingsStatus: CBCharacteristic?
+    private var settingsData: CBCharacteristic?
+    private var settingsBootstrapPending = false
+    private var settingsSubscribed = false
+    private var settingsSubscriptionRequested = false
+    private var lastSettingsStatus: AlertSettingsStatus?
+    private var settingsTransaction = AlertSettingsTransaction()
+    private var settingsDeadline: Task<Void, Never>?
+    private var settingsRefreshTask: Task<Void, Never>?
+    private var settingsRefresh = AlertSettingsRefreshQueue()
+    private var settingsFailed = false
+    private var eventSyncCompleted = false
+    private var vibrationDeadline: Task<Void, Never>?
+    private var vibrationOperation:UInt8=4
+    private var vibrationRequestID: UInt32?
+    private var vibrationAcknowledged = false
+    private var vibrationResultReceived = false
     private var reconnectForANCS = false
     private var ancsRequested = false
     private var manuallyPaused = false
@@ -51,6 +69,95 @@ import SmartifyCore
     private var ready = false
     private var timer: Task<Void, Never>?
     private let serviceID = CBUUID(string: BraceletUUID.service)
+
+    private var hasSettingsCharacteristics: Bool { settingsControl != nil && settingsStatus != nil && settingsData != nil }
+    private var settingsChannelIdle: Bool {
+        ready && !syncTransaction.active && desiredPhoneSetting == nil && vibrationRequestID == nil
+    }
+    private func completeVibrationRequest() {
+        guard vibrationAcknowledged, vibrationResultReceived else { return }
+        vibrationRequestID=nil; vibrationAcknowledged=false; vibrationResultReceived=false
+        vibrationDeadline?.cancel(); vibrationDeadline=nil
+        onEvent?(.channelIdle)
+        startSettingsIfPossible()
+    }
+    func setAlertSettings(_ request: AlertSettingsRequest) {
+        guard hasSettingsCharacteristics, lastPhoneStatus?.encrypted == true,
+              settingsChannelIdle, !settingsTransaction.active, !settingsBootstrapPending else {
+            onEvent?(.alertSettingsFailed(AlertSettingsError.busy.localizedDescription)); return
+        }
+        settingsRefreshTask?.cancel(); settingsRefreshTask=nil
+        settingsFailed=false
+        if request != .snapshot { settingsRefresh.beginUserEdit() }
+        guard settingsSubscribed, let status=lastSettingsStatus else {
+            guard request == .snapshot else { onEvent?(.alertSettingsFailed(AlertSettingsError.busy.localizedDescription)); return }
+            settingsRefresh.pending=true; settingsSubscriptionRequested=false
+            startSettingsIfPossible(); return
+        }
+        if request == .snapshot { settingsRefresh.pending=false }
+        do {
+            let action=try settingsTransaction.begin(request,status:status,now:ProcessInfo.processInfo.systemUptime)
+            onEvent?(.alertSettingsBusy(true))
+            settingsDeadline?.cancel()
+            settingsDeadline=Task { @MainActor [weak self] in
+                do { try await Task.sleep(for:.seconds(20)) } catch { return }
+                guard let self, !Task.isCancelled, self.settingsTransaction.active else { return }
+                self.failSettings(AlertSettingsError.timedOut.localizedDescription)
+            }
+            performSettings(action)
+        } catch { failSettings(error.localizedDescription) }
+    }
+    private func startSettingsIfPossible() {
+        guard settingsChannelIdle, hasSettingsCharacteristics, lastPhoneStatus?.encrypted == true,
+              !settingsTransaction.active, !settingsBootstrapPending, !settingsFailed, settingsRefreshTask == nil, let p=active, let status=settingsStatus else { return }
+        // Encrypted settings never initiate pairing during the ordinary connection handshake.
+        if !settingsSubscriptionRequested {
+            settingsSubscriptionRequested=true; settingsBootstrapPending=true
+            onEvent?(.alertSettingsBusy(true))
+            settingsDeadline=Task { @MainActor [weak self] in
+                do { try await Task.sleep(for:.seconds(20)) } catch { return }
+                guard let self, !Task.isCancelled, self.settingsBootstrapPending else { return }
+                self.failSettings(AlertSettingsError.timedOut.localizedDescription)
+            }
+            p.setNotifyValue(true,for:status); return
+        }
+        guard settingsSubscribed, eventSyncCompleted, settingsRefresh.pending, settingsRefresh.retryBudget > 0 else { return }
+        guard lastSettingsStatus != nil else { return }
+        setAlertSettings(.snapshot)
+    }
+    private func performSettings(_ action: AlertSettingsAction) {
+        guard let p=active else { return }
+        switch action {
+        case .none: break
+        case .write(let packet): if let c=settingsControl { p.writeValue(packet,for:c,type:.withResponse) }
+        case .readStatus: if let c=settingsStatus { p.readValue(for:c) }
+        case .readData: if let c=settingsData { p.readValue(for:c) }
+        case .completed(let output):
+            settingsDeadline?.cancel(); settingsDeadline=nil
+            lastSettingsStatus=output.status
+            if output.needsRefresh { settingsRefresh.pending=true }
+            onEvent?(.alertSettingsBusy(false))
+            onEvent?(.alertSettings(output))
+            // The completion callback can synchronously start the next stored preference edit.
+            // Schedule only after that queue drains; canceling a timer must retain its budget.
+            if settingsRefresh.canSchedule(transactionActive:settingsTransaction.active,alreadyScheduled:settingsRefreshTask != nil) {
+                settingsRefreshTask=Task { @MainActor [weak self] in
+                    do { try await Task.sleep(for:.seconds(1)) } catch { return }
+                    guard let self, !Task.isCancelled else { return }
+                    self.settingsRefreshTask=nil
+                    let idle=self.settingsChannelIdle && !self.settingsBootstrapPending && !self.settingsFailed
+                    guard self.settingsRefresh.beginRetry(channelIdle:idle,transactionActive:self.settingsTransaction.active) else { return }
+                    self.setAlertSettings(.snapshot)
+                }
+            }
+        }
+    }
+    private func failSettings(_ message: String) {
+        settingsTransaction.cancel(); settingsDeadline?.cancel(); settingsDeadline=nil
+        settingsRefreshTask?.cancel(); settingsRefreshTask=nil
+        settingsRefresh.pending=false; settingsFailed=true; settingsBootstrapPending=false
+        onEvent?(.alertSettingsBusy(false)); onEvent?(.alertSettingsFailed(message))
+    }
 
     func scan() {
         guard active == nil else { return }
@@ -91,7 +198,7 @@ import SmartifyCore
         central?.connect(p,options:options)
     }
     func setPhoneNotifications(_ enabled: Bool) {
-        guard ready, !syncTransaction.active, desiredPhoneSetting == nil,
+        guard ready, !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, desiredPhoneSetting == nil,
               let p=active, let control=phoneControl, phoneSubscribed else { return }
         desiredPhoneSetting=enabled; phoneWriteAcknowledged=false
         onEvent?(.phoneNotificationRequest(true,"Confirm pairing and notification sharing on your iPhone."))
@@ -106,6 +213,7 @@ import SmartifyCore
     private func finishPhoneRequest(_ message: String? = nil) {
         desiredPhoneSetting=nil; phoneWriteAcknowledged=false; phoneDeadline?.cancel(); phoneDeadline=nil
         onEvent?(.phoneNotificationRequest(false,message))
+        if message != nil { onEvent?(.channelIdle) }
     }
     private func completePhoneRequest() {
         guard let desired=desiredPhoneSetting, phoneWriteAcknowledged,
@@ -119,14 +227,16 @@ import SmartifyCore
         } else { refresh() }
     }
     func refresh() {
-        guard ready, desiredPhoneSetting == nil, !syncTransaction.active, let p = active, let c = infoCharacteristic else { return }
+        guard ready, desiredPhoneSetting == nil, !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, let p = active, let c = infoCharacteristic else { return }
+        settingsFailed=false; settingsRefresh.pending=true; settingsRefresh.retryBudget=1
+        if !settingsSubscribed || lastSettingsStatus == nil { settingsSubscriptionRequested=false }
         ready = false; info = nil
         onEvent?(.status(.connecting, "Reading bracelet information…"))
         handshakeTimeout(); p.readValue(for: c)
     }
 
     func sync() {
-        guard ready, desiredPhoneSetting == nil, !syncTransaction.active, let info, syncControl != nil, syncSnapshot != nil, syncEvent != nil else { return }
+        guard ready, desiredPhoneSetting == nil, !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, let info, syncControl != nil, syncSnapshot != nil, syncEvent != nil else { return }
         guard syncID < UInt32.max else { fail("Reconnect to start another sync."); return }
         syncID += 1; syncCapturedAt = Date()
         do {
@@ -145,7 +255,10 @@ import SmartifyCore
         guard let p = active else { return }
         if case .finished(let snapshot, let events) = action {
             timer?.cancel(); syncDeadline?.cancel()
-            onEvent?(.synchronized(snapshot, events, syncCapturedAt)); return
+            eventSyncCompleted = true
+            onEvent?(.synchronized(snapshot, events, syncCapturedAt))
+            settingsRefresh.pending = true; settingsRefresh.retryBudget = 1
+            startSettingsIfPossible(); return
         }
         setTimeout(seconds: 3) { [weak self] in self?.fail(SyncError.timedOut.localizedDescription) }
         switch action {
@@ -156,7 +269,7 @@ import SmartifyCore
         }
     }
     func write(_ data: Data) {
-        guard !syncTransaction.active, desiredPhoneSetting == nil else { return }
+        guard !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, desiredPhoneSetting == nil else { return }
         if let c=prototypeCharacteristic, ready, let p=active, p.state == .connected {
             guard data.count == 1, let value=data.first, (1...3).contains(value), prototypeWrites.beginPreview() else { return }
             p.writeValue(data,for:c,type:.withResponse)
@@ -164,6 +277,17 @@ import SmartifyCore
         }
         guard ready, let p = active, p.state == .connected, let c = commandCharacteristic else {
             fail("The bracelet is no longer ready. Reconnect to try again."); return
+        }
+        if data.count == 20 {
+            vibrationOperation=data[1]
+            vibrationRequestID = (0..<4).reduce(UInt32(0)) { $0 | UInt32(data[2+$1]) << ($1*8) }
+            vibrationAcknowledged = false; vibrationResultReceived = false
+            vibrationDeadline?.cancel()
+            vibrationDeadline=Task { @MainActor [weak self] in
+                do { try await Task.sleep(for:.seconds(3)) } catch { return }
+                guard let self, !Task.isCancelled, self.vibrationRequestID != nil else { return }
+                self.fail("The vibration was not confirmed. Reconnect to try again.")
+            }
         }
         p.writeValue(data, for: c, type: .withResponse)
     }
@@ -184,6 +308,15 @@ import SmartifyCore
     }
 
     private func clearConnectionState() {
+        settingsDeadline?.cancel(); settingsDeadline=nil
+        settingsRefreshTask?.cancel(); settingsRefreshTask=nil
+        settingsTransaction = AlertSettingsTransaction()
+        settingsControl=nil; settingsStatus=nil; settingsData=nil; lastSettingsStatus=nil
+        settingsSubscribed=false; settingsSubscriptionRequested=false; settingsBootstrapPending=false
+        settingsRefresh.pending=false; settingsRefresh.retryBudget=1; settingsFailed=false; eventSyncCompleted=false
+        vibrationRequestID=nil; vibrationAcknowledged=false; vibrationResultReceived=false
+        vibrationDeadline?.cancel(); vibrationDeadline=nil
+        onEvent?(.alertSettingsBusy(false))
         phoneStatus=nil; phoneControl=nil; phoneSubscribed=false; lastPhoneStatus=nil
         finishPhoneRequest()
         syncTransaction.cancel(); syncDeadline?.cancel(); syncDeadline=nil
@@ -227,6 +360,9 @@ import SmartifyCore
         timer?.cancel(); ready = true
         if let lastPhoneStatus { onEvent?(.phoneNotifications(lastPhoneStatus)) }
         onEvent?(.ready(info, p.name ?? "Smartify Bracelet", syncControl != nil))
+        onEvent?(.alertSettingsAvailable(hasSettingsCharacteristics))
+        if syncControl == nil { eventSyncCompleted = true; settingsRefresh.pending = true }
+        startSettingsIfPossible()
     }
     private func publishRadioState() {
         let message: String
@@ -306,7 +442,7 @@ import SmartifyCore
         guard let service = p.services?.first(where: { $0.uuid == serviceID }) else {
             requireFirmwareUpdate(); return
         }
-        p.discoverCharacteristics([CBUUID(string: BraceletUUID.deviceInfo), CBUUID(string: BraceletUUID.command), CBUUID(string: BraceletUUID.result), CBUUID(string: SyncUUID.control), CBUUID(string: SyncUUID.snapshot), CBUUID(string: SyncUUID.event), CBUUID(string: PhoneNotificationUUID.status), CBUUID(string: PhoneNotificationUUID.control)], for: service)
+        p.discoverCharacteristics([CBUUID(string: BraceletUUID.deviceInfo), CBUUID(string: BraceletUUID.command), CBUUID(string: BraceletUUID.result), CBUUID(string: SyncUUID.control), CBUUID(string: SyncUUID.snapshot), CBUUID(string: SyncUUID.event), CBUUID(string: PhoneNotificationUUID.status), CBUUID(string: PhoneNotificationUUID.control), CBUUID(string: AlertSettingsUUID.control), CBUUID(string: AlertSettingsUUID.status), CBUUID(string: AlertSettingsUUID.data)], for: service)
     }
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard p === active, service.uuid == serviceID else { return }
@@ -335,6 +471,13 @@ import SmartifyCore
         if (ps != nil || pc != nil) && !(ps?.properties.contains([.read,.notify]) == true && pc?.properties.contains(.write) == true) {
             requireFirmwareUpdate(); return
         }
+        let ac=chars.first { $0.uuid == CBUUID(string:AlertSettingsUUID.control) }
+        let ast=chars.first { $0.uuid == CBUUID(string:AlertSettingsUUID.status) }
+        let ad=chars.first { $0.uuid == CBUUID(string:AlertSettingsUUID.data) }
+        if ac?.properties.contains(.write) == true, ast?.properties.contains([.read,.notify]) == true,
+           ad?.properties.contains(.read) == true {
+            settingsControl=ac; settingsStatus=ast; settingsData=ad
+        }
         phoneStatus=ps; phoneControl=pc
         if let ps { p.setNotifyValue(true,for:ps); p.readValue(for:ps) }
         syncControl=sc; syncSnapshot=ss; syncEvent=se
@@ -343,6 +486,12 @@ import SmartifyCore
     }
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?) {
         guard p === active else { return }
+        if c === settingsStatus {
+            guard error == nil, c.isNotifying else { failSettings("Could not read bracelet alert settings. Reconnect to try again."); return }
+            settingsSubscribed=true
+            if let status=settingsStatus, lastPhoneStatus?.encrypted == true { p.readValue(for:status) }
+            return
+        }
         if c === phoneStatus {
             guard error == nil, c.isNotifying else { fail("Could not read phone alert status. Reconnect to try again."); return }
             phoneSubscribed=true; becomeReady(); return
@@ -353,6 +502,29 @@ import SmartifyCore
     }
     func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
         guard p === active else { return }
+        if c === settingsStatus || c === settingsData {
+            guard error == nil, let data=c.value else { failSettings("Could not read bracelet alert settings. Reconnect to try again."); return }
+            do {
+                if c === settingsStatus {
+                    let status=try AlertSettingsStatus.decode(data)
+                    if let previous=lastSettingsStatus, previous.catalogRevision != status.catalogRevision {
+                        settingsRefresh.pending=true
+                        // A fresh external catalog notification can resume refresh after an earlier failure.
+                        if !settingsTransaction.active { settingsFailed=false; settingsRefresh.retryBudget=1 }
+                    }
+                    lastSettingsStatus=status
+                    if settingsBootstrapPending {
+                        settingsBootstrapPending=false; settingsDeadline?.cancel(); settingsDeadline=nil
+                        onEvent?(.alertSettingsBusy(false))
+                    }
+                    if settingsTransaction.active { performSettings(try settingsTransaction.receiveStatus(data,now:ProcessInfo.processInfo.systemUptime)) }
+                    else { startSettingsIfPossible() }
+                } else if settingsTransaction.active {
+                    performSettings(try settingsTransaction.receiveData(data,now:ProcessInfo.processInfo.systemUptime))
+                }
+            } catch { failSettings(error.localizedDescription) }
+            return
+        }
         guard error == nil, let data = c.value else { fail("Could not read the bracelet. Reconnect to try again."); return }
         if c === prototypeCharacteristic {
             do {
@@ -367,14 +539,19 @@ import SmartifyCore
                 onEvent?(.phoneNotifications(status))
                 if status.state == .storageError { finishPhoneRequest("The bracelet could not save phone alerts. Try again.") }
                 else { completePhoneRequest() }
-                becomeReady()
+                becomeReady(); startSettingsIfPossible()
             } catch { fail(error.localizedDescription) }
         } else if c === infoCharacteristic {
             do { info = try DeviceInfo.decode(data); becomeReady() }
             catch ProtocolError.unsupportedVersion { requireFirmwareUpdate() }
             catch ProtocolError.unsupportedPattern { requireFirmwareUpdate() }
             catch { fail(error.localizedDescription) }
-        } else if c === resultCharacteristic, ready { onEvent?(.result(data)) }
+        } else if c === resultCharacteristic, ready {
+            if let result=try? CommandResult.decode(data), result.requestID == vibrationRequestID, result.operation == vibrationOperation {
+                vibrationResultReceived=true
+            }
+            onEvent?(.result(data)); completeVibrationRequest()
+        }
         else if ready, syncTransaction.active {
             do {
                 if c === syncSnapshot { performSync(try syncTransaction.receiveSnapshot(data, now:ProcessInfo.processInfo.systemUptime)) }
@@ -395,6 +572,13 @@ import SmartifyCore
             }
             return
         }
+        if c === settingsControl {
+            guard settingsTransaction.active else { return }
+            guard error == nil else { failSettings("Couldn’t save bracelet alert settings. Try again."); return }
+            do { performSettings(try settingsTransaction.acknowledged(now:ProcessInfo.processInfo.systemUptime)) }
+            catch { failSettings(error.localizedDescription) }
+            return
+        }
         if c === phoneControl {
             guard error == nil else { finishPhoneRequest("Pairing was not completed. Reconnect and allow Bluetooth pairing."); return }
             phoneWriteAcknowledged=true; completePhoneRequest()
@@ -409,6 +593,6 @@ import SmartifyCore
         }
         guard c === commandCharacteristic else { return }
         if error != nil { fail("The request could not be confirmed. Reconnect before trying again.") }
-        else { onEvent?(.writeAcknowledged) }
+        else { vibrationAcknowledged=true; onEvent?(.writeAcknowledged); completeVibrationRequest() }
     }
 }

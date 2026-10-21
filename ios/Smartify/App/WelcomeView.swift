@@ -2,7 +2,9 @@ import SwiftUI
 
 struct WelcomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var arrived = false
+    var automatic = false
     let continueToApp: () -> Void
 
     var body: some View {
@@ -39,13 +41,25 @@ struct WelcomeView: View {
             }
         }.background { Atmosphere() }.foregroundStyle(SmartifyStyle.text)
             .safeAreaInset(edge: .bottom) {
-                Button("Get started", action: continueToApp)
-                    .buttonStyle(PrimaryAction()).accessibilityIdentifier("welcome-start")
-                    .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 16)
-                    .background(SmartifyStyle.background.opacity(0.94))
+                Button(action: continueToApp) {
+                    HStack(spacing: 12) {
+                        Text(automatic || voiceOverEnabled ? "Continue" : "Get started")
+                        Image(systemName: "arrow.right").accessibilityHidden(true)
+                    }
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(SmartifyStyle.moon)
+                    .frame(minWidth: 140, minHeight: 48)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(TextAction()).accessibilityIdentifier("welcome-start")
+                .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 16)
             }
             .task {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 1.2)) { arrived = true }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if automatic && !voiceOverEnabled { continueToApp() }
             }
             .interactiveDismissDisabled()
     }

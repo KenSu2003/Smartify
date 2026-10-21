@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "identifier": "com.apple.MobileSMS",
+  "displayName": "Messages",
+  "allowed": true,
+  "recordHex": "1300080001636f6d2e6170706c652e4d6f62696c65534d534d65737361676573",
+  "selectControlHex": "01012a0000000000000000000000000000000000",
+  "statusHex": "01012a0000000001010001000000000000000f00",
+  "dataHex": "010c2a00000020001300080001636f6d2e617070",
+  "pages": [
+    {
+      "offset": 0,
+      "requestID": 42,
+      "dataHex": "010c2a00000020001300080001636f6d2e617070"
+    },
+    {
+      "offset": 12,
+      "requestID": 43,
+      "dataHex": "010c2b00000020006c652e4d6f62696c65534d53"
+    },
+    {
+      "offset": 24,
+      "requestID": 44,
+      "dataHex": "01082c00000020004d6573736167657300000000"
+    }
+  ],
+  "setCallsControlHex": "01042d0000000000000000000000000000000000",
+  "setCallsPendingStatusHex": "01042d0000000701010001000000000000000f00",
+  "setCallsSavedStatusHex": "01042d0000000000010001000000010000000f00",
+  "setSourcesControlHex": "01082e0000000500000000000000000000000000",
+  "setSourcesPendingStatusHex": "01082e0000000700010001000000010000000f00",
+  "setSourcesSavedStatusHex": "01082e0000000000010001000000020000000500"
+}

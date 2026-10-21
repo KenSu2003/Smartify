@@ -1,4 +1,27 @@
-# Battery-powered prototype connection — October 21, 2026
+# Bracelet alert controls and entry Welcome — October 21, 2026
+
+Bracelet alerts provides independent controls for calls, discovered apps, doorbell, sound, fire and Smartify alarm vibration. Offline choices apply after reconnect and show Saved after firmware confirmation. Welcome appears on each app entry and preserves the current page. Scan, Connect, Continue and playback use compact text/icon actions and native rows.
+
+| Check | Result |
+|---|---|
+| Swift core | 51 tests passed: 38 XCTest and 13 Swift Testing tests |
+| Shared packets | C++ settings, command and event fixtures match Swift decoding |
+| Simulator UI | All 35 cases passed across the full run and targeted reruns |
+| Firmware host tests | 17 executables passed with AddressSanitizer and UndefinedBehaviorSanitizer; startup also passed across timer rollover |
+| Nano 33 IoT build | 98,572 bytes flash; 20,084 bytes global RAM; 12,684 bytes RAM remaining |
+| iPhone Release build | Passed with signing disabled |
+| Signed iPhone app | Built and installed on iPhone 16 |
+| Physical iPhone, Demo mode | Per-app choices, offline edits, reconnect, Welcome, all source switches, muted alarm behavior and alarm save/edit/restart/delete passed |
+| Visual review | Standard and maximum Dynamic Type settings, Welcome and playback captures inspected |
+| Code review | Transaction ordering, persistence, source cancellation, Welcome state and alarm replacement reviewed |
+
+An interrupted alarm edit on the iPhone exposed an AlarmKit replacement error. The app now cancels the existing ID before scheduling its replacement and retains the original record until the edit is saved. Saving an unchanged alarm leaves its scheduled instance in place. The interrupted edit recovered and the four original alarm records were preserved.
+
+UI reruns corrected test taps on partially obscured switches and scrolling to off-screen alarm results. A mock refresh now reloads settings after a failed edit. Regression coverage includes per-bracelet isolation, delayed acknowledgements, persistence errors, queued edits, catalog refresh bounds, source masks and alarm/manual-preview independence.
+
+The battery-powered prototype's connection and motor output were verified earlier in this session. Physical all-source filtering, paired-phone persistence, locked-phone notifications and sensor/phone radio coexistence require the unified firmware and the [hardware acceptance checks](Phone-Alerts.md#hardware-acceptance).
+
+## Earlier battery-powered prototype connection — October 21, 2026
 
 The iPhone app now recognizes the standalone bracelet's single vibration-code characteristic. It connects in **Prototype bracelet** mode, sends a medium five-second vibration and sends stop before disconnecting. Unsupported profiles show update instructions. The existing visual design and English interface remain.
 

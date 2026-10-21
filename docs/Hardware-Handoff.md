@@ -6,15 +6,15 @@ The phone BLE service is implemented in `firmware/SmartifyBracelet`. The iPhone 
 
 | Component | Location | Behavior |
 |---|---|---|
-| BLE peripheral | `SmartifyBracelet.ino` | Advertises during setup or persistent phone-alert mode; exposes eight characteristics |
+| BLE peripheral | `SmartifyBracelet.ino` | Advertises during setup or persistent phone-alert mode; exposes eleven characteristics |
 | Packet and session logic | `PhoneLink.h` | Validates 20-byte packets; caches eight results; rejects old IDs; returns BUSY during an active preview |
 | Preview scheduler | `PhoneLink.h` and `applyMotor()` | Slow, medium and fast effect-14 rhythms, five seconds each; stops on exit, disconnect or timeout |
 | iPhone | `CoreBluetoothTransport.swift` and `SmartifyCore` | Connects, subscribes, reads information and matches each command to its Result |
 | Compatibility test | `scripts/check_protocol.py` | Generates C++ packets and checks them with the Swift codec |
 
-The UUID suffix is `-E8F2-537E-4F6C-D104768A1214`: service `19B20000`, info `19B20001`, command `19B20002`, result `19B20003`, sync control `19B20004`, snapshot `19B20005`, event `19B20006`, phone-alert status `19B20007` and encrypted control `19B20008`. See the [BLE contract](../ios/Smartify/Docs/Bracelet-BLE-Interface.md) for byte tables and examples.
+The UUID suffix is `-E8F2-537E-4F6C-D104768A1214`: service `19B20000`, info `19B20001`, command `19B20002`, result `19B20003`, sync control `19B20004`, snapshot `19B20005`, event `19B20006`, phone-alert status `19B20007`, encrypted master control `19B20008`, settings control `19B20009`, settings status `19B2000A` and settings data `19B2000B`. See the [BLE contract](../ios/Smartify/Docs/Bracelet-BLE-Interface.md) for byte tables and examples.
 
-Build the [unified sketch](../firmware/SmartifyBracelet/README.md). It uses pattern version 2 and the prototype's 600/300/150 ms cycles. The current app accepts both pattern versions; its existing test button uses medium on version 2. The raw one-byte/ASCII prototype interface has been replaced by the 20-byte command interface.
+Build the [unified sketch](../firmware/SmartifyBracelet/README.md). It uses pattern version 2 and the prototype's 600/300/150 ms cycles. The current app accepts both pattern versions; its existing test button uses medium on version 2. The unified firmware uses 20-byte commands. The iPhone app also supports the standalone one-byte prototype for vibration tests.
 
 ## Hardware integration tasks
 
@@ -37,8 +37,8 @@ Run the phone-link and household bench matrices, then select the setup gesture. 
 
 ## iPhone alarms and phone notifications
 
-The phone team has implemented system iPhone alarms on iOS 26+ while retaining the app's iOS 17 minimum. When enabled for an alarm, bracelet vibration requires Smartify in the foreground and a connected, ready bracelet. It uses the existing preview command, with the medium five-second pattern on version 2. Phone-alert mode retains the connection in the background; ordinary setup sessions disconnect. iPhone alarms continue through AlarmKit. Independent bracelet scheduling still needs firmware support.
+The phone team has implemented system iPhone alarms on iOS 26+ while retaining the app's iOS 17 minimum. When enabled for an alarm, bracelet vibration requires Smartify in the foreground and a connected, ready bracelet. With the settings interface it uses alarm command 7 and requires the Smartify alarms switch to be enabled. Older firmware uses preview command 4. Both use the medium five-second pattern on version 2. Phone-alert mode retains the connection in the background; ordinary setup sessions disconnect. iPhone alarms continue through AlarmKit. Independent bracelet scheduling still needs firmware support.
 
 Event notifications are delivered after a completed sync is saved, when enabled and authorized. Only new event IDs with an age from zero through 30 seconds qualify. Household events reach the bracelet directly. The phone reads them after connection or Sync now.
 
-ANCS pairing, one-phone bond storage, continuous connection, category vibration, priority and deduplication are implemented. Run the [phone-alert hardware matrix](Phone-Alerts.md#hardware-acceptance) to validate NINA encryption, locked-phone delivery and motor output.
+ANCS pairing, one-phone bond storage, continuous connection, category vibration, priority, deduplication and per-app/call filtering are implemented. Doorbell, sound, fire and Smartify alarm vibrations also have independent switches. App discovery and policy persistence use the [settings interface](Bracelet-Alert-Settings.md). Run the [phone-alert hardware matrix](Phone-Alerts.md#hardware-acceptance) to validate NINA encryption, locked-phone delivery and motor output.

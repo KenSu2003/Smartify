@@ -22,7 +22,79 @@ import SmartifyCore
     @Published private(set) var phoneNotifications: PhoneNotificationStatus?
     @Published private(set) var phoneNotificationBusy = false
     @Published private(set) var phoneNotificationMessage: String?
-    var canSetPhoneNotifications: Bool { isReady && device?.supportsPhoneNotifications == true && phoneNotifications != nil && (device?.canPreview == true || phoneNotifications?.enabled == true) && !pending && !syncing && !phoneNotificationBusy }
+    @Published private(set) var alertSettingsAvailable = false
+    @Published private(set) var alertSettingsBusy = false
+    @Published private(set) var alertPreferences = AlertPreferences()
+    @Published private(set) var alertSettingsError: String?
+    private var alertArchive = AlertPreferencesArchive()
+    private var alertArchiveReadable = true
+    private var alertSettingsConfirmed = false
+    private var alertSource: String? { alertArchive.selectedSource }
+    private var alertPreferencesFile: AlertPreferencesFile {
+        let directory=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Smartify")
+        return .init(url:directory.appendingPathComponent(simulated ? "simulated-alert-settings.json" : "bracelet-alert-settings.json"))
+    }
+    var canEditAlertSettings: Bool {
+        alertArchiveReadable && alertSource != nil && !isPrototype && (isReady ? alertSettingsAvailable && alertSettingsConfirmed : alertArchive.supportedSources.contains(alertSource!))
+    }
+    var alertSettingsLabel: String {
+        if let alertSettingsError { return alertSettingsError }
+        if isReady && !alertSettingsAvailable { return "Firmware update required" }
+        if alertSettingsBusy { return alertSettingsConfirmed ? "Saving…" : "Loading settings…" }
+        if !isReady, let source=alertSource, !alertArchive.supportedSources.contains(source) { return "Firmware update required" }
+        if alertPreferences.pending { return "Waiting for bracelet" }
+        if !isReady {
+            guard let source=alertSource else { return "Connect your bracelet" }
+            return alertArchive.supportedSources.contains(source) ? "Saved on iPhone" : "Firmware update required"
+        }
+        if !alertSettingsConfirmed { return "Pair your iPhone to manage bracelet alerts." }
+        return "Saved"
+    }
+    private func loadAlertPreferences() {
+        do {
+            alertArchive=try alertPreferencesFile.load(); alertArchiveReadable=true
+            alertPreferences=alertSource.flatMap { alertArchive.devices[$0] } ?? .init()
+            alertSettingsError=nil
+        } catch {
+            alertArchiveReadable=false; alertPreferences = .init(); alertArchive = .init()
+            alertSettingsError="Settings could not be opened. Restart Smartify to try again."
+        }
+    }
+    @discardableResult private func saveAlertPreferences(_ preferences:AlertPreferences,confirmed:Bool=false) -> Bool {
+        guard alertArchiveReadable, let source=alertSource else { return false }
+        var archive=alertArchive; archive.devices[source]=preferences
+        if confirmed { archive.supportedSources.insert(source) }
+        do {
+            try alertPreferencesFile.save(archive); alertArchive=archive; alertPreferences=preferences
+            return true
+        } catch { alertSettingsError="Couldn't save settings on your iPhone. Try again."; return false }
+    }
+    func setAlertSource(_ source:BraceletAlertSource,allowed:Bool) {
+        guard canEditAlertSettings else { return }
+        var preferences=alertPreferences; preferences.setSource(source,allowed:allowed)
+        if saveAlertPreferences(preferences) { alertSettingsError=nil; flushAlertPreferences() }
+    }
+    func setIncomingCalls(_ allowed:Bool) {
+        guard canEditAlertSettings else { return }
+        var preferences=alertPreferences; preferences.setCalls(allowed)
+        if saveAlertPreferences(preferences) { alertSettingsError=nil; flushAlertPreferences() }
+    }
+    func setAppAlert(_ identifier:String,allowed:Bool) {
+        guard canEditAlertSettings, alertPreferences.apps[identifier] != nil else { return }
+        var preferences=alertPreferences; preferences.setApp(identifier,allowed:allowed)
+        if saveAlertPreferences(preferences) { alertSettingsError=nil; flushAlertPreferences() }
+    }
+    func retryAlertSettings() {
+        guard isReady, alertSettingsAvailable, !alertSettingsBusy, !syncing, !pending, !phoneNotificationBusy else { return }
+        alertSettingsError=nil; transport.setAlertSettings(.snapshot)
+    }
+    private func flushAlertPreferences() {
+        guard isReady, alertSettingsAvailable, alertSettingsConfirmed, !alertSettingsBusy,
+              !syncing, !pending, !phoneNotificationBusy, alertSettingsError == nil,
+              let request=alertPreferences.nextEdit else { return }
+        transport.setAlertSettings(request)
+    }
+    var canSetPhoneNotifications: Bool { isReady && device?.supportsPhoneNotifications == true && phoneNotifications != nil && (device?.canPreview == true || phoneNotifications?.enabled == true) && !pending && !syncing && !phoneNotificationBusy && !alertSettingsBusy }
     func setPhoneNotifications(_ enabled: Bool) {
         guard canSetPhoneNotifications else { return }
         transport.setPhoneNotifications(enabled)
@@ -55,7 +127,7 @@ import SmartifyCore
     private var requestID: UInt32 = 0
     var isReady: Bool { phase == .ready && (device != nil || isPrototype) }
     var pending: Bool { outcome == .waiting }
-    var canPreview: Bool { isReady && (isPrototype || device?.canPreview == true) && !pending && !syncing && !phoneNotificationBusy }
+    var canPreview: Bool { isReady && (isPrototype || device?.canPreview == true) && !pending && !syncing && !phoneNotificationBusy && !alertSettingsBusy }
     var working: Bool { phase == .scanning || phase == .connecting }
     var statusTitle: String {
         switch phase {
@@ -76,7 +148,7 @@ import SmartifyCore
     }
     init() {
         transport = CoreBluetoothTransport()
-        loadHistory(); bind()
+        loadHistory(); loadAlertPreferences(); bind()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--simulate-bracelet") { setSimulation(true) }
         #endif
@@ -90,10 +162,10 @@ import SmartifyCore
         guard !isReady, phase != .connecting else { return }
         transaction = PreviewTransaction(); outcome = .idle; transport.connect(candidate.id)
     }
-    func refresh() { guard isReady, !pending, !syncing else { return }; transport.refresh() }
+    func refresh() { guard isReady, !pending, !syncing, !alertSettingsBusy, !phoneNotificationBusy else { return }; transport.refresh() }
     func disconnect() { transport.disconnect() }
     func background() { if !transport.keepsBackgroundConnection && (isReady || working || !candidates.isEmpty) { disconnect() } }
-    func preview() {
+    func preview(alarm:Bool=false) {
         if isPrototype {
             guard canPreview else { return }
             do {
@@ -115,7 +187,7 @@ import SmartifyCore
         guard requestID < UInt32.max else { disconnect(); return }
         requestID += 1
         do {
-            let data = try transaction.begin(requestID: requestID, device: device, now: ProcessInfo.processInfo.systemUptime)
+            let data = try transaction.begin(requestID: requestID, device: device, now: ProcessInfo.processInfo.systemUptime,alarm:alarm && alertSettingsAvailable)
             outcome = transaction.outcome
             expiry?.cancel()
             expiry = Task { @MainActor [weak self] in
@@ -130,7 +202,8 @@ import SmartifyCore
     func requestAlarmVibration() -> String {
         guard isReady else { return "Bracelet not connected." }
         guard canPreview else { return "Bracelet busy. The iPhone alarm is active." }
-        preview()
+        if device != nil, !alertPreferences.allowed(.alarm) { return "Bracelet alarm vibration is off." }
+        preview(alarm:true)
         return simulated ? "Demo vibration requested." : "Bracelet vibration requested."
     }
     private func receive(_ event: TransportEvent) {
@@ -140,6 +213,7 @@ import SmartifyCore
             if phase != .ready {
                 if isPrototype { prototype.disconnect(); outcome=prototype.outcome }
                 isPrototype=false
+                alertSettingsAvailable=false; alertSettingsBusy=false; alertSettingsConfirmed=false
                 if syncing { syncMessage="Sync interrupted. Saved events are available."; syncFailure=syncMessage }
                 syncing=false; syncAvailable=false; syncedThisConnection=false
                 device = nil; deviceName = "Your bracelet"
@@ -160,6 +234,13 @@ import SmartifyCore
             syncMessage="Event history is unavailable on this prototype."
         case .ready(let info, let name, let supportsSync):
             isPrototype=false
+            let source=String(info.sourceID)
+            if alertSource != source {
+                alertArchive.selectedSource=source
+                alertPreferences=alertArchive.devices[source] ?? .init()
+                alertSettingsConfirmed=false
+            }
+            if alertArchiveReadable { alertSettingsError=nil; saveAlertPreferences(alertPreferences) }
             phase = .ready; device = info; deviceName = name; candidates = []
             message = ""
             historySource=info.sourceID; syncAvailable=supportsSync; syncedThisConnection=false; syncFailure=nil
@@ -197,20 +278,41 @@ import SmartifyCore
                 if matched || !transaction.isPending { expiry?.cancel() }
             } catch { transport.disconnect(); message = error.localizedDescription }
         case .phoneNotifications(let status): phoneNotifications = status
-        case .phoneNotificationRequest(let busy, let message): phoneNotificationBusy = busy; phoneNotificationMessage = message
+        case .phoneNotificationRequest(let busy, let message):
+            phoneNotificationBusy = busy; phoneNotificationMessage = message
         case .writeAcknowledged:
             if isPrototype {
                 prototype.acknowledge(now:ProcessInfo.processInfo.systemUptime)
                 outcome=prototype.outcome; expiry?.cancel()
                 if outcome == .unconfirmed { transport.disconnect() }
             } else { transaction.writeAcknowledged() }
+        case .channelIdle: flushAlertPreferences()
+        case .alertSettingsAvailable(let available):
+            alertSettingsAvailable=available
+            if !available, isReady, let source=alertSource, device != nil {
+                alertArchive.supportedSources.remove(source)
+                saveAlertPreferences(alertPreferences)
+            }
+        case .alertSettingsBusy(let busy): alertSettingsBusy=busy
+        case .alertSettingsFailed(let message): alertSettingsBusy=false; alertSettingsError=message
+        case .alertSettings(let output):
+            guard isReady, let device, alertSource==String(device.sourceID) else { return }
+            guard !output.needsRefresh else { return }
+            var preferences=alertPreferences
+            if output.request == .snapshot {
+                preferences.merge(callsAllowed:output.status.callsAllowed,sourceMask:output.status.sourceMask,blocked:Set(output.blocked.map(\.identifier)),apps:output.apps)
+            } else { preferences.confirm(output.request) }
+            if saveAlertPreferences(preferences,confirmed:true) {
+                alertSettingsConfirmed=true
+                if alertSettingsError == nil { flushAlertPreferences() }
+            }
         }
     }
     #if DEBUG
     func setSimulation(_ enabled: Bool) {
         transport.disconnect(); transport.onEvent = nil; expiry?.cancel()
         transaction = PreviewTransaction(); outcome = .idle; requestID = 0
-        simulated = enabled; syncing=false; syncAvailable=false; syncedThisConnection=false; syncFailure=nil; syncMessage="Connect to sync your bracelet."; loadHistory(); phase = .idle; device = nil; candidates = []
+        simulated = enabled; syncing=false; syncAvailable=false; syncedThisConnection=false; syncFailure=nil; syncMessage="Connect to sync your bracelet."; loadHistory(); loadAlertPreferences(); alertSettingsConfirmed=false; alertSettingsAvailable=false; alertSettingsBusy=false; phase = .idle; device = nil; candidates = []
         let args = ProcessInfo.processInfo.arguments
         let scenario = args.firstIndex(of: "--scenario").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "normal"
         transport = enabled ? MockBraceletTransport(scenario: scenario) : CoreBluetoothTransport()

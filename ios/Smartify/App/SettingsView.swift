@@ -12,6 +12,9 @@ struct SettingsView: View {
                     Text("A quieter way to stay aware.").foregroundStyle(SmartifyStyle.silver)
                 }.listRowBackground(SmartifyStyle.surface)
                 Section {
+                    NavigationLink { BraceletAlertsView() } label: {
+                        Label("Bracelet alerts",systemImage:"applewatch.radiowaves.left.and.right")
+                    }.accessibilityIdentifier("bracelet-alert-settings")
                     NavigationLink { NotificationsView() } label: {
                         Label("Notifications", systemImage: "bell.badge")
                     }.accessibilityIdentifier("notification-settings")
@@ -28,7 +31,7 @@ struct SettingsView: View {
                     Text("Smartify team")
                 }.listRowBackground(SmartifyStyle.surface)
                 Section {
-                    Button("Show welcome") { welcome = true }.accessibilityIdentifier("replay-welcome")
+                    Button("Show welcome",systemImage:"sparkles") { welcome = true }.frame(minHeight:44).accessibilityIdentifier("replay-welcome")
                 }.listRowBackground(SmartifyStyle.surface)
                 Section {
                     Text("Uses your iPhone’s text size and Reduce Motion settings.")

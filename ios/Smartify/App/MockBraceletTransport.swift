@@ -7,14 +7,49 @@ import SmartifyCore
     var onEvent: ((TransportEvent) -> Void)?
     private let id = UUID()
     private var work: Task<Void, Never>?
+    private var settingsWork: Task<Void, Never>?
+    private var settingsBusy = false
+    private var settingsFailed = false
+    private var syncBusy = false
+    private var masterBusy = false
+    private var vibrationBusy = false
+    private var synced = false
+    private var settingsSnapshotPending = false
+    private var callsAllowed = true
+    private var sourceMask:UInt8=15
+    private var mutedApps: Set<String> = []
+    private var policyRevision: UInt32 = 1
+    private var settingsRequestID: UInt32 = 0
+    private let catalog: [(String,String)] = [
+        ("com.apple.MobileSMS","Messages"),
+        ("net.whatsapp.WhatsApp","WhatsApp"),
+        ("com.apple.mobilemail","Mail")
+    ]
     private var connected = false
     private var syncCount = 0
     private var phoneEnabled = false
     var keepsBackgroundConnection: Bool { connected && phoneEnabled }
     private let scenario: String
-    init(scenario: String = "normal") { self.scenario = scenario }
+    private struct StoredPolicy: Codable {
+        let callsAllowed: Bool
+        let sourceMask: UInt8?
+        let mutedApps: Set<String>
+        let revision: UInt32
+    }
+    private var policyKey: String { "smartify-simulated-alert-policy-" + scenario }
+    init(scenario: String = "normal") {
+        self.scenario = scenario
+        if let data=UserDefaults.standard.data(forKey:policyKey),
+           let policy=try? JSONDecoder().decode(StoredPolicy.self,from:data) {
+            callsAllowed=policy.callsAllowed; sourceMask=policy.sourceMask ?? 15; mutedApps=policy.mutedApps; policyRevision=policy.revision
+        }
+    }
+    private func savePolicy() {
+        let policy=StoredPolicy(callsAllowed:callsAllowed,sourceMask:sourceMask,mutedApps:mutedApps,revision:policyRevision)
+        if let data=try? JSONEncoder().encode(policy) { UserDefaults.standard.set(data,forKey:policyKey) }
+    }
     func scan() {
-        connected = false
+        connected = false; cancelSettings()
         if scenario == "radio-off" { onEvent?(.status(.unavailable, "Bluetooth is off. Turn it on in Settings, then scan again.")); return }
         onEvent?(.status(.scanning, "Looking for your bracelet…"))
         later {
@@ -24,6 +59,7 @@ import SmartifyCore
     }
     func connect(_ id: UUID) {
         guard id == self.id else { return }
+        synced=false
         onEvent?(.status(.connecting, "Connecting to your bracelet…"))
         later {
             if self.scenario == "incompatible" {
@@ -43,23 +79,28 @@ import SmartifyCore
         publishPhoneStatus()
         do { onEvent?(.ready(try DeviceInfo.decode(Data(bytes)), "Smartify Bracelet", scenario != "legacy")) }
         catch { onEvent?(.status(.idle, error.localizedDescription)) }
+        onEvent?(.alertSettingsAvailable(supportsSettings))
     }
     private func publishPhoneStatus() {
         guard scenario != "legacy" else { return }
-        let bytes: [UInt8] = [1,phoneEnabled ? 3 : 0,phoneEnabled ? 1 : 0,phoneEnabled ? 1 : 0] + [UInt8](repeating:0,count:16)
+        let bytes: [UInt8] = [1,phoneEnabled ? 3 : 0,phoneEnabled ? 1 : 0,1] + [UInt8](repeating:0,count:16)
         if let status = try? PhoneNotificationStatus.decode(Data(bytes)) { onEvent?(.phoneNotifications(status)) }
     }
     func setPhoneNotifications(_ enabled: Bool) {
-        guard connected, scenario != "legacy" else { return }
+        guard connected, supportsSettings, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy else { return }
+        masterBusy=true
         onEvent?(.phoneNotificationRequest(true, "Updating phone alerts…"))
         later {
             self.phoneEnabled = enabled
-            self.publishInfo()
+            self.masterBusy=false
             self.onEvent?(.phoneNotificationRequest(false, nil))
+            self.publishInfo()
+            self.settingsSnapshotPending=true; self.startSettingsSnapshot()
         }
     }
     func sync() {
-        guard connected, scenario != "legacy" else { return }
+        guard connected, supportsSettings, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy else { return }
+        syncBusy=true
         syncCount += 1
         let round = syncCount
         onEvent?(.syncing)
@@ -77,31 +118,114 @@ import SmartifyCore
                         events.append(try BraceletEvent.decode(Data(bytes)))
                     }
                 }
+                self.syncBusy=false; self.synced=true
                 self.onEvent?(.synchronized(snapshot,events,Date()))
+                self.settingsSnapshotPending=true; self.startSettingsSnapshot()
             } catch { self.onEvent?(.status(.idle,error.localizedDescription)) }
         }
     }
-    func refresh() { if connected { publishInfo() } }
+    func refresh() {
+        guard connected, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy else { return }
+        settingsFailed=false; settingsSnapshotPending=true
+        publishInfo()
+    }
     func write(_ data: Data) {
         if scenario == "prototype" {
             guard connected, data == Data([2]) else { return }
             later { self.onEvent?(.writeAcknowledged) }
             return
         }
-        guard connected else { return }
+        guard connected, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy else { return }
+        vibrationBusy=true
         onEvent?(.writeAcknowledged)
-        if scenario == "timeout" { return }
+        if scenario == "timeout" {
+            work=Task { @MainActor [weak self] in
+                do { try await Task.sleep(for:.milliseconds(3200)) } catch { return }
+                guard let self, !Task.isCancelled, self.connected else { return }
+                self.vibrationBusy=false; self.onEvent?(.channelIdle); self.startSettingsSnapshot()
+            }
+            return
+        }
         later {
             var result = [UInt8](repeating: 0, count: 20)
-            result[0] = 1; result[1] = 4
+            result[0] = 1; result[1] = data[1]
             result.replaceSubrange(2...5, with: data[2...5])
             if self.scenario == "busy" { result[6] = 3 }
+            if data[1]==7 && self.sourceMask & 8==0 { result[6]=6 }
+            self.vibrationBusy=false
             self.onEvent?(.result(Data(result)))
+            self.onEvent?(.channelIdle)
+            self.startSettingsSnapshot()
         }
     }
     func disconnect() {
-        work?.cancel(); connected = false
+        work?.cancel(); connected = false; cancelSettings()
+        syncBusy=false; masterBusy=false; vibrationBusy=false; synced=false
         onEvent?(.status(.idle, "Connect to sync events and try a vibration."))
+    }
+    private var supportsSettings: Bool { !["legacy","prototype","incompatible"].contains(scenario) }
+    private func cancelSettings() {
+        settingsWork?.cancel(); settingsWork=nil; settingsBusy=false; settingsSnapshotPending=false; settingsFailed=false
+        onEvent?(.alertSettingsBusy(false));
+    }
+    private func startSettingsSnapshot() {
+        guard settingsSnapshotPending, synced, connected, supportsSettings,
+              !settingsBusy, !settingsFailed, !syncBusy, !masterBusy, !vibrationBusy else { return }
+        settingsSnapshotPending=false
+        setAlertSettings(.snapshot)
+    }
+    func setAlertSettings(_ request: AlertSettingsRequest) {
+        guard connected, supportsSettings, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy else {
+            onEvent?(.alertSettingsFailed(AlertSettingsError.busy.localizedDescription)); return
+        }
+        if request == .snapshot { settingsSnapshotPending=false }
+        settingsFailed=false; settingsBusy=true; onEvent?(.alertSettingsBusy(true))
+        // Settings have their own job so publishing a catalog cannot cancel connection or event sync work.
+        settingsWork=Task { @MainActor [weak self] in
+            do { try await Task.sleep(for:.milliseconds(250)) } catch { return }
+            guard let self, !Task.isCancelled, self.connected else { return }
+            do {
+                if ["settings-storage","settings-storage-error"].contains(self.scenario), request != .snapshot { throw AlertSettingsError.storage }
+                let operation: UInt8
+                switch request {
+                case .snapshot: operation=1
+                case .setSources(let mask):
+                    guard mask&0xf0==0 else { throw AlertSettingsError.invalid }
+                    operation=8; self.sourceMask=mask; self.policyRevision &+= 1
+                case .setCalls(let allowed):
+                    operation=4; self.callsAllowed=allowed; self.policyRevision &+= 1
+                case .setApp(let identifier,let allowed):
+                    guard (1...255).contains(identifier.utf8.count), !identifier.utf8.contains(0) else { throw AlertSettingsError.invalid }
+                    operation=7
+                    if allowed { self.mutedApps.remove(identifier) }
+                    else {
+                        if self.scenario == "settings-full" { throw AlertSettingsError.full }
+                        guard self.mutedApps.contains(identifier) || self.mutedApps.count < 16 else { throw AlertSettingsError.full }
+                        self.mutedApps.insert(identifier)
+                    }
+                    self.policyRevision &+= 1
+                }
+                if request != .snapshot { self.savePolicy() }
+                self.settingsRequestID &+= 1
+                var bytes=[UInt8](repeating:0,count:20)
+                bytes[0]=1; bytes[1]=operation; bytes[7]=self.callsAllowed ? 1:0; bytes[18]=self.sourceMask
+                bytes[8]=UInt8(self.catalog.count); bytes[9]=UInt8(self.mutedApps.count); bytes[10]=1
+                for i in 0..<4 {
+                    bytes[2+i]=UInt8(truncatingIfNeeded:self.settingsRequestID>>(8*i))
+                    bytes[14+i]=UInt8(truncatingIfNeeded:self.policyRevision>>(8*i))
+                }
+                let status=try AlertSettingsStatus.decode(Data(bytes))
+                let apps=self.catalog.map { AlertAppRecord(identifier:$0.0,name:$0.1,allowed:!self.mutedApps.contains($0.0)) }
+                let blocked=self.mutedApps.sorted().map { AlertAppRecord(identifier:$0,name:"",allowed:false) }
+                self.settingsBusy=false; self.settingsWork=nil
+                self.onEvent?(.alertSettingsBusy(false))
+                self.onEvent?(.alertSettings(.init(request:request,status:status,apps:apps,blocked:blocked)))
+                self.startSettingsSnapshot()
+            } catch {
+                self.settingsBusy=false; self.settingsFailed=true; self.settingsWork=nil; self.settingsSnapshotPending=false
+                self.onEvent?(.alertSettingsBusy(false)); self.onEvent?(.alertSettingsFailed(error.localizedDescription))
+            }
+        }
     }
     private func later(_ action: @escaping @MainActor () -> Void) {
         work?.cancel()

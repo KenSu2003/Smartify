@@ -82,7 +82,8 @@ struct FindSignalView: View {
                     } label: {
                         Label(playing ? "Pause" : (progress >= 1 ? "Play again" : "Play"),
                               systemImage: playing ? "pause.fill" : "play.fill")
-                    }.buttonStyle(PrimaryAction()).accessibilityIdentifier("signal-playback")
+                            .font(.body.weight(.medium)).frame(minWidth:140,minHeight:48).contentShape(Rectangle())
+                    }.buttonStyle(TextAction()).frame(maxWidth:.infinity).accessibilityIdentifier("signal-playback")
                         .accessibilityValue(playing ? "Playing" : "Paused")
                 }
                 Text("Sample data. Playback controls the signal.")

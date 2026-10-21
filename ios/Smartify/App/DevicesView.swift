@@ -20,14 +20,18 @@ struct DevicesView: View {
                         Text(bracelet.message).font(.subheadline).foregroundStyle(SmartifyStyle.silver)
                     }
                     if bracelet.phase == .firmwareUpdate {
-                        Button("Update instructions") { firmwareHelp = true }
-                            .buttonStyle(PrimaryAction()).accessibilityIdentifier("firmware-help")
+                        Button { firmwareHelp = true } label: {
+                            Label("Update instructions",systemImage:"arrow.up.document").frame(minHeight:44)
+                        }.buttonStyle(TextAction()).accessibilityIdentifier("firmware-help")
                         Button("Scan again") { bracelet.scan() }
                             .frame(minHeight:44).accessibilityIdentifier("scan-button")
                     } else if !bracelet.isReady {
-                        Button(bracelet.working ? "Cancel" : "Scan for bracelet") {
+                        Button {
                             if bracelet.working { bracelet.disconnect() } else { bracelet.scan() }
-                        }.buttonStyle(PrimaryAction()).accessibilityIdentifier("scan-button")
+                        } label: {
+                            Label(bracelet.working ? "Cancel" : "Scan for bracelet",systemImage:bracelet.working ? "xmark.circle" : "dot.radiowaves.left.and.right")
+                                .font(.body.weight(.medium)).frame(minHeight:44)
+                        }.buttonStyle(TextAction()).accessibilityIdentifier("scan-button")
                     }
                 }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 8)
             }.listRowBackground(SmartifyStyle.surface)
@@ -35,15 +39,16 @@ struct DevicesView: View {
                 Section("Nearby") {
                     ForEach(bracelet.candidates) { candidate in
                         Button { bracelet.connect(candidate) } label: {
-                            HStack {
+                            HStack(spacing:14) {
+                                Image(systemName:"applewatch").font(.title2).foregroundStyle(SmartifyStyle.silver)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(candidate.name).foregroundStyle(SmartifyStyle.text)
                                     Text("ID ending \(candidate.id.uuidString.suffix(4))")
                                         .font(.caption).foregroundStyle(SmartifyStyle.silver)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right").font(.footnote)
-                            }.frame(minHeight: 44)
+                                Text("Connect").font(.subheadline.weight(.medium)).foregroundStyle(SmartifyStyle.moon)
+                            }.frame(minHeight:44).contentShape(Rectangle())
                         }.disabled(bracelet.phase == .connecting).accessibilityIdentifier("connect-candidate")
                     }.listRowBackground(SmartifyStyle.surface)
                 }
@@ -159,6 +164,11 @@ private struct DeviceDetailsView: View {
                             .font(.body.weight(.medium)).frame(minHeight: 44)
                     }.frame(maxWidth: .infinity)
                 }.buttonStyle(.plain).accessibilityLabel("Explore bracelet in 3D")
+            }.listRowBackground(SmartifyStyle.surface)
+            Section {
+                NavigationLink { BraceletAlertsView() } label: {
+                    Label("Bracelet alerts",systemImage:"bell.badge")
+                }.accessibilityIdentifier("device-alert-settings")
             }.listRowBackground(SmartifyStyle.surface)
             Section("Device information") {
                 if bracelet.isPrototype, bracelet.isReady {

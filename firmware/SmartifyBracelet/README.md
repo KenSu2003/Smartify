@@ -56,7 +56,7 @@ An unsupported characteristic layout shows **Firmware update needed** with a lin
 
 Each pattern ends at five seconds. All use ERM, library 1, effect 14. The driver keeps the existing initialization values; the hardware team should measure the waveform and confirm drive voltage for the installed motor.
 
-DeviceInfo reports protocol version 1 and pattern version 2. All eight characteristics use the existing [20-byte contracts](../../ios/Smartify/Docs/Bracelet-BLE-Interface.md). Write commands to `19B20002`, then read or subscribe to Result at `19B20003`. `19B20001` is read-only DeviceInfo. The prototype's one-byte/ASCII code writes are replaced by these packets.
+DeviceInfo reports protocol version 1 and pattern version 2. The original eight characteristics use the existing [20-byte contracts](../../ios/Smartify/Docs/Bracelet-BLE-Interface.md). Write commands to `19B20002`, then read or subscribe to Result at `19B20003`. `19B20001` is read-only DeviceInfo. This sketch uses these packets; the standalone prototype keeps its one-byte interface. Three additional encrypted characteristics provide [bracelet alert settings](../../docs/Bracelet-Alert-Settings.md).
 
 An active pattern returns BUSY for a new preview. Identical request IDs return their cached result. Disconnect stops phone playback; household playback continues. Event sync can run during playback and does not change its duration. Manual previews do not create household events.
 
@@ -66,7 +66,7 @@ Use the [bench guide](../../docs/Bench-Guide.md) to test all three patterns, pac
 
 ## Calls and app notifications
 
-After connecting, enable **Home → Settings → Notifications → Calls & app notifications → Phone alerts**. Accept pairing and notification sharing. Enabled phone mode keeps advertising across disconnects and reboot. The existing 30/60-second limits apply while phone alerts are off.
+After connecting, enable **Home → Settings → Bracelet alerts → Phone alerts**. Accept pairing and notification sharing. Choose incoming calls, individual apps, doorbell, sound, fire and Smartify alarm vibrations on the same page. Enabled phone mode keeps advertising across disconnects and reboot. The existing 30/60-second limits apply while phone alerts are off.
 
 USB `forget` clears the saved phone bond. Firmware upload erases its flash storage; forget the device in iPhone Bluetooth settings and pair again after flashing. USB `exit` closes the current session.
 

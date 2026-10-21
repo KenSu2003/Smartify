@@ -36,13 +36,13 @@ The native iPhone app now syncs receiver status and the last 32 bracelet events 
 
 ## Calls and app notifications
 
-Enable **Phone alerts** in **Home → Settings → Notifications → Calls & app notifications**. The paired bracelet receives incoming calls and other shared iPhone notifications through ANCS. See [setup, vibration rules and hardware checks](docs/Phone-Alerts.md).
+Enable **Phone alerts** in **Home → Settings → Bracelet alerts**. The paired bracelet receives incoming calls and shared iPhone notifications through ANCS. Control incoming calls separately and choose which discovered apps can vibrate the bracelet. Doorbell, sound, fire and Smartify alarms have their own vibration switches. Settings sync after reconnect. See [setup, vibration rules and hardware checks](docs/Phone-Alerts.md).
 
 ## What works in code
 
 **iPhone:** service-filtered discovery, explicit device selection, DeviceInfo read, Result subscription, automatic event sync, persistent history, one serialized vibration command, timeout/disconnect cleanup, opt-in ANCS connections in the background, and a Debug simulation mode. Release uses the real BLE transport. All interface text is English.
 
-**Bracelet firmware:** bounded setup, eight phone-service characteristics, household reception, three vibration patterns, event sync and paired ANCS notifications. Calls preempt ordinary phone alerts. The firmware filters repeated UIDs, coalesces bursts, stores one phone bond and stops phone playback on disconnect. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted sensor event, preview command or eligible shared notification. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
+**Bracelet firmware:** bounded setup, eleven phone-service characteristics, household reception, three vibration patterns, event sync and paired ANCS notifications. Calls preempt ordinary phone alerts. The firmware filters repeated UIDs, coalesces bursts, stores one phone bond and stops phone playback on disconnect. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted sensor event, preview command or eligible shared notification. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
 
 **Next hardware work:** assemble the nodes, measure radio concurrency, classifier accuracy, motor output and power. Independent bracelet alarms and the physical setup gesture remain planned. Use the bench guide to measure motor output and radio behavior.
 

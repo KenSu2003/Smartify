@@ -10,6 +10,7 @@ static void send(PhoneNotifications& n,uint32_t uid,uint8_t category,uint32_t no
   n.receive(b,8,now);
 }
 int main() {
+  PhoneNotifications cancellation; cancellation.beginSession(); cancellation.setEnabled(true); send(cancellation,99,1,0); CHECK(cancellation.activeCall()); cancellation.cancel(); CHECK(!cancellation.active());
   PhoneNotifications n; send(n,1,1,0); CHECK(!n.active());
   n.beginSession(); n.setEnabled(true);
   send(n,1,6,0); CHECK(n.active() && n.motorOn() && n.accepted()==1);

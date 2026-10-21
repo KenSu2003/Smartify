@@ -70,7 +70,7 @@ public struct CommandResult: Equatable, Sendable {
     public let status: ResultStatus
     public static func decode(_ data: Data) throws -> Self {
         let b = [UInt8](data)
-        guard b.count == 20, b[0] == 1, (1...6).contains(b[1]), b[7] <= 1,
+        guard b.count == 20, b[0] == 1, (1...7).contains(b[1]), b[7] <= 1,
               let status = ResultStatus(rawValue: b[6]) else { throw ProtocolError.invalidPacket }
         let id = UInt32(read(b, 2, 4))
         guard id != 0 else { throw ProtocolError.invalidPacket }

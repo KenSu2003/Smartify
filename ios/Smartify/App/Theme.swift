@@ -31,12 +31,12 @@ struct Atmosphere: View {
     }
 }
 
-struct PrimaryAction: ButtonStyle {
+struct TextAction: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 48)
-            .padding(.horizontal, 12).foregroundStyle(SmartifyStyle.background)
-            .background(SmartifyStyle.moon.opacity(enabled ? (configuration.isPressed ? 0.78 : 1) : 0.35), in: RoundedRectangle(cornerRadius: 16))
+        configuration.label
+            .foregroundStyle(SmartifyStyle.moon)
+            .opacity(enabled ? (configuration.isPressed ? 0.55 : 1) : 0.35)
     }
 }
 

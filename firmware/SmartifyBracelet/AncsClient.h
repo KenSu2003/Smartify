@@ -8,6 +8,13 @@
 namespace smartify {
 class AncsClient {
 public:
+  BraceletAlertSettings settings;
+  AncsClient() { appFilter.settings(&settings); }
+  void applyPolicy() {
+    if(!notifications.active()) return;
+    if(notifications.activeCall() ? (!settings.callsAllowed() || settings.pendingDisablesCalls()) :
+       (!settings.allowed(activeApp_) || (settings.pendingDisabledApp() && !std::strcmp(activeApp_,settings.pendingDisabledApp())))) notifications.cancel();
+  }
   PhoneNotifications notifications;
   AncsAppFilter appFilter;
   bool discovering() const { return discovering_; }
@@ -29,17 +36,18 @@ public:
       for(uint8_t i=0;i<6;++i) address[i]=uint8_t(parts[i]);
       for(uint8_t type=0;type<4 && handle_==0xffff;++type) handle_=ATT.connectionHandle(type,address);
     } attempted_=false; rediscover_=true; ready_=false;
-    notifications.beginSession(); ++generation_;
+    settings.disconnected(); notifications.beginSession(); ++generation_;
   }
   void disconnected() {
     linked_=ready_=false; invalidate();
-    notifications.endSession(); ++generation_;
+    settings.disconnected(); notifications.endSession(); ++generation_;
   }
   void serviceChanged() {
     ready_=false; rediscover_=true; attempted_=false; ++generation_; invalidate();
     notifications.setEnabled(false);
   }
   void tick(uint32_t now,bool blocked,bool enabled,bool encrypted,bool storageError) {
+    settings.tick(now); applyPolicy();
     enabled_=enabled; encrypted_=encrypted; storageError_=storageError;
     notifications.setEnabled(enabled && encrypted && !storageError);
     notifications.tick(now);
@@ -84,8 +92,17 @@ public:
 private:
   void serviceFilter(uint32_t now) {
     uint8_t bytes[8],request[6];
-    if(appFilter.take(bytes,now)) notifications.receive(bytes,8,now);
+    if(appFilter.take(bytes,now) && notifications.receive(bytes,8,now)) std::strcpy(activeApp_,appFilter.appIdentifier());
     if(notifications.active()) return;
+    uint8_t nameRequest[258]; size_t nameSize=0;
+    if(appFilter.requestName(now,nameRequest,nameSize)) {
+      const uint32_t attempt=generation_;
+      struct Guard { bool& value; explicit Guard(bool& v):value(v){value=true;} ~Guard(){value=false;} } guard(discovering_);
+      const auto control=control_;
+      const bool written=write(control,nameRequest,nameSize);
+      if(!current(attempt)) return;
+      if(!written) appFilter.failed();
+    }
     if(appFilter.request(now,request)) {
       const uint32_t attempt=generation_;
       // ATT writes can dispatch nested notifications; apply motor output afterward.
@@ -95,9 +112,15 @@ private:
       if(!current(attempt)) return;
       if(!written) appFilter.failed();
     }
-    if(appFilter.take(bytes,millis())) notifications.receive(bytes,8,millis());
+    if(appFilter.take(bytes,millis()) && notifications.receive(bytes,8,millis())) std::strcpy(activeApp_,appFilter.appIdentifier());
   }
-  static bool write(BLECharacteristic characteristic,const uint8_t* request) { return characteristic.writeValue(request,6,true); }
+  bool write(BLECharacteristic characteristic,const uint8_t* request,size_t size=6) {
+    // ArduinoBLE caps writes to MTU and narrows ATT lengths to one byte.
+    // Keep the complete app ID and use its fallback instead of sending a partial command.
+    const uint16_t mtu=ATT.mtu(handle_);
+    if(mtu<3 || size>255 || size>size_t(mtu-3))return false;
+    return characteristic.writeValue(request,size,true);
+  }
   static bool subscribe(BLECharacteristic characteristic) { return characteristic.subscribe(); }
   void invalidate() {
     receiving_=false; appFilter.reset();
@@ -107,6 +130,7 @@ private:
     source_=BLECharacteristic(); changed_=BLECharacteristic(); data_=BLECharacteristic(); control_=BLECharacteristic();
   }
   bool current(uint32_t generation) const { return linked_ && generation_==generation && ATT.connected(handle_); }
+  char activeApp_[256]{};
   BLEDevice peer_;
   BLECharacteristic source_,changed_,data_,control_;
   void (*notificationHandler_)(BLEDevice,BLECharacteristic)=nullptr;

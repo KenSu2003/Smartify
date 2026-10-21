@@ -24,7 +24,7 @@ Full suffix: `-E8F2-537E-4F6C-D104768A1214`. All values below are **20 bytes**, 
 | `19B20007-E8F2-537E-4F6C-D104768A1214` | Phone-alert status | Read + Notify |
 | `19B20008-E8F2-537E-4F6C-D104768A1214` | Phone-alert control | Encrypted write with response |
 
-See the [event packet layouts](../../../docs/Event-Sync.md). The unified image exposes all eight characteristics. The app also accepts older firmware without the three sync characteristics.
+See the [event packet layouts](../../../docs/Event-Sync.md). The unified image also exposes three encrypted [settings characteristics](../../../docs/Bracelet-Alert-Settings.md). The app also accepts older firmware without the three sync characteristics.
 
 The app scans the `19B20000` phone service and validates the DeviceInfo role and fields. The device name helps the user select a bracelet. UUIDs and source IDs identify devices; phone-alert control requires the saved phone bond. See [phone-alert packets and pairing](../../../docs/Phone-Alerts.md).
 
@@ -51,12 +51,12 @@ Example, ID `12345678`, boot session `0807060504030201`, setup/preview enabled:
 01 03 78 56 34 12 01 02 03 04 05 06 07 08 02 00 02 02 00 00
 ```
 
-## Command: PREVIEW only
+## Commands: manual and alarm preview
 
 | Offset | Bytes | Field | Value for this milestone |
 |---:|---:|---|---|
 | 0 | 1 | protocolVersion | `1` |
-| 1 | 1 | operation | `4` (PREVIEW) |
+| 1 | 1 | operation | `4` (manual PREVIEW) or `7` (ALARM_PREVIEW) |
 | 2 | 4 | requestID | Nonzero; never reused within a connection |
 | 6 | 4 | expectedConfigRevision | `0`; ignored for PREVIEW |
 | 10 | 4 | value | `1` Slow, `2` Medium, `3` Fast |
@@ -69,7 +69,7 @@ Example request 42:
 01 04 2a 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00
 ```
 
-The app currently sends PREVIEW. SYNC_TIME, SET_ALARM, CANCEL_ALARM, FINISH_SETUP and ENROLL_NODE are future operations. PREVIEW leaves configuration and revision unchanged. Disconnect ends ordinary setup; enabled phone-alert mode resumes advertising.
+Manual tests use PREVIEW. Smartify alarms use ALARM_PREVIEW when the settings interface is available; this lets the firmware honor the saved alarm switch and cancel alarm-owned playback independently. SYNC_TIME, SET_ALARM, CANCEL_ALARM, FINISH_SETUP and ENROLL_NODE are future operations. PREVIEW leaves configuration and revision unchanged. Disconnect ends ordinary setup; enabled phone-alert mode resumes advertising.
 
 ### Pattern version 2
 

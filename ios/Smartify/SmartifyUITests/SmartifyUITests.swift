@@ -67,29 +67,59 @@ final class SmartifyUITests: XCTestCase {
         let allow = springboard.alerts.buttons["Allow"]
         if allow.waitForExistence(timeout: 3) { allow.tap() }
     }
+    @MainActor private func createTestAlarm(_ app:XCUIApplication)->XCUIElement {
+        let rows=app.buttons.matching(NSPredicate(format:"identifier BEGINSWITH %@","alarm-edit-"))
+        let existing=Set(rows.allElementsBoundByIndex.map(\.identifier))
+        reveal(app.buttons["test-alarm"],in:app)
+        app.buttons["test-alarm"].tap(); allowSystemPermission()
+        let added=XCTNSPredicateExpectation(predicate:NSPredicate { _,_ in
+            rows.allElementsBoundByIndex.contains { !existing.contains($0.identifier) }
+        },object:app)
+        wait(for:[added],timeout:5)
+        guard let row=rows.allElementsBoundByIndex.first(where:{ !existing.contains($0.identifier) }) else {
+            XCTFail("The test alarm was not created.")
+            return app.buttons["missing-test-alarm"]
+        }
+        return app.buttons[row.identifier]
+    }
     @MainActor func testAlarmSaveDisablePersistAndDelete() {
         continueAfterFailure = false
         let app = launch()
+        let testLabel = "QA " + UUID().uuidString.prefix(8)
         app.tabBars.buttons["Alarms"].tap()
         app.buttons["add-alarm"].tap()
         let label = app.textFields["alarm-label"]
         label.tap()
         label.press(forDuration: 1)
         if app.menuItems["Select All"].waitForExistence(timeout: 1) { app.menuItems["Select All"].tap() }
-        label.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "QA morning")
+        label.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + testLabel)
         app.buttons["save-alarm"].tap()
         allowSystemPermission()
-        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "alarm-edit-", "QA morning")).firstMatch
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "alarm-edit-", testLabel)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
         capture(app, "Alarms")
-        let toggle = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "QA morning")).firstMatch
+        row.tap()
+        app.buttons["save-alarm"].tap()
+        XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.switches.matching(NSPredicate(format: "label CONTAINS %@", testLabel)).firstMatch.value as? String, "1")
+        row.tap()
+        label.tap()
+        label.press(forDuration:1)
+        if app.menuItems["Select All"].waitForExistence(timeout:1) { app.menuItems["Select All"].tap() }
+        label.typeText(String(repeating:XCUIKeyboardKey.delete.rawValue,count:40)+testLabel+" updated")
+        app.buttons["save-alarm"].tap()
+        let updated=XCTNSPredicateExpectation(predicate:NSPredicate(format:"label CONTAINS %@",testLabel+" updated"),object:row)
+        wait(for:[updated],timeout:5)
+        let toggle = app.switches.matching(NSPredicate(format: "label CONTAINS %@", testLabel)).firstMatch
         XCTAssertEqual(toggle.value as? String, "1")
         toggle.tap()
         let disabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: toggle)
         wait(for: [disabled], timeout: 4)
         app.terminate(); app.launch()
+        if app.buttons["welcome-start"].waitForExistence(timeout:1) { app.buttons["welcome-start"].tap() }
         app.tabBars.buttons["Alarms"].tap()
         XCTAssertTrue(row.waitForExistence(timeout: 4))
+        XCTAssertTrue(row.label.contains(testLabel+" updated"))
         XCTAssertEqual(toggle.value as? String, "0")
         row.tap()
         app.swipeUp()
@@ -103,14 +133,13 @@ final class SmartifyUITests: XCTestCase {
         connect(app)
         XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Alarms"].tap()
-        app.buttons["test-alarm"].tap()
-        allowSystemPermission()
+        let row=createTestAlarm(app)
+        reveal(app.staticTexts["Demo vibration requested."],in:app)
         XCTAssertTrue(app.staticTexts["Demo vibration requested."].waitForExistence(timeout: 15), app.debugDescription)
         capture(app, "Alarm vibration requested")
         if app.buttons["Stop alarm"].exists { app.buttons["Stop alarm"].tap() }
-        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "alarm-edit-", "Test alarm")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 3))
-        row.tap(); app.swipeUp(); app.buttons["delete-alarm"].tap()
+        reveal(row,in:app); row.tap(); app.swipeUp(); app.buttons["delete-alarm"].tap()
         XCTAssertFalse(row.exists)
     }
     @MainActor func testNotificationPermissionAndVibrationPreview() {
@@ -127,6 +156,7 @@ final class SmartifyUITests: XCTestCase {
         capture(app, "Notifications")
         app.buttons["phone-notifications"].tap()
         XCTAssertTrue(app.staticTexts["phone-alerts-status"].waitForExistence(timeout: 3))
+        reveal(app.buttons["notification-vibration"],in:app)
         app.buttons["notification-vibration"].tap()
         XCTAssertTrue(app.staticTexts["Demo complete"].waitForExistence(timeout: 5))
         capture(app, "Phone notification preview")
@@ -150,12 +180,14 @@ final class SmartifyUITests: XCTestCase {
         wait(for:[ready],timeout:5)
         capture(app,"Phone alerts enabled")
         XCUIDevice.shared.press(.home); app.activate()
+        if app.buttons["welcome-start"].waitForExistence(timeout:1) { app.buttons["welcome-start"].tap() }
         XCTAssertEqual(toggle.value as? String,"1")
         XCTAssertEqual(app.staticTexts["phone-alerts-status"].label,"Phone alerts ready")
         toggle.coordinate(withNormalizedOffset:CGVector(dx:0.93,dy:0.5)).tap()
         let off=XCTNSPredicateExpectation(predicate:NSPredicate(format:"label == %@","Off"),object:app.staticTexts["phone-alerts-status"])
         wait(for:[off],timeout:5)
         XCUIDevice.shared.press(.home); app.activate()
+        if app.buttons["welcome-start"].waitForExistence(timeout:1) { app.buttons["welcome-start"].tap() }
         XCTAssertEqual(app.staticTexts["phone-alerts-status"].label,"Connect your bracelet")
     }
     @MainActor func testPhoneAlertsLegacyAndLargeText() {
@@ -170,7 +202,10 @@ final class SmartifyUITests: XCTestCase {
         app.swipeUp(); app.buttons["phone-notifications"].tap()
         XCTAssertTrue(app.switches["phone-alerts-toggle"].isHittable)
         capture(app,"Phone alerts large text")
-        app.swipeUp()
+        for _ in 0..<8 {
+            if app.buttons["notification-vibration"].isHittable { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(app.buttons["notification-vibration"].isHittable)
     }
     @MainActor func testNotificationTapOpensHistoryFromSettings() {
@@ -202,6 +237,151 @@ final class SmartifyUITests: XCTestCase {
         app.swipeUp()
         XCTAssertTrue(app.buttons["phone-notifications"].isHittable)
     }
+    @MainActor private func openBraceletSettings(_ app:XCUIApplication) {
+        app.tabBars.buttons["Home"].tap(); app.buttons["settings"].tap()
+        app.buttons["bracelet-alert-settings"].tap()
+        XCTAssertTrue(app.navigationBars["Bracelet alerts"].waitForExistence(timeout:3))
+    }
+    @MainActor private func reveal(_ element:XCUIElement,in app:XCUIApplication) {
+        for _ in 0..<16 {
+            if !element.exists { app.swipeUp(); continue }
+            let top=app.navigationBars.firstMatch.frame.maxY+12
+            let status=app.staticTexts["alert-settings-status"]
+            let bottom=status.exists ? status.frame.minY-12 : app.frame.maxY-80
+            let frame=element.frame
+            if element.isHittable, frame.minY >= top, frame.maxY <= bottom { return }
+            if frame.minY < top { app.swipeDown() } else { app.swipeUp() }
+        }
+        XCTFail("The control did not scroll fully into view: \(element.identifier)")
+    }
+    @MainActor private func toggleSwitch(_ control:XCUIElement) {
+        let expected=control.value as? String == "1" ? "0":"1"
+        control.coordinate(withNormalizedOffset:CGVector(dx:0.93,dy:0.5)).tap()
+        let changed=XCTNSPredicateExpectation(predicate:NSPredicate(format:"value == %@",expected),object:control)
+        wait(for:[changed],timeout:4)
+    }
+    @MainActor private func closeBraceletSettings(_ app:XCUIApplication) {
+        app.navigationBars["Bracelet alerts"].buttons["Settings"].tap()
+        app.buttons["Done"].tap()
+    }
+    @MainActor private func waitForSavedSettings(_ app:XCUIApplication) {
+        let saved=XCTNSPredicateExpectation(predicate:NSPredicate(format:"label == %@","Saved"),object:app.staticTexts["alert-settings-status"])
+        wait(for:[saved],timeout:8)
+    }
+    @MainActor func testBraceletAppChoicesPersistAndSyncOfflineEdits() {
+        continueAfterFailure=false
+        let app=launch(); connect(app)
+        XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout:5))
+        openBraceletSettings(app); waitForSavedSettings(app)
+        let calls=app.switches["incoming-calls-toggle"]
+        let messages=app.switches["app-alert-com.apple.MobileSMS"]
+        XCTAssertTrue(calls.isEnabled)
+        XCTAssertEqual(app.switches["phone-alerts-toggle"].value as? String,"0")
+        if calls.value as? String == "1" { toggleSwitch(calls); waitForSavedSettings(app) }
+        XCTAssertEqual(calls.value as? String,"0")
+        reveal(messages,in:app)
+        if messages.value as? String == "1" { toggleSwitch(messages); waitForSavedSettings(app) }
+        XCTAssertEqual(messages.value as? String,"0")
+        capture(app,"Bracelet app choices")
+        closeBraceletSettings(app); app.tabBars.buttons["Bracelet"].tap(); app.buttons["disconnect"].tap()
+        openBraceletSettings(app)
+        toggleSwitch(calls)
+        XCTAssertEqual(calls.value as? String,"1")
+        XCTAssertEqual(app.staticTexts["alert-settings-status"].label,"Waiting for bracelet")
+        app.terminate(); app.launch()
+        if app.buttons["welcome-start"].waitForExistence(timeout:1) { app.buttons["welcome-start"].tap() }
+        openBraceletSettings(app)
+        XCTAssertEqual(calls.value as? String,"1")
+        reveal(messages,in:app)
+        XCTAssertEqual(messages.value as? String,"0")
+        XCTAssertEqual(app.staticTexts["alert-settings-status"].label,"Waiting for bracelet")
+        capture(app,"Offline bracelet choices")
+        closeBraceletSettings(app); connect(app)
+        XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout:5))
+        openBraceletSettings(app); waitForSavedSettings(app)
+        XCTAssertEqual(calls.value as? String,"1")
+        reveal(messages,in:app)
+        XCTAssertEqual(messages.value as? String,"0")
+        toggleSwitch(messages); waitForSavedSettings(app)
+    }
+    @MainActor func testBraceletSettingsPrototypeAndLargeText() {
+        continueAfterFailure=false
+        var app=launch("prototype"); connect(app); openBraceletSettings(app)
+        XCTAssertFalse(app.switches["incoming-calls-toggle"].isEnabled)
+        XCTAssertEqual(app.staticTexts["alert-settings-status"].label,"Firmware update required")
+        capture(app,"Prototype notification settings")
+        app.terminate(); app=launch(large:true); connect(app)
+        XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout:5))
+        openBraceletSettings(app)
+        capture(app,"Bracelet alerts large text")
+        for _ in 0..<8 {
+            if app.switches["app-alert-com.apple.MobileSMS"].isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.switches["app-alert-com.apple.MobileSMS"].isHittable)
+        capture(app,"App choices large text")
+    }
+    @MainActor func testAllAlertSourcesPersistAndMutedAlarmSkipsBraceletVibration() {
+        continueAfterFailure=false
+        let app=launch(); connect(app)
+        XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout:5))
+        openBraceletSettings(app); waitForSavedSettings(app)
+        capture(app,"Bracelet alert controls")
+        for id in ["source-alert-1","source-alert-2","source-alert-4","source-alert-8"] {
+            let control=app.switches[id]; reveal(control,in:app)
+            if control.value as? String == "1" { toggleSwitch(control); waitForSavedSettings(app) }
+            XCTAssertEqual(control.value as? String,"0")
+        }
+        capture(app,"All bracelet source controls")
+        closeBraceletSettings(app); app.tabBars.buttons["Bracelet"].tap(); app.buttons["disconnect"].tap()
+        connect(app); openBraceletSettings(app); waitForSavedSettings(app)
+        for id in ["source-alert-1","source-alert-2","source-alert-4","source-alert-8"] {
+            let control=app.switches[id]; reveal(control,in:app); XCTAssertEqual(control.value as? String,"0")
+        }
+        closeBraceletSettings(app); app.tabBars.buttons["Alarms"].tap()
+        let row=createTestAlarm(app)
+        reveal(app.staticTexts["Bracelet alarm vibration is off."],in:app)
+        XCTAssertTrue(app.staticTexts["Bracelet alarm vibration is off."].waitForExistence(timeout:15))
+        capture(app,"Muted bracelet alarm")
+        if app.buttons["Stop alarm"].exists { app.buttons["Stop alarm"].tap() }
+        reveal(row,in:app); row.tap(); app.swipeUp(); app.buttons["delete-alarm"].tap()
+        openBraceletSettings(app)
+        for id in ["source-alert-1","source-alert-2","source-alert-4","source-alert-8"] {
+            let control=app.switches[id]; reveal(control,in:app)
+            toggleSwitch(control); waitForSavedSettings(app)
+            XCTAssertEqual(control.value as? String,"1")
+        }
+    }
+
+    @MainActor func testLegacyBraceletKeepsOfflineAlertControlsUnavailable() {
+        continueAfterFailure=false
+        let app=launch("legacy"); connect(app)
+        app.buttons["disconnect"].tap(); openBraceletSettings(app)
+        XCTAssertFalse(app.switches["incoming-calls-toggle"].isEnabled)
+        XCTAssertEqual(app.staticTexts["alert-settings-status"].label,"Firmware update required")
+    }
+
+    @MainActor func testBraceletSettingsSaveFailureKeepsChoicePending() {
+        continueAfterFailure=false
+        let app=launch("settings-storage"); connect(app)
+        XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout:5))
+        openBraceletSettings(app)
+        let calls=app.switches["incoming-calls-toggle"]
+        let enabled=XCTNSPredicateExpectation(predicate:NSPredicate(format:"enabled == true"),object:calls)
+        wait(for:[enabled],timeout:5)
+        let desired=calls.value as? String == "1" ? "0":"1"
+        toggleSwitch(calls)
+        XCTAssertTrue(app.buttons["retry-alert-settings"].waitForExistence(timeout:5))
+        XCTAssertEqual(calls.value as? String,desired)
+        XCTAssertEqual(app.staticTexts["alert-settings-status"].label,"Couldn't save. Try again.")
+        capture(app,"Bracelet settings save failure")
+        closeBraceletSettings(app); app.tabBars.buttons["Bracelet"].tap()
+        app.buttons["sync-button"].tap()
+        openBraceletSettings(app)
+        XCTAssertTrue(app.buttons["retry-alert-settings"].waitForExistence(timeout:5))
+        XCTAssertTrue(calls.isEnabled)
+    }
+
     @MainActor func testWelcomeCanBeReplayedWithoutResettingApp() {
         continueAfterFailure = false
         let app = launch()
@@ -215,8 +395,89 @@ final class SmartifyUITests: XCTestCase {
         app.buttons["Done"].tap()
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.buttons["home-connect"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["home-connect"].waitForExistence(timeout: 4))
         XCTAssertFalse(app.buttons["welcome-start"].exists)
+    }
+
+    @MainActor func testWelcomeAutomaticallyDismissesOnEveryColdLaunch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--simulate-bracelet", "-welcomeSeen", "NO"]
+        for _ in 0..<2 {
+            app.launch()
+            // XCTest may finish launch idling after the 1.5-second presentation.
+            XCTAssertTrue(app.buttons["home-connect"].waitForExistence(timeout: 4))
+            XCTAssertFalse(app.buttons["welcome-start"].exists)
+            app.terminate()
+        }
+    }
+
+    @MainActor func testWelcomeBackgroundReturnPreservesTabAndSettingsSheet() {
+        continueAfterFailure = false
+        let app = launch()
+        app.tabBars.buttons["History"].tap()
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons["welcome-start"].waitForExistence(timeout: 1))
+        app.buttons["welcome-start"].tap()
+        XCTAssertTrue(app.tabBars.buttons["History"].isSelected)
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["settings"].tap()
+        app.buttons["notification-settings"].tap()
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons["welcome-start"].waitForExistence(timeout: 1))
+        app.buttons["welcome-start"].tap()
+        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["test-notification"].isHittable)
+    }
+
+    @MainActor func testWelcomeDoesNotReplayAfterNotificationPermission() {
+        continueAfterFailure = false
+        let app = launch()
+        app.buttons["settings"].tap()
+        app.buttons["notification-settings"].tap()
+        app.buttons["test-notification"].tap()
+        allowSystemPermission()
+        XCTAssertTrue(app.staticTexts["Test notification in 5 seconds."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["welcome-start"].exists)
+        XCTAssertTrue(app.navigationBars["Notifications"].exists)
+    }
+
+    @MainActor func testWelcomeNotificationTapFromBackgroundOpensHistory() {
+        continueAfterFailure = false
+        let app = launch()
+        app.buttons["settings"].tap()
+        app.buttons["notification-settings"].tap()
+        app.buttons["test-notification"].tap()
+        allowSystemPermission()
+        XCTAssertTrue(app.staticTexts["Test notification in 5 seconds."].waitForExistence(timeout: 5))
+        XCUIDevice.shared.press(.home)
+        let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard").staticTexts["Smartify · Test notification"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 8))
+        banner.tap()
+        XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["History"].isSelected)
+        XCTAssertFalse(app.navigationBars["Notifications"].exists)
+        XCTAssertFalse(app.buttons["welcome-start"].exists)
+    }
+
+    @MainActor func testWelcomePreservesAnOpenAlarmEditor() {
+        continueAfterFailure = false
+        let app = launch()
+        app.tabBars.buttons["Alarms"].tap()
+        app.buttons["add-alarm"].tap()
+        let label = app.textFields["alarm-label"]
+        let original = label.value as? String
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons["welcome-start"].waitForExistence(timeout: 1))
+        app.buttons["welcome-start"].tap()
+        XCTAssertTrue(label.waitForExistence(timeout: 3))
+        XCTAssertEqual(label.value as? String, original)
+        XCTAssertTrue(app.buttons["save-alarm"].isHittable)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Alarms"].isSelected)
     }
 
     @MainActor func testSignalDemoLeavesEventsAndConnectionUnchanged() {
@@ -350,6 +611,7 @@ final class SmartifyUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.staticTexts["simulation-label"].exists)
         capture(app, "Home")
+        app.tabBars.buttons["Bracelet"].tap(); capture(app,"Bracelet scan")
         connect(app)
         XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout: 5))
         capture(app, "Bracelet controls")
@@ -441,6 +703,7 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Last known status"].exists)
         capture(app,"Saved events offline")
         app.terminate(); app.launch()
+        if app.buttons["welcome-start"].waitForExistence(timeout:1) { app.buttons["welcome-start"].tap() }
         XCTAssertTrue(app.staticTexts["Last known status"].waitForExistence(timeout:4))
         XCTAssertTrue(app.staticTexts["Doorbell"].exists)
     }
@@ -488,6 +751,7 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertEqual(app.cells.containing(.staticText, identifier: "Sound detected").count, 2)
         app.tabBars.buttons["Home"].tap()
         app.terminate(); app.launch()
+        if app.buttons["welcome-start"].waitForExistence(timeout:1) { app.buttons["welcome-start"].tap() }
         XCTAssertTrue(app.staticTexts["last-sync"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["last-sync"].value as? String, refreshed)
         capture(app, "Saved sync time after relaunch")

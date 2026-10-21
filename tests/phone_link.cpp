@@ -116,7 +116,20 @@ static void device_info() {
   CHECK(std::memcmp(b,golden,20)==0);
   PhoneLink absent(false); absent.deviceInfo(1,1,b); CHECK(b[14]==0);
 }
+static void alarm_source() {
+  PhoneLink link(true);ready(link);auto alarm=preview(1);alarm[1]=7;
+  CHECK(send(link,alarm).bytes[6]==0 && link.alarmActive());
+  link.setAlarmAllowed(false);CHECK(!link.alarmActive() && !link.motorOn());
+  alarm=preview(2);alarm[1]=7;CHECK(send(link,alarm,1).bytes[6]==6 && !link.previewActive());
+  CHECK(send(link,preview(3),2).bytes[6]==0 && !link.alarmActive());link.setAlarmAllowed(false);CHECK(link.previewActive());
+  link.cancelPreview();link.setAlarmAllowed(true);CHECK(!link.previewActive());
+  CHECK(send(link,alarm,3).bytes[6]==6 && !link.previewActive()); // Muted cached requests never replay.
+  alarm=preview(4);alarm[1]=7;CHECK(send(link,alarm,4).bytes[6]==0 && link.alarmActive());
+  link.tick(5004);CHECK(!link.alarmActive());
+  alarm=preview(5);alarm[1]=7;alarm[14]=1;CHECK(send(link,alarm,5005).bytes[6]==1 && !link.previewActive());
+}
 int main() {
+  alarm_source();
   finite_preview(); duplicate_and_busy(); invalid_packets(); cache_and_sessions();
   deadlines_and_interruptions(); device_info();
   std::puts("PASS: 6 firmware behavior groups (packet, timing, replay, session, identity, interruption)");

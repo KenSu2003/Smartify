@@ -6,20 +6,30 @@ The bracelet receives Apple Notification Center Service (ANCS) records directly 
 
 1. Build and upload `firmware/SmartifyBracelet` with its pinned `nano33iot` profile. Install the matching iPhone app.
 2. Send `setup` over USB at 115200 baud. Connect from the app’s **Bracelet** tab and let sync finish.
-3. Open **Home → Settings → Notifications → Calls & app notifications**. Enable **Phone alerts**.
+3. Open **Home → Settings → Bracelet alerts**. Enable **Phone alerts**.
 4. Accept Bluetooth pairing and notification sharing on the iPhone. The app reconnects once to request ANCS access.
 5. Wait for **Phone alerts ready**. Lock the phone and run the tests below.
 
 If sharing is unavailable, open **iPhone Settings → Bluetooth → Smartify Bracelet** and enable **Share System Notifications**. iPhone notification permissions, Focus and system delivery rules determine which notifications reach ANCS.
 
-Demo mode simulates the switch and readiness. **Preview demo vibration** uses the existing simulated command flow.
+Demo mode includes Messages, WhatsApp and Mail, independent call controls, saved choices and reconnect synchronization. **Preview demo vibration** uses the existing simulated command flow.
+
+## Choose notifications
+
+Open **Home → Settings → Bracelet alerts**. **Phone alerts** enables forwarding. **Incoming calls** controls calls independently. Apps appear after the bracelet receives their ANCS metadata; newly discovered apps are enabled. Search appears when the saved list has more than eight apps.
+
+Choices made offline show **Waiting for bracelet**. On reconnect, Smartify reads the saved policy, applies pending changes and shows **Saved** after confirmation. Failed saves keep the desired choice and offer **Retry**. Each bracelet has its own settings; Demo preferences are separate.
+
+The bracelet can mute up to 16 apps. Enable one to free a slot. The optional [settings interface](Bracelet-Alert-Settings.md) uses three encrypted characteristics and two flash slots. The standalone vibration prototype needs this firmware before per-app controls are available.
+
+Home alerts provides separate Doorbell, Sound alerts and Fire alerts switches. Smartify alarms controls alarm-triggered bracelet vibration. All four start enabled. Muting a household source stops its current and queued playback while keeping detections in event history. Manual vibration previews remain available.
 
 ## Vibration rules
 
 | Input | Bracelet action |
 |---|---|
-| New incoming call | Medium, 300 ms period, up to five seconds |
-| New notification in another category | Slow, 600 ms period, 1.2 seconds |
+| New incoming call with calls enabled | Medium, 300 ms period, up to five seconds |
+| New notification from an enabled app in another category | Slow, 600 ms period, 1.2 seconds |
 | Call while an ordinary notification or preview is playing | Stop that playback and start the call pattern |
 | Another call during call playback | Coalesce it |
 | Ordinary notification during playback or within five seconds of the last ordinary alert | Suppress it |
@@ -43,9 +53,9 @@ The session retains the most recent 128 unique notification UIDs, including igno
 
 ## Notification source filtering
 
-Ordinary notifications request their ANCS AppIdentifier before vibration. Notifications from `edu.duke.smartify.prototype` remain visible on iPhone and do not echo back to the bracelet. Other apps keep the existing vibration and coalescing rules. Calls use their ANCS category immediately.
+Ordinary notifications request their ANCS AppIdentifier before vibration. Notifications from `edu.duke.smartify.prototype` remain visible on iPhone and do not echo back to the bracelet. Other apps pass through their saved app rule before the vibration and coalescing rules. Calls use their ANCS category immediately.
 
-The lookup requests no title or message text. It handles fragmented responses, matches the UID and expires two seconds after receipt. Missing, malformed or timed-out identities are skipped. Control Point and Data Source must be available. Update `AncsAppFilter::appID()` if the App bundle identifier changes.
+Display names use ANCS GetAppAttributes. If a name is unavailable or its request exceeds the negotiated BLE write limit, the complete app identifier is shown. The lookup requests no title or message text. It handles fragmented responses, matches the UID and expires two seconds after receipt. Missing, malformed or timed-out identities are skipped. Control Point and Data Source must be available. Update `AncsAppFilter::appID()` if the App bundle identifier changes.
 
 ## Firmware support audit
 
@@ -85,6 +95,14 @@ Status contains readiness and counts. Counts describe software decisions; measur
 
 | Test | Expected result | Evidence needed |
 |---|---|---|
+| Household source switches | Muted source stays silent and records skipped/interrupted outcomes; enabled sources still play | Source IDs, policy mask, journal and motor trace |
+| Smartify alarms switch | Disabled alarm vibration stays silent; disabling during playback stops it; manual preview still works | Operation 7 Result, source mask and motor trace |
+| Call and app switches | Muted source stays silent; another enabled app still vibrates | Source ID, saved policy and motor trace |
+| Mute during playback or lookup | Current source stops; pending lookup never starts muted playback | Control/status bytes and timing |
+| Policy reboot and forget | Saved choices survive reboot; forgetting the bond resets them | Flash revisions, pairing and app view |
+| Offline edits and reconnect | Only the matching bracelet receives pending changes | Device IDs and confirmed status |
+| New app during catalog read | Complete names and rules appear after bounded refresh | Catalog revisions and chunk trace |
+| Seventeenth muted app or failed write | Existing policy remains; App shows an actionable error | Result code and retry behavior |
 | Initial pairing | Pairing and notification-sharing prompts; Ready after subscription | iPhone/iOS, NINA version, status bytes |
 | Incoming call, answered call, missed call | Medium call pattern; removal stops active playback; new missed-call notification follows ordinary rules | Motor trace with notification times |
 | Messages and two other apps | One ordinary pattern per accepted notification; rapid bursts coalesced | App/category, timing, accepted/suppressed counts |

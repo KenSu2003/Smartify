@@ -6,7 +6,7 @@ An English SwiftUI foundation for the team's screenless bracelet. It preserves t
 
 1. Open `Smartify.xcodeproj` in Xcode. Select the **Smartify** scheme and an iPhone destination. Deployment target: iOS 17 or later; this project was built with Xcode 27.1.
 2. For a physical iPhone, select your development team in **Signing & Capabilities** and enable Developer Mode on the phone. Install and test the signed app on your team’s iPhone.
-3. Run. Tap **Get started** on the welcome screen. Real-device mode is the default. Open **Bracelet → Scan for bracelet**, select the bracelet, then tap **Test vibration**. Device ID, mode, protocol and pattern version are in **Bracelet → Device details**.
+3. Run. Welcome closes automatically after 1.5 seconds; tap to continue sooner. Real-device mode is the default. Open **Bracelet → Scan for bracelet**, select the bracelet, then tap **Test vibration**. Device ID, mode, protocol and pattern version are in **Bracelet → Device details**.
 4. The standalone `bracelet/src/ble_patterns.cpp` prototype connects directly while powered by battery. For device information, event sync and phone alerts, build the [unified bracelet firmware](../../firmware/SmartifyBracelet/README.md) and open its phone window with serial `setup`.
 
 To try the flow without hardware in a Debug build, open **Home → Settings → Demo mode**. A persistent label identifies simulation. Return to **Bracelet**, scan, connect and test. Debug simulation uses a local mock transport. Release builds use the real BLE transport.
@@ -21,7 +21,7 @@ Open **Bracelet → Device details → Explore in 3D** for rotation, component f
 
 **Bracelet → Find signal** plays sample signal data for three alert sources. Choose Approach, Move away or Signal loss, drag the timeline, and pause or resume playback. The page is labeled **Simulated signal**. It uses local sample values and leaves device commands and event history unchanged. Playback pauses when the page closes or the app enters the background.
 
-The welcome screen appears until **Get started** is tapped, then stays dismissed on later launches. Open **Home → Settings → Show welcome** to replay its animation and the developer credits. **Get started** returns the replay to Settings.
+Welcome appears on launch and each return from the background, then closes after 1.5 seconds. The current page and open editors remain in place. VoiceOver uses **Continue**; Reduce Motion keeps the artwork still. **Home → Settings → Show welcome** opens a replay that closes when tapped.
 
 Drag the model to rotate it and pinch to zoom. A gesture that starts on the model stays with the model when a finger crosses its edge. Scroll from the text or controls below the model. Tap **Done** to close the explorer.
 
@@ -43,7 +43,7 @@ Drag the model to rotate it and pinch to zoom. A gesture that starts on the mode
 | `App/NotificationStore.swift` | Local notification permission, fresh-event delivery and History navigation |
 | `App/*View.swift` | Native Home, History, Alarms, Bracelet, Settings, Notifications and offline explorer container |
 | `App/FindSignalView.swift` | Local signal simulation and playback controls |
-| `App/WelcomeView.swift` | First-launch introduction and Settings replay |
+| `App/WelcomeView.swift` | Entry animation, developer credits and Settings replay |
 | `Resources/Explorer` | Bundled v13 concept, local scripts/photo/Lucide icons and license; no network or native command bridge |
 | `Tests/SmartifyCoreTests` | Byte vectors and transaction behavior |
 | `SmartifyUITests` | Explicit simulation through the native UI |
@@ -75,4 +75,4 @@ See [all-branch GitHub audit](Docs/GitHub-Branch-Audit.md), [hardware handoff](D
 
 Use **Alarms** to schedule, edit, disable or delete a system iPhone alarm on iOS 26 or later. The app still supports iOS 17; earlier versions show the alarm version requirement. Bracelet vibration requires Smartify to remain in the foreground with the bracelet connected and ready. Independent bracelet scheduling remains planned.
 
-**Home → Settings → Notifications** controls event notifications and includes a notification test. New events notify only after a completed sync is saved and only when they are no more than 30 seconds old. The phone-notification page enables paired ANCS alerts, shows readiness and provides a vibration preview. Calls and app notifications are handled directly by the bracelet. See [Phone alerts](../../docs/Phone-Alerts.md) for pairing and hardware tests. See the [alarm and notification guide](../../docs/Alarms-Notifications.md).
+**Home → Settings → Notifications** controls event notifications and includes a notification test. New events notify only after a completed sync is saved and only when they are no more than 30 seconds old. Open **Home → Settings → Bracelet alerts** for phone alerts, incoming calls, discovered apps, doorbell, sound, fire and Smartify alarm vibration switches. Offline choices stay with their bracelet and apply after reconnect. **Saved** means the bracelet confirmed persistence. Demo mode includes Messages, WhatsApp and Mail. Calls and app notifications are handled directly by the bracelet. See [Phone alerts](../../docs/Phone-Alerts.md) for pairing and hardware tests. See the [alarm and notification guide](../../docs/Alarms-Notifications.md).

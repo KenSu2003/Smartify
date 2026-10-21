@@ -54,5 +54,16 @@ int main() {
   auto start=clock.update(0xfffffff0); CHECK(w.receive(event(1),start,true));
   w.tick(clock.update(0x20)); CHECK(w.active());
   w.tick(clock.update(0x1378)); CHECK(!w.active());
+  EventJournal mutedJournal;HouseholdAlerts muted(mutedJournal);
+  CHECK(muted.receive(event(2,1),0,true));CHECK(muted.receive(event(1,2),1,true));CHECK(muted.receive(event(3,3),2,true));
+  muted.setAllowedSources(0);CHECK(!muted.active() && !muted.motorOn());CHECK(snapshot(mutedJournal)[14]==3);
+  CHECK(snapshot(mutedJournal,1)[2]==2 && snapshot(mutedJournal,2)[2]==0 && snapshot(mutedJournal,3)[2]==0);
+  CHECK(muted.receive(event(2,4),3,true));CHECK(!muted.active());CHECK(snapshot(mutedJournal,4)[2]==0);
+  muted.setAllowedSources(7);muted.tick(4);CHECK(!muted.active());CHECK(!muted.receive(event(2,4),4,true));
+  CHECK(muted.receive(event(1,5),5,true));muted.setAllowedSources(1);CHECK(muted.kind()==1);
+  CHECK(muted.receive(event(2,6),6,true));CHECK(muted.kind()==1); // Muted fire cannot preempt.
+  CHECK(muted.receive(event(3,7),7,true));CHECK(muted.kind()==1); // Sound is bit 1, fire is bit 2.
+  muted.tick(5005);CHECK(!muted.active());muted.setAllowedSources(2);CHECK(muted.receive(event(3,8),5006,true));CHECK(muted.kind()==3);
+  muted.setAllowedSources(4);CHECK(!muted.active());CHECK(muted.receive(event(2,9),5007,true));CHECK(muted.kind()==2);
   std::puts("PASS: household packet validation, rhythms, deduplication, priority, queue bounds, expiry and rollover");
 }

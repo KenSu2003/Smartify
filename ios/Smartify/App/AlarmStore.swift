@@ -110,6 +110,10 @@ private struct SmartifyAlarmMetadata: AlarmMetadata {}
                 let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
                 record.fixedDate = date; record.hour = parts.hour!; record.minute = parts.minute!
             }
+            if original == record,
+               try AlarmManager.shared.alarms.contains(where: { $0.id == record.id }) == record.enabled {
+                return true
+            }
             let proposedChange = AlarmChange(previous: original, proposed: record)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(proposedChange).write(to: changeFile, options: .atomic)
@@ -201,6 +205,11 @@ private struct SmartifyAlarmMetadata: AlarmMetadata {}
         else { alert = .init(title: title, stopButton: .init(text: "Stop", textColor: .white, systemImageName: "stop.fill")) }
         let attributes = AlarmAttributes(presentation: AlarmPresentation(alert: alert),
                                          metadata: SmartifyAlarmMetadata(), tintColor: SmartifyStyle.moon)
+        // AlarmKit requires removing an existing ID before scheduling its replacement.
+        // The edit journal retains the original record until the replacement is saved.
+        if try AlarmManager.shared.alarms.contains(where: { $0.id == record.id }) {
+            try AlarmManager.shared.cancel(id: record.id)
+        }
         _ = try await AlarmManager.shared.schedule(id: record.id, configuration: .alarm(schedule: schedule, attributes: attributes))
     }
 }
