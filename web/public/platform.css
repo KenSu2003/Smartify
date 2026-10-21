@@ -1,4 +1,4 @@
-/* Browser adaptation; the authored v13 model and motion retain their layout. */
+/* Browser layout shares the native palette and compact grouped controls. */
 :root { color-scheme: dark; background: #080a0e; }
 html { min-height: 100%; -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: #f0f3fa; background: #080a0e; }
@@ -6,7 +6,7 @@ body { margin: 0; color: #f0f3fa; background: #080a0e; }
 * { scrollbar-color: #535b69 #0c0e12; scrollbar-width: thin; }
 #smartify-iphone-demo {
   --sf-page-padding: 20px;
-  max-width: 480px;
+  max-width: 1280px;
   min-height: 100vh;
   min-height: 100svh;
   margin: 0 auto;
@@ -29,16 +29,24 @@ body { margin: 0; color: #f0f3fa; background: #080a0e; }
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-height: calc(100svh - 32px);
   border-radius: 0;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 #smartify-iphone-demo .sf-content { flex: 1; min-height: 0; }
 #smartify-iphone-demo .sf-page { padding: 4px var(--sf-page-padding) 0; }
 #smartify-iphone-demo .sf-page:not(:has(.sf-tabbar)) { padding-bottom: 24px; }
+#smartify-iphone-demo .sf-page:has(.sf-tabbar) { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
 #smartify-iphone-demo .sf-tabbar {
-  margin-left: calc(-1 * var(--sf-page-padding));
-  margin-right: calc(-1 * var(--sf-page-padding));
+  margin: 0;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
 }
 #smartify-iphone-demo .sf-toolbar h1 { white-space: normal; text-wrap: balance; }
 #smartify-iphone-demo .sf-toolbar > button { min-width: 44px; }
@@ -53,8 +61,98 @@ body { margin: 0; color: #f0f3fa; background: #080a0e; }
 #smartify-iphone-demo[data-ready="true"] #sf-boot { display: none; }
 @media (max-width: 359px) {
   #smartify-iphone-demo { --sf-page-padding: 16px; }
-  #smartify-iphone-demo .sf-demo-bar { font-size: 10px; gap: 5px; }
+  #smartify-iphone-demo .sf-demo-bar { font-size: 12px; gap: 5px; }
 }
 @media (min-width: 700px) {
   #smartify-iphone-demo { border-inline: 1px solid #252a33; }
+}
+
+#smartify-iphone-demo .sf-dashboard { display: grid; gap: 24px; padding: 12px 0 24px; }
+#smartify-iphone-demo .sf-dashboard > section { min-width: 0; }
+#smartify-iphone-demo .sf-home-layout > section > .sf-section-heading:first-child { margin-top: 0; }
+#smartify-iphone-demo .sf-connection-heading { display: flex; align-items: center; gap: 14px; padding: 10px 0 16px; }
+#smartify-iphone-demo .sf-connection-heading > .sf-icon { width: 34px; height: 42px; color: var(--sf-accent); }
+#smartify-iphone-demo .sf-connection-heading h2 { font-size: 27px; font-weight: 500; letter-spacing: -.7px; }
+#smartify-iphone-demo .sf-connection-heading p { margin-top: 4px; font-size: 14px; color: var(--sf-muted); }
+#smartify-iphone-demo .sf-status-facts { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 13px; color: var(--sf-muted); }
+#smartify-iphone-demo .sf-status-facts > span { display: flex; align-items: center; gap: 6px; }
+#smartify-iphone-demo .sf-status-facts .sf-icon { width: 16px; height: 16px; }
+#smartify-iphone-demo .sf-inline-actions { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0 4px; }
+#smartify-iphone-demo .sf-compact-action { display: inline-flex; align-items: center; justify-content: flex-start; align-self: flex-start; gap: 7px; min-height: 44px; padding: 7px 0; color: var(--sf-accent); font-size: 14px; text-align: left; }
+#smartify-iphone-demo .sf-compact-action .sf-icon { width: 18px; height: 18px; }
+#smartify-iphone-demo .sf-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 24px 0 8px; }
+#smartify-iphone-demo .sf-section-heading h2 { font-size: 18px; font-weight: 500; letter-spacing: -.25px; }
+#smartify-iphone-demo .sf-section-heading .sf-compact-action { font-size: 13px; flex-shrink: 0; }
+#smartify-iphone-demo .sf-list-group { padding: 0 15px; background: var(--sf-surface); border-radius: 14px; }
+#smartify-iphone-demo .sf-list-row { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 64px; padding: 12px 0; text-align: left; border-bottom: 1px solid var(--sf-line); font-size: 15px; }
+#smartify-iphone-demo .sf-list-row:last-child { border-bottom: 0; }
+#smartify-iphone-demo .sf-list-row > .sf-icon:last-child { color: var(--sf-muted); width: 16px; height: 16px; margin-left: auto; }
+#smartify-iphone-demo .sf-list-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 3px; }
+#smartify-iphone-demo .sf-list-copy small { display: block; font-size: 12px; color: var(--sf-muted); line-height: 1.5; }
+#smartify-iphone-demo .sf-inline-note { font-size: 13px; line-height: 1.6; color: var(--sf-muted); margin: 12px 0 0; max-width: 60ch; }
+#smartify-iphone-demo .sf-page-intro { font-size: 14px; color: var(--sf-muted); margin: 8px 0 18px; }
+#smartify-iphone-demo .sf-event-list { list-style: none; padding: 0; margin: 0; }
+#smartify-iphone-demo .sf-event-list li { display: flex; gap: 12px; align-items: center; min-height: 72px; padding: 14px 0; border-bottom: 1px solid var(--sf-line); font-size: 15px; }
+#smartify-iphone-demo .sf-event-list time { font-size: 12px; color: var(--sf-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#smartify-iphone-demo .sf-empty-state { color: var(--sf-muted); font-size: 15px; line-height: 1.6; padding: 22px 0; }
+#smartify-iphone-demo .sf-result-note { color: var(--sf-muted); font-size: 13px; line-height: 1.6; min-height: 24px; margin: 10px 0 16px; }
+#smartify-iphone-demo .sf-info-list { margin: 0; font-size: 14px; }
+#smartify-iphone-demo .sf-info-list > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 10px 0; border-bottom: 1px solid var(--sf-line); }
+#smartify-iphone-demo .sf-info-list dt { color: var(--sf-muted); }
+#smartify-iphone-demo .sf-info-list dd { margin: 0; text-align: right; }
+#smartify-iphone-demo .sf-rule-row { min-height: 64px; cursor: pointer; }
+#smartify-iphone-demo .sf-rule-row input { margin: 0; }
+#smartify-iphone-demo .sf-settings-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 15px; padding: 12px 0 0; }
+#smartify-iphone-demo .sf-settings-status small { flex-basis: 100%; color: var(--sf-muted); font-size: 13px; padding-left: 28px; }
+#smartify-iphone-demo .sf-simulation-panel select { margin-left: auto; min-height: 44px; max-width: 65%; border: 0; background: transparent; font-size: 14px; }
+#smartify-iphone-demo .sf-simulation-panel > .sf-compact-action + .sf-compact-action { margin-left: 16px; }
+#smartify-iphone-demo .sf-primary, #smartify-iphone-demo .sf-secondary, #smartify-iphone-demo .sf-enter { min-height: 44px; padding: 9px 14px; background: transparent !important; color: var(--sf-accent) !important; box-shadow: none; font-size: 15px; }
+#smartify-iphone-demo .sf-enter { border: 1px solid var(--sf-line); }
+#smartify-iphone-demo .sf-play-button { width: 48px; height: 48px; background: var(--sf-surface) !important; color: var(--sf-accent) !important; box-shadow: none; }
+#smartify-iphone-demo .sf-play-button .sf-icon { width: 22px; height: 22px; }
+#smartify-iphone-demo .sf-welcome { max-width: 560px; width: 100%; margin: 0 auto; }
+#smartify-iphone-demo .sf-welcome-credit > div { white-space: normal; }
+#smartify-iphone-demo .sf-welcome-credit span { font-size: 16px; }
+#smartify-iphone-demo .sf-screen[data-screen="home"] .sf-wallpaper { opacity: .28; }
+#smartify-iphone-demo .sf-toast-host { position: fixed; left: 50%; right: auto; bottom: 90px; width: min(400px, calc(100vw - 32px)); transform: translate(-50%, 8px); }
+#smartify-iphone-demo .sf-toast-host.sf-toast-visible { transform: translate(-50%, 0); }
+#smartify-iphone-demo.sf-large-text .sf-list-row, #smartify-iphone-demo.sf-large-text .sf-event-list li, #smartify-iphone-demo.sf-large-text .sf-compact-action { font-size: 18px; }
+#smartify-iphone-demo.sf-large-text .sf-list-copy small, #smartify-iphone-demo.sf-large-text .sf-inline-note, #smartify-iphone-demo.sf-large-text .sf-result-note { font-size: 16px; }
+#smartify-iphone-demo.sf-large-text .sf-event-list li { flex-wrap: wrap; }
+@media (hover: hover) {
+  #smartify-iphone-demo .sf-compact-action:hover, #smartify-iphone-demo .sf-list-row:is(button):hover { color: #fff; }
+  #smartify-iphone-demo .sf-compact-action:hover { text-decoration: underline; text-underline-offset: 4px; }
+  #smartify-iphone-demo .sf-tabbar button:hover { color: var(--sf-text); }
+}
+@media (min-width: 760px) {
+  #smartify-iphone-demo { --sf-page-padding: 36px; }
+  #smartify-iphone-demo .sf-demo-bar { justify-content: flex-start; padding-left: 36px; min-height: 40px; }
+  #smartify-iphone-demo .sf-screen { min-height: calc(100svh - 40px); }
+  #smartify-iphone-demo .sf-page { padding-top: 24px; padding-bottom: 32px; }
+  #smartify-iphone-demo .sf-page:has(.sf-tabbar) { padding-left: 224px; padding-bottom: 32px; }
+  #smartify-iphone-demo .sf-page:not(:has(.sf-tabbar)) { max-width: 760px; width: 100%; margin-inline: auto; }
+  #smartify-iphone-demo .sf-toolbar { margin-bottom: 24px; grid-template-columns: 0 minmax(0,1fr) 64px; }
+  #smartify-iphone-demo .sf-toolbar h1 { text-align: left; font-size: 25px; }
+  #smartify-iphone-demo .sf-toolbar.sf-simple, #smartify-iphone-demo .sf-screen[data-screen="editor"] .sf-toolbar { grid-template-columns: 64px minmax(0,1fr) 64px; }
+  #smartify-iphone-demo .sf-toolbar.sf-simple h1, #smartify-iphone-demo .sf-screen[data-screen="editor"] .sf-toolbar h1 { text-align: center; font-size: 20px; }
+  #smartify-iphone-demo .sf-tabbar { position: absolute; inset: 35px auto auto 28px; flex-direction: column; align-items: stretch; justify-content: flex-start; width: 160px; border: 0; background: none; margin: 0; padding: 0; gap: 8px; }
+  #smartify-iphone-demo .sf-tabbar button { min-height: 48px; flex-direction: row; gap: 12px; justify-content: flex-start; padding: 10px 14px; font-size: 14px; border-radius: 10px; }
+  #smartify-iphone-demo .sf-tabbar button[aria-current="page"] { background: var(--sf-surface); }
+  #smartify-iphone-demo .sf-tabbar button .sf-icon { width: 20px; height: 20px; }
+  #smartify-iphone-demo .sf-dashboard { gap: 32px; }
+  #smartify-iphone-demo .sf-welcome { min-height: min(740px, calc(100svh - 96px)); }
+  #smartify-iphone-demo .sf-model-stage { height: 360px; }
+  #smartify-iphone-demo .sf-modal-host { position: fixed; justify-content: center; align-items: center; }
+  #smartify-iphone-demo .sf-modal { max-width: 400px; }
+  #smartify-iphone-demo .sf-alarm-focus { padding-top: 72px; }
+  #smartify-iphone-demo .sf-toast-host { bottom: 32px; }
+}
+@media (min-width: 1000px) {
+  #smartify-iphone-demo .sf-dashboard { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; }
+  #smartify-iphone-demo .sf-dashboard > section > .sf-section-heading:first-child { margin-top: 0; }
+  #smartify-iphone-demo .sf-screen[data-screen="alerts"] .sf-dashboard { gap: 28px; }
+  #smartify-iphone-demo .sf-home-layout { grid-template-areas: "status recent" "alerts recent"; row-gap: 24px; align-content: start; }
+  #smartify-iphone-demo .sf-home-layout .sf-overview { grid-area: status; }
+  #smartify-iphone-demo .sf-home-layout .sf-home-recent { grid-area: recent; }
+  #smartify-iphone-demo .sf-home-layout .sf-home-alerts { grid-area: alerts; }
 }

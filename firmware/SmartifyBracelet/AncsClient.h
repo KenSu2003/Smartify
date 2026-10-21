@@ -46,6 +46,10 @@ public:
     ready_=false; rediscover_=true; attempted_=false; ++generation_; invalidate();
     notifications.setEnabled(false);
   }
+  void suspend() {
+    // Invalidate in-flight discovery as well as already subscribed callbacks.
+    ready_=enabled_=false; ++generation_; invalidate(); notifications.setEnabled(false);
+  }
   void tick(uint32_t now,bool blocked,bool enabled,bool encrypted,bool storageError) {
     settings.tick(now); applyPolicy();
     enabled_=enabled; encrypted_=encrypted; storageError_=storageError;

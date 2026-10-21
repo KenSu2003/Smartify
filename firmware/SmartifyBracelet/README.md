@@ -1,6 +1,6 @@
 # Unified bracelet firmware
 
-Use this sketch with the native Smartify app. It combines the three prototype vibration rhythms, household sensor reception, device information, command results, event synchronization and iPhone ANCS notifications.
+Use this sketch with the native Smartify apps. It combines the three prototype vibration rhythms, household sensor reception, device information, command results, event synchronization, iPhone ANCS notifications and the Android notification relay.
 
 Target: Arduino Nano 33 IoT, DRV2605L and ERM motor. Dependencies are pinned in `sketch.yaml`: SAMD 1.8.14, ArduinoBLE 1.4.1, Adafruit DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0.
 
@@ -71,3 +71,25 @@ After connecting, enable **Home → Settings → Bracelet alerts → Phone alert
 USB `forget` clears the saved phone bond. Firmware upload erases its flash storage; forget the device in iPhone Bluetooth settings and pair again after flashing. USB `exit` closes the current session.
 
 See [Phone-Alerts.md](../../docs/Phone-Alerts.md) for ANCS support, priorities, deduplication, packet layouts and hardware tests. The receiver is integrated; radio coexistence and physical output require bench measurements.
+
+## Android notification relay
+
+The optional encrypted characteristic `19B2000C-E8F2-537E-4F6C-D104768A1214` supports Read, Write with response and Notify. Every control and result packet is 20 bytes. Its receive buffer retains a 21st byte so oversized writes can be rejected. The initial readable result is version 1, operation 0, request ID 0, OK, disabled and zero counters.
+
+Control bytes are version 1 at offset 0, operation at 1 and a positive little-endian request ID at 2–5. Operations 1 and 2 enable or disable; bytes 6–19 must be zero. Operations 3 and 4 report an event or removal: kind at 6 is 1 for calls or 2 for ordinary notifications, the nonzero UID occupies 7–10 and 11–19 must be zero. Request IDs increase per connection. Exact retries return their cached result; changed or expired request IDs cannot run again.
+
+Result bytes are version 1 at offset 0, echoed operation at 1, echoed request ID at 2–5, status at 6, session enabled at 7, accepted count at 8–11, suppressed count at 12–15 and zeros at 16–19. Status values are OK 0, Invalid 1, Busy 2, StorageError 3, Unauthorized 4, Pending 5 and Unsupported 6. OK for an event confirms processing; the counters show whether scheduling accepted or suppressed it.
+
+Enable and disable first return Pending. OK follows a verified bond-setting save. Disable stops relay playback immediately, including when the save later fails. Relay ownership invalidates ANCS discovery and callbacks for the connection. The existing iPhone characteristics and saved bond format remain unchanged. Android applies app filters locally; the relay carries no notification title, body or app identity. Firmware applies the call policy and the existing call, duplicate, coalescing and household priority rules.
+
+Disconnect stops relay playback, resets request IDs and requires enable on the next connection. A saved enabled bond keeps phone-mode advertising after disconnect and startup. Only the existing bonded phone can authenticate; changing phones requires `forget` and pairing again.
+
+Run `sh scripts/test_firmware.sh` for sanitized protocol and production-adapter tests. The Android relay, nested ANCS handoff, failed saves, pending-disconnect recovery and startup reconnect are host-tested. Physical checks remain:
+
+- Pair Android, confirm encrypted reads/writes, and reject a second phone while the first bond is saved.
+- Enable and disable, check Pending then OK, and power-cycle to check retained phone-mode advertising.
+- Send calls and ordinary notifications, remove the active UID, and measure motor priority with a household event.
+- Disconnect during playback and during Pending enable; reconnect and verify that no event plays before enable.
+- Test Android background forwarding and reconnect, then verify iPhone ANCS on its own paired session.
+
+Run these checks on a team bench bracelet with the matching firmware. The user's battery bracelet has not been flashed for this change.

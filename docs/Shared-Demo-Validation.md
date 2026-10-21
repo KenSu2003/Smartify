@@ -1,6 +1,6 @@
 # Browser demo validation
 
-**Result: 25 Node tests and 6 Python tests passed.**
+**Result: 43 Node tests and 6 Python tests passed.**
 
 ## Automated checks
 
@@ -17,6 +17,12 @@ Worker tests run in Node. Server tests use temporary files. Browser rendering an
 
 Code review found a Windows text-encoding issue in the packager. Explicit UTF-8 reads and LF output fixed it; the regression test passes. The native app and firmware results are recorded in [integration validation](Validation.md).
 
+## Browser review
+
+Desktop and 390 × 844 phone layouts were inspected. Simulated scan, selection, connection, vibration feedback and history refresh worked. The phone tab bar stays at the viewport bottom. The Inside view opens the model and prototype photo with component selection.
+
+The browser caches a complete version. Close all Smartify tabs and reopen after downloading an update.
+
 ## Manual checks to run
 
 | Platform | Check |
@@ -28,4 +34,4 @@ Code review found a Windows text-encoding issue in the packager. Explicit UTF-8 
 | HTTPS installation | Install menu, offline reopening, storage errors and updates |
 | Team computers | Repository access, ZIP download, firewall and local Wi-Fi access |
 
-The browser editions simulate device connections, alarms and vibration patterns. Real BLE control is implemented in the native iPhone app. Android currently uses the browser edition.
+The browser editions simulate device connections, alarms and vibration patterns. Real BLE control is implemented in the native iPhone and Android apps. The native Android app is documented in [Android validation](Android-Validation.md).

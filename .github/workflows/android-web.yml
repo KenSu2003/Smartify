@@ -1,0 +1,37 @@
+name: Android and Web
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android/**', 'web/**', 'scripts/package_demo.py', 'ios/Smartify/Resources/Explorer/**', '.github/workflows/android-web.yml']
+  pull_request:
+    paths: ['android/**', 'web/**', 'scripts/package_demo.py', 'ios/Smartify/Resources/Explorer/**', '.github/workflows/android-web.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Android build and tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+      - name: Web checks
+        run: |
+          node --test web/tests/*.test.cjs
+          python3 scripts/package_demo.py
+          python3 -m unittest discover -s web/tests -p 'test_*.py'
+          git diff --exit-code -- web/Smartify-Demo.html web/public/sw.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smartify-Android-and-Web
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            web/Smartify-Demo.html
+          retention-days: 30

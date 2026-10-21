@@ -1,6 +1,12 @@
-# Smartify — team demos + iPhone bracelet link
+# Smartify — iPhone, Android and Web
 
-## Try the demo on iPhone, Android or Web
+## Android app
+
+Download [Smartify-Android.apk](android/downloads/Smartify-Android.apk) from this branch and open it on an Android 8.0+ phone. It starts in Demo mode. The native app includes Bluetooth connection, event history, local alarms, notification choices and the bracelet explorer.
+
+[Install and run](android/README.md) · [Android validation](docs/Android-Validation.md)
+
+## Browser edition
 
 Download this **feat/shared-platform-demo** branch using **Code → Download ZIP**, then extract it. Open **web/Smartify-Demo.html** on a computer, or run the command below and open its printed phone URL in Safari/Chrome on the same Wi-Fi:
 
@@ -12,7 +18,7 @@ Windows: `py -3 scripts/run_demo.py --lan`. Convenience launchers: `Start-Demo.c
 
 **[Full team walkthrough and setup](web/README.md)** · **[Browser-demo validation](docs/Shared-Demo-Validation.md)**
 
-The responsive browser editions retain the English v13 design, screenless interactive 3D model, part/wiring focus, prototype photo transitions, welcome credits and simulated reminder flows. They cannot connect to or vibrate a real bracelet. Android uses the browser edition. The native iPhone project below implements BLE control.
+The responsive browser editions retain the English v13 design, screenless interactive 3D model, part/wiring focus, prototype photo transitions, welcome credits and simulated reminder flows. They cannot connect to or vibrate a real bracelet. The native iPhone and Android projects implement BLE control. The browser edition runs a separate simulation.
 
 ## Native iPhone + bracelet phone link
 
@@ -20,7 +26,7 @@ This branch contains the native English iPhone app and matching Nano 33 IoT firm
 
 The unified firmware preserves the bracelet prototype's three rhythms: slow (600 ms), medium (300 ms) and fast (150 ms), each lasting five seconds. **Test vibration** uses medium. The packet codec supports all three; the current UI keeps one test button. DeviceInfo reports pattern version 2. The app also supports version 1 firmware.
 
-The integration code is organized under `ios`, `firmware`, `web` and `scripts`. The team’s original prototypes remain on their respective branches.
+The integration code is organized under `ios`, `android`, `firmware`, `web` and `scripts`. The team’s original prototypes remain on their respective branches.
 
 ## Start here
 
@@ -38,11 +44,13 @@ The native iPhone app now syncs receiver status and the last 32 bracelet events 
 
 Enable **Phone alerts** in **Home → Settings → Bracelet alerts**. The paired bracelet receives incoming calls and shared iPhone notifications through ANCS. Control incoming calls separately and choose which discovered apps can vibrate the bracelet. Doorbell, sound, fire and Smartify alarms have their own vibration switches. Settings sync after reconnect. See [setup, vibration rules and hardware checks](docs/Phone-Alerts.md).
 
+Android uses its notification listener after the user enables notification access. Calls have a separate switch, and discovered apps have individual choices. The relay sends a category and session UID. See [Android phone alerts](android/README.md#phone-alerts-and-privacy).
+
 ## What works in code
 
 **iPhone:** service-filtered discovery, explicit device selection, DeviceInfo read, Result subscription, automatic event sync, persistent history, one serialized vibration command, timeout/disconnect cleanup, opt-in ANCS connections in the background, and a Debug simulation mode. Release uses the real BLE transport. All interface text is English.
 
-**Bracelet firmware:** bounded setup, eleven phone-service characteristics, household reception, three vibration patterns, event sync and paired ANCS notifications. Calls preempt ordinary phone alerts. The firmware filters repeated UIDs, coalesces bursts, stores one phone bond and stops phone playback on disconnect. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted sensor event, preview command or eligible shared notification. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
+**Bracelet firmware:** bounded setup, twelve phone-service characteristics, household reception, three vibration patterns, event sync and paired phone notifications through iPhone ANCS or the encrypted Android relay. Calls preempt ordinary phone alerts. The firmware filters repeated UIDs, coalesces bursts, stores one phone bond and stops phone playback on disconnect. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted sensor event, preview command or eligible shared notification. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
 
 **Next hardware work:** assemble the nodes, measure radio concurrency, classifier accuracy, motor output and power. Independent bracelet alarms and the physical setup gesture remain planned. Use the bench guide to measure motor output and radio behavior.
 

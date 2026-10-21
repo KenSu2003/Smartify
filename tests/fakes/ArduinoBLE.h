@@ -2,6 +2,7 @@
 #include "Arduino.h"
 #include <array>
 #include <memory>
+#include <vector>
 enum { BLERead=1, BLEWrite=2, BLENotify=4, BLEEncryption=8, BLEDiscovered=4, BLEConnected=1, BLEDisconnected=2, BLEWritten=3, BLEUpdated=3, NO=0, ONCE=2 };
 struct BLECharacteristic;
 struct BLEDevice {
@@ -27,9 +28,11 @@ extern void (*duringPaired)();
 extern void (*duringDiscovery)();
 struct BLECharacteristic {
  std::array<uint8_t,32> data{}; size_t length=0;
+ std::string uuid; int properties=0;
+ void (*localHandler)(BLEDevice,BLECharacteristic)=nullptr;
  std::shared_ptr<RemoteCharacteristic> remote;
  BLECharacteristic()=default;
- BLECharacteristic(const char*,int,int,bool) {}
+ BLECharacteristic(const char* id,int flags,int,bool):uuid(id),properties(flags) {}
  explicit BLECharacteristic(std::shared_ptr<RemoteCharacteristic> r):remote(r) {}
  explicit operator bool() const { return bool(remote); }
  int writeValue(const uint8_t* p,size_t n,bool=true) { if(remote) { if(remote->onWrite) remote->onWrite(p,n); return remote->writable; } std::memcpy(data.data(),p,n); length=n; return 1; }
@@ -37,13 +40,14 @@ struct BLECharacteristic {
  int readValue(uint8_t* p,size_t n) { size_t size=length<n?length:n; std::memcpy(p,data.data(),size); return int(size); }
  const uint8_t* value() const { return remote?remote->data.data():data.data(); }
  int valueLength() const { return int(remote?remote->length:length); }
- void setEventHandler(int,void(*handler)(BLEDevice,BLECharacteristic)) { if(remote) remote->handler=handler; }
+ void setEventHandler(int,void(*handler)(BLEDevice,BLECharacteristic)) { if(remote) remote->handler=handler; else localHandler=handler; }
  bool canSubscribe() const { return bool(remote); }
  bool subscribe() { if(!remote) return false; ++remote->subscriptions; if(duringSubscribe) duringSubscribe(); return remote->subscribeOK; }
 };
 struct BLEService {
+ std::vector<BLECharacteristic*> characteristics;
  explicit BLEService(const char*) {}
- void addCharacteristic(BLECharacteristic&) {}
+ void addCharacteristic(BLECharacteristic& value) { characteristics.push_back(&value); }
 };
 struct FakeBLE {
  unsigned beginCalls=0, endCalls=0, beginFailures=0, services=0;

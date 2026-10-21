@@ -4,6 +4,14 @@ const fs=require('node:fs');
 const modelPath=__dirname+'/../public/core.js';
 const core=fs.existsSync(modelPath)?require(modelPath):{};
 const now=1792170000000;
+test('primary and alert routes preserve an alarm draft',()=>{
+  let s=core.reduce(core.createState(now),{type:'EDIT'},now);
+  s=core.reduce(s,{type:'DRAFT',minute:495},now);
+  for(const screen of ['history','bracelet','alerts','alarm','home']){
+    s=core.reduce(s,{type:'NAV',screen},now);
+    assert.equal(s.screen,screen);assert.equal(s.draft.minute,495);assert.equal(s.hasDraft,true);
+  }
+});
 test('reading an unchanged time does not create a draft',()=>{
   let s=core.reduce(core.createState(now),{type:'EDIT'},now);
   s=core.reduce(s,{type:'DRAFT',minute:420},now);

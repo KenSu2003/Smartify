@@ -1,0 +1,7 @@
+<resources>
+    <style name="SmartifyTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item><item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#DCE5F3</item><item name="android:windowBackground">#0B0D10</item>
+        <item name="android:navigationBarColor">#0B0D10</item><item name="android:statusBarColor">#0B0D10</item>
+    </style>
+</resources>

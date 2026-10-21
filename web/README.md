@@ -1,8 +1,8 @@
-# Smartify team demo — iPhone, Android and Web
+# Smartify browser demo
 
 Download the **feat/shared-platform-demo** branch from the private [Smartify repository](https://github.com/KenSu2003/Smartify/tree/feat/shared-platform-demo): choose **Code → Download ZIP**, then extract the entire ZIP. Use an account with access to the repository. Keep the extracted folder intact.
 
-All interfaces are English. The same approved screenless bracelet, focused parts/wiring, prototype comparison, dynamic background and welcome credits are included. No front-end package installation, account setup or bracelet is required.
+The English browser edition uses the native app's smoked-black, platinum and moon-white palette. Home shows connection status and recent events. The desktop layout uses a sidebar and wider content; phones use four bottom tabs. No front-end package installation, account setup or bracelet is required.
 
 ## Fastest: on a computer
 
@@ -42,18 +42,19 @@ For computer-only use, run `python3 scripts/run_demo.py` without `--lan`; it bin
 | Desktop web demo | Open the HTML file or the local URL | Simulated |
 | Native iPhone app | Open `ios/Smartify/Smartify.xcodeproj` in Xcode | BLE connection, device-info read and finite vibration command; physical testing next |
 
-Native iPhone setup and Debug simulation instructions are in [the iPhone README](../ios/Smartify/README.md). The browser demo previews alarm and household-status features planned for native integration. Vibration playback is an on-screen animation. Use the native iPhone app for BLE commands.
+Native iPhone setup and Debug simulation instructions are in [the iPhone README](../ios/Smartify/README.md). Every browser connection, scan, vibration, alert and alarm confirmation is simulated. The browser never requests Bluetooth or system notification access. Use a native app for hardware integration.
 
 ## A five-minute team walkthrough
 
-1. **Welcome → Home.** Check the developer credits, quiet bracelet overview and visible simulation label. Welcome also advances automatically.
-2. **Explore concept in 3D.** Drag to rotate; pinch to zoom on a phone. Use **View controls** for button alternatives. Tap the bracelet to preview a visual rhythm.
-3. **Inside.** Select a component or its label. The view focuses on it and emphasizes related wiring; tap empty space to return to the overview. Use **Component** and **Show all** as keyboard alternatives.
-4. **Photo ↔ 3D.** Keep the same component selected as the view transitions. The photographed prototype has five identifiable parts; the conceptual shell and strap have no photo counterpart. **Wiring** distinguishes documented signals from illustrative routes.
-5. **Alarm.** Edit a sample wake-up time, save, and observe the simulated confirmation. Under **Home → Demo settings → Demo tools**, enable **Interrupt next save** to try recovery without losing the draft.
-6. **Devices → Explore alert patterns.** Try the visual doorbell, smoke and wake-up patterns. Try **Reduce motion**, **Larger text** and the wallpaper scenes in **Demo settings**.
+1. **Welcome → Home.** Credits read the developer credits. Welcome advances after 1.5 seconds, appears again after returning from a background tab, and preserves the current screen and alarm draft. Keyboard focus pauses automatic entry; **Enter Smartify** continues immediately.
+2. **Bracelet → Scan → select Smartify Bracelet → Connect.** View sample device information. Try **Test vibration**, **Refresh history** and **Disconnect**. Scanning and connecting are explicit actions.
+3. **Bracelet alerts.** Independently toggle Calls, Messages, WhatsApp, Mail, Doorbell, Sound, Fire alarm and Alarm. While disconnected, changes say **Queued for connection**. Connect to see **Saving…**, then **Saved** only after simulated confirmation. Repeated or late callbacks cannot overwrite newer choices.
+4. **History.** Choose a source and select **Simulate alert** while connected. Disabled sources are suppressed after their setting is confirmed. Refresh merges events by ID, so repeated refreshes do not duplicate them. Disconnect or reload to inspect saved history offline.
+5. **Alarms.** Edit the sample wake-up time, save, and observe the simulated confirmation. Under **Home → Settings → Demo tools**, enable **Interrupt next save** to try recovery without losing the draft. Reconnect checks whether the earlier write succeeded.
+6. **Bracelet → Concept & prototype.** Drag the 3D bracelet to rotate; pinch to zoom. **View controls**, **Component** and **Show all** provide button alternatives. **Inside** focuses selected parts; **Prototype Photo** preserves selection; **Wiring** distinguishes documented signals from illustrative routes. The photograph has five identifiable parts; the conceptual shell and strap have no photo counterpart.
+7. **Bracelet → Alert guide.** Preview doorbell, fire and wake-up rhythms on screen. In **Settings**, try Reduce motion, Larger text and the wallpaper scenes. System Reduce Motion is respected.
 
-State is local to this browser and origin; devices do not sync. **Demo settings → Demo tools → Reset demo** restores example data. Alarm dates in this concept use Eastern Time; the automatic wallpaper follows the viewing device's local clock.
+State is local to this browser and origin; devices do not sync. History stores up to 100 source/time records, without notification titles or bodies. Connections always restart disconnected after a reload. **Settings → Demo tools → Reset demo** restores example data. Alarm dates use Eastern Time; the automatic wallpaper follows the viewing device's local clock. Saved history is available offline whenever the demo itself is accessible; offline app loading depends on the delivery method below.
 
 ## Optional installed/offline mode
 
@@ -81,6 +82,6 @@ python3 -m unittest discover -s web/tests -p 'test_*.py'
 node --test web/tests/*.test.cjs
 ```
 
-Node.js is required only for developer tests, not to run the demo. The packager needs only Python's standard library. The original authored v13 sources and adaptations are recorded in `source-provenance.json`; Lucide's bundled license is in `public/LUCIDE-LICENSE.txt`.
+Node.js is required only for developer tests, not to run the demo. Tests use Node's standard library. `session.js` owns simulated connection, deduplication and alert state; `session-views.js` renders those screens. `core.js` keeps alarm draft and recovery behavior separate. The script integration harness checks route restoration, Welcome timing, saved preferences and alarm recovery without claiming browser layout coverage. The packager needs only Python's standard library and regenerates the standalone CSP hashes and atomic offline cache. The original authored v13 sources and adaptations are recorded in `source-provenance.json`; Lucide's bundled license is in `public/LUCIDE-LICENSE.txt`.
 
-See [verification and remaining manual checks](../docs/Shared-Demo-Validation.md). Safari/Chrome rendering, touch performance and offline installation are the remaining manual checks.
+See [verification and remaining manual checks](../docs/Shared-Demo-Validation.md). Manual checks include Safari and Chrome at phone and desktop widths, keyboard focus through Welcome and settings, 3D drag/focus/photo selection, touch targets, and HTTPS offline installation. These checks require a browser or physical phone; the Node harness does not cover them.

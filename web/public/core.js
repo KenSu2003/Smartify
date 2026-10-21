@@ -22,7 +22,7 @@
     if(s.phase==='saving' && !['CONFIRMED','UNCERTAIN'].includes(event.type)) return state;
     switch(event.type) {
       case 'EDIT':
-        s.returnScreen=['home','alarm','devices'].includes(s.screen)?s.screen:'home';
+        s.returnScreen=['home','alarm','history','bracelet','devices'].includes(s.screen)?s.screen:'home';
         s.screen='editor';s.phase=s.pendingCheck?'checking':'editing';s.connection='setup';
         if(!s.hasDraft) s.draft={minute:s.saved.minute,day:s.saved.day,date:s.saved.date};
         break;
@@ -57,7 +57,7 @@
         s.draft={minute:s.saved.minute,day:s.saved.day,date:s.saved.date};s.hasDraft=false;s.phase='idle';s.connection='disconnected';s.screen=s.returnScreen;break;
       case 'LATER':s.phase='idle';s.connection='disconnected';s.screen='home';break;
       case 'NAV':
-        if(['home','alarm','devices','settings','explore'].includes(event.screen)){s.screen=event.screen;s.connection='disconnected';s.phase='idle';}break;
+        if(['home','alarm','history','bracelet','alerts','devices','settings','explore'].includes(event.screen)){s.screen=event.screen;s.connection='disconnected';s.phase='idle';}break;
       case 'GUIDE':
         s.guideBack=s.screen;s.screen='guide';if(patterns[event.pattern])s.pattern=event.pattern;break;
       case 'BACK':s.screen=s.guideBack;break;
