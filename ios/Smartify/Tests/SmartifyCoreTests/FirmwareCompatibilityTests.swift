@@ -2,6 +2,61 @@ import Foundation
 import Testing
 @testable import SmartifyCore
 
+@Test func prototypeStopWaitsForPreviewThenItsOwnAcknowledgement() {
+    var writes=PrototypeWriteQueue()
+    let began=writes.beginPreview()
+    #expect(began)
+    let stopDuringPreview=writes.requestStop()
+    #expect(!stopDuringPreview)
+    #expect(writes.acknowledge() == .sendStop)
+    #expect(writes.stopping)
+    let repeatedStop=writes.requestStop()
+    #expect(!repeatedStop)
+    let previewDuringStop=writes.beginPreview()
+    #expect(!previewDuringStop)
+    #expect(writes.acknowledge() == .stopped)
+    #expect(writes.acknowledge() == .ignore)
+    var idle=PrototypeWriteQueue()
+    let idleStop=idle.requestStop()
+    #expect(idleStop)
+    let repeatedIdleStop=idle.requestStop()
+    #expect(!repeatedIdleStop)
+    #expect(idle.acknowledge() == .stopped)
+}
+
+@Test func prototypeCommandsUseSingleBytesAndKeepWriteAcknowledgementSeparate() throws {
+    var link=PrototypeLink()
+    try link.connect(Data([0]))
+    for pattern in VibrationPattern.allCases {
+        #expect(try link.begin(pattern,now:0) == Data([pattern.rawValue]))
+        #expect(link.outcome == .waiting)
+        #expect(throws:ProtocolError.busy) { try link.begin(.medium,now:0.1) }
+        link.acknowledge(now:0.2)
+        #expect(link.outcome == .sent)
+        #expect(link.outcome != .accepted)
+    }
+}
+
+@Test func prototypeRejectsUnknownPacketsAndIgnoresLateAcknowledgements() throws {
+    let invalid: [[UInt8]] = [[],[4],[1,1],[255],Array(repeating:0,count:20),Array("999".utf8)]
+    for bytes in invalid {
+        #expect(throws:ProtocolError.invalidPacket) { var link=PrototypeLink(); try link.connect(Data(bytes)) }
+    }
+    let valid: [[UInt8]] = [[0],[1],[2,0],Array("003".utf8)]
+    for bytes in valid {
+        var link=PrototypeLink(); try link.connect(Data(bytes))
+        _ = try link.begin(.medium,now:0)
+        link.acknowledge(now:3)
+        #expect(link.outcome == .unconfirmed)
+        #expect(throws:ProtocolError.previewUnavailable) { try link.begin(.fast,now:4) }
+        try link.connect(Data([0]))
+        _ = try link.begin(.fast,now:4)
+        link.disconnect(); link.acknowledge(now:4.1)
+        #expect(link.outcome == .unconfirmed)
+        #expect(throws:ProtocolError.previewUnavailable) { try link.begin(.slow,now:5) }
+    }
+}
+
 // check_protocol.py compares version 2 with the current firmware's output.
 // Version 1 retains the previous firmware's packets for compatibility.
 @Test(arguments: ["phone-link-v1", "phone-link-v2"])

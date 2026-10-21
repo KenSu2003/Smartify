@@ -5,11 +5,12 @@ public enum VibrationPattern: UInt8, CaseIterable, Sendable {
 }
 
 public enum PreviewOutcome: Equatable, Sendable {
-    case idle, waiting, accepted, rejected(ResultStatus), unconfirmed
+    case idle, waiting, sent, accepted, rejected(ResultStatus), unconfirmed
     public var message: String {
         switch self {
         case .idle: "Try a vibration pattern."
         case .waiting: "Waiting for confirmation…"
+        case .sent: "Command sent. Check your bracelet for vibration."
         case .accepted: "Request accepted. Feel your bracelet for the vibration."
         case .rejected(let status): status.message
         case .unconfirmed: "No confirmation received. Check your bracelet before trying again."

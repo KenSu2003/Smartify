@@ -7,11 +7,13 @@ An English SwiftUI foundation for the team's screenless bracelet. It preserves t
 1. Open `Smartify.xcodeproj` in Xcode. Select the **Smartify** scheme and an iPhone destination. Deployment target: iOS 17 or later; this project was built with Xcode 27.1.
 2. For a physical iPhone, select your development team in **Signing & Capabilities** and enable Developer Mode on the phone. Install and test the signed app on your team’s iPhone.
 3. Run. Tap **Get started** on the welcome screen. Real-device mode is the default. Open **Bracelet → Scan for bracelet**, select the bracelet, then tap **Test vibration**. Device ID, mode, protocol and pattern version are in **Bracelet → Device details**.
-4. Build the matching [unified bracelet firmware](../../firmware/SmartifyBracelet/README.md). Open its phone window with serial `setup`. The prototype's `ble_patterns.ino` uses a different characteristic layout.
+4. The standalone `bracelet/src/ble_patterns.cpp` prototype connects directly while powered by battery. For device information, event sync and phone alerts, build the [unified bracelet firmware](../../firmware/SmartifyBracelet/README.md) and open its phone window with serial `setup`.
 
 To try the flow without hardware in a Debug build, open **Home → Settings → Demo mode**. A persistent label identifies simulation. Return to **Bracelet**, scan, connect and test. Debug simulation uses a local mock transport. Release builds use the real BLE transport.
 
 The app accepts pattern versions 1 and 2. **Test vibration** sends value 2: medium for five seconds on version 2, or the original short doorbell preview on version 1. `PreviewTransaction.begin(..., pattern:)` also supports `.slow` and `.fast` on version 2. The UI retains one test button.
+
+The standalone prototype appears as **Prototype bracelet**. The app reads its vibration-code characteristic, then sends the one-byte medium command. **Command sent** means the Bluetooth write was acknowledged; check the motor for vibration. Disconnect sends code 0 to stop. Device information, event sync and phone notifications require the unified firmware. Saved history is retained and returns after the prototype disconnects.
 
 Home shows connection status and recent events. History contains the complete saved record. Alarms manages iPhone alarm schedules. Bracelet contains connection, sync and vibration controls.
 
@@ -25,7 +27,7 @@ Drag the model to rotate it and pinch to zoom. A gesture that starts on the mode
 
 ## Implementation status
 
-- Implemented: service-filtered discovery; explicit selection; connection/discovery timeout; characteristic validation; notification subscription; DeviceInfo read/refresh; one serialized PREVIEW write; correlated Result; timeout/disconnect/radio cleanup; paired ANCS opt-in, background connection and restoration; explicit development simulation.
+- Implemented: service-filtered discovery; explicit selection; connection/discovery timeout; characteristic validation; standalone prototype vibration commands; notification subscription; DeviceInfo read/refresh; one serialized PREVIEW write; correlated Result; timeout/disconnect/radio cleanup; paired ANCS opt-in, background connection and restoration; explicit development simulation.
 - Matching bench firmware supplied: phone service, bounded setup, finite trigger scheduler, duplicate suppression and cancellation. Pending: physical motor measurement, real-radio validation, physical setup gesture and household sensor recovery. Measure motor output during the joint bench test.
 - Receiver status snapshots and retained events sync after connection and on **Sync now**. Firmware without event sync shows **Refresh** for device information. Home shows the last sync and three recent events; saved history remains available offline. Real sensor reception and independent bracelet alarm scheduling remain planned. See [event sync](../../docs/Event-Sync.md).
 - English interface, native Dynamic Type, VoiceOver labels, system Reduce Motion and restrained SF Symbols. Next: physical-device and assistive-technology testing.

@@ -6,6 +6,7 @@ enum BraceletDestination: Hashable {
 
 struct DevicesView: View {
     @EnvironmentObject private var bracelet: BraceletStore
+    @State private var firmwareHelp = false
     var body: some View {
         List {
             Section {
@@ -18,7 +19,12 @@ struct DevicesView: View {
                     if !bracelet.isReady, !bracelet.message.isEmpty {
                         Text(bracelet.message).font(.subheadline).foregroundStyle(SmartifyStyle.silver)
                     }
-                    if !bracelet.isReady {
+                    if bracelet.phase == .firmwareUpdate {
+                        Button("Update instructions") { firmwareHelp = true }
+                            .buttonStyle(PrimaryAction()).accessibilityIdentifier("firmware-help")
+                        Button("Scan again") { bracelet.scan() }
+                            .frame(minHeight:44).accessibilityIdentifier("scan-button")
+                    } else if !bracelet.isReady {
                         Button(bracelet.working ? "Cancel" : "Scan for bracelet") {
                             if bracelet.working { bracelet.disconnect() } else { bracelet.scan() }
                         }.buttonStyle(PrimaryAction()).accessibilityIdentifier("scan-button")
@@ -42,7 +48,21 @@ struct DevicesView: View {
                     }.listRowBackground(SmartifyStyle.surface)
                 }
             }
-            if let device = bracelet.device, bracelet.isReady {
+            if bracelet.isPrototype, bracelet.isReady {
+                Section {
+                    Text("Prototype bracelet").font(.subheadline).foregroundStyle(SmartifyStyle.silver)
+                    Button { bracelet.preview() } label: {
+                        Label(bracelet.pending ? "Sending…" : "Test vibration",systemImage:"waveform.path").frame(minHeight:44)
+                    }.disabled(!bracelet.canPreview).accessibilityIdentifier("test-vibration")
+                    if bracelet.outcome != .idle {
+                        Text(bracelet.previewMessage).font(.subheadline).foregroundStyle(SmartifyStyle.silver)
+                            .accessibilityIdentifier("preview-status")
+                    }
+                    Button("Disconnect") { bracelet.disconnect() }.frame(minHeight:44).accessibilityIdentifier("disconnect")
+                } footer: {
+                    Text("Vibration runs for 5 seconds. Event sync and phone notifications need updated bracelet firmware.")
+                }.listRowBackground(SmartifyStyle.surface)
+            } else if let device = bracelet.device, bracelet.isReady {
                 Section {
                     Button { bracelet.refresh() } label: {
                         Label(bracelet.syncing ? "Syncing…" : (bracelet.syncAvailable ? "Sync now" : "Refresh"),
@@ -87,12 +107,42 @@ struct DevicesView: View {
             }.listRowBackground(SmartifyStyle.surface)
         }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
             .foregroundStyle(SmartifyStyle.text).navigationTitle("Bracelet")
+            .sheet(isPresented:$firmwareHelp) {
+                FirmwareUpdateView {
+                    firmwareHelp=false
+                    bracelet.scan()
+                }
+            }
             .navigationDestination(for: BraceletDestination.self) { destination in
                 switch destination {
                 case .details: DeviceDetailsView()
                 case .signal: FindSignalView()
                 }
             }
+    }
+}
+
+private struct FirmwareUpdateView: View {
+    @Environment(\.dismiss) private var dismiss
+    let scan: () -> Void
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("Install the matching Smartify firmware using a computer.")
+                    Label("Connect the bracelet to your computer with USB.",systemImage:"1.circle")
+                    Label("Follow the firmware guide to upload the update and open Setup mode.",systemImage:"2.circle")
+                    Label("Keep your bracelet nearby, then scan again.",systemImage:"3.circle")
+                }.listRowBackground(SmartifyStyle.surface)
+                Section {
+                    Link("Firmware guide",destination:URL(string:"https://github.com/KenSu2003/Smartify/blob/feat/shared-platform-demo/firmware/SmartifyBracelet/README.md#upload-and-connect")!)
+                        .frame(minHeight:44)
+                    Button("Scan again",action:scan).frame(minHeight:44).accessibilityIdentifier("firmware-rescan")
+                }.listRowBackground(SmartifyStyle.surface)
+            }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
+                .foregroundStyle(SmartifyStyle.text).navigationTitle("Update bracelet").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Done") { dismiss() } } }
+        }
     }
 }
 
@@ -111,7 +161,12 @@ private struct DeviceDetailsView: View {
                 }.buttonStyle(.plain).accessibilityLabel("Explore bracelet in 3D")
             }.listRowBackground(SmartifyStyle.surface)
             Section("Device information") {
-                if let device = bracelet.device, bracelet.isReady {
+                if bracelet.isPrototype, bracelet.isReady {
+                    LabeledContent("Name",value:bracelet.deviceName)
+                    LabeledContent("Firmware",value:"Prototype")
+                    Text("Supports vibration tests. Device information and event sync require updated firmware.")
+                        .foregroundStyle(SmartifyStyle.silver)
+                } else if let device = bracelet.device, bracelet.isReady {
                     LabeledContent("Name", value: bracelet.deviceName)
                     LabeledContent("Device ID", value: device.sourceLabel).accessibilityIdentifier("device-id")
                     LabeledContent("Mode", value: device.mode.label)

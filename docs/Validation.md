@@ -1,4 +1,26 @@
-# Household integration — October 21, 2026
+# Battery-powered prototype connection — October 21, 2026
+
+The iPhone app now recognizes the standalone bracelet's single vibration-code characteristic. It connects in **Prototype bracelet** mode, sends a medium five-second vibration and sends stop before disconnecting. Unsupported profiles show update instructions. The existing visual design and English interface remain.
+
+| Check | Result |
+|---|---|
+| Swift core | 29 tests passed |
+| Full simulator UI | 25 tests passed, including prototype vibration, update instructions, event history, alarms, notifications and Welcome |
+| iPhone Release build | Passed with signing disabled |
+| Signed iPhone app | Built and installed on iPhone 16 |
+| Physical Bluetooth test | Connected to the battery-powered bracelet ending 1F18; vibration write acknowledged; disconnect completed |
+| Motor observation | User confirmed the requested five-second vibration after the separate startup buzz |
+| Firmware host tests | 13 executables passed with AddressSanitizer and UndefinedBehaviorSanitizer; startup also passed across timer rollover |
+| Unified Nano firmware build | 82,956 bytes flash; 13,172 bytes global RAM |
+| Visual check | Physical iPhone connection and vibration-result captures inspected |
+
+The first physical scan found no bracelet. After the user restarted the bracelet, the complete connection, vibration-request, history-status and disconnect test passed. The installed bracelet firmware stayed unchanged and the bracelet remained on battery power.
+
+Prototype tests cover all three command bytes, invalid readable states, acknowledgement timeout, late replies and disconnect during an outstanding write. Stop waits for the preview write acknowledgement before sending its own write. Repeated disconnect requests preserve that stop sequence.
+
+The unified firmware now retries BLE and motor initialization. Host tests cover failed startup, motor recovery, retained phone sessions and timer rollover. Physical startup recovery remains to be tested on that firmware. Device information, event synchronization, household alerts and ANCS require the unified firmware and the [hardware acceptance checks](Household-Alerts.md#hardware-acceptance).
+
+## Earlier household integration — October 21, 2026
 
 Doorbell, fire and sound broadcasts now reach the unified bracelet scheduler and event journal. The App keeps its design, displays the receiver state and labels fire events consistently.
 

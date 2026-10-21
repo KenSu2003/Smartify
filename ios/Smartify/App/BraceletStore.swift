@@ -10,6 +10,7 @@ import SmartifyCore
     @Published private(set) var deviceName = "Your bracelet"
     @Published private(set) var outcome: PreviewOutcome = .idle
     @Published private(set) var simulated = false
+    @Published private(set) var isPrototype = false
     @Published private(set) var syncing = false
     @Published private(set) var syncAvailable = false
     @Published private(set) var syncedThisConnection = false
@@ -32,7 +33,7 @@ import SmartifyCore
         let directory=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Smartify")
         return EventHistoryFile(url:directory.appendingPathComponent(simulated ? "simulated-events.json" : "bracelet-events.json"))
     }
-    var savedHistory: DeviceHistory? { historySource.flatMap { history.device($0) } }
+    var savedHistory: DeviceHistory? { isPrototype ? nil : historySource.flatMap { history.device($0) } }
     var receiverTitle: String {
         guard isReady, syncAvailable, syncedThisConnection else { return savedHistory == nil ? "Household alerts" : "Last known status" }
         guard let saved=savedHistory else { return "Household alerts" }
@@ -49,11 +50,12 @@ import SmartifyCore
     }
     private var transport: any BraceletTransport
     private var transaction = PreviewTransaction()
+    private var prototype = PrototypeLink()
     private var expiry: Task<Void, Never>?
     private var requestID: UInt32 = 0
-    var isReady: Bool { phase == .ready && device != nil }
+    var isReady: Bool { phase == .ready && (device != nil || isPrototype) }
     var pending: Bool { outcome == .waiting }
-    var canPreview: Bool { isReady && device?.canPreview == true && !pending && !syncing && !phoneNotificationBusy }
+    var canPreview: Bool { isReady && (isPrototype || device?.canPreview == true) && !pending && !syncing && !phoneNotificationBusy }
     var working: Bool { phase == .scanning || phase == .connecting }
     var statusTitle: String {
         switch phase {
@@ -62,6 +64,7 @@ import SmartifyCore
         case .connecting: "Connecting"
         case .unavailable: "Bluetooth unavailable"
         case .idle: "Not connected"
+        case .firmwareUpdate: "Firmware update needed"
         }
     }
     var connectionTitle: String {
@@ -89,8 +92,25 @@ import SmartifyCore
     }
     func refresh() { guard isReady, !pending, !syncing else { return }; transport.refresh() }
     func disconnect() { transport.disconnect() }
-    func background() { if !transport.keepsBackgroundConnection && (phase != .idle || !candidates.isEmpty) { disconnect() } }
+    func background() { if !transport.keepsBackgroundConnection && (isReady || working || !candidates.isEmpty) { disconnect() } }
     func preview() {
+        if isPrototype {
+            guard canPreview else { return }
+            do {
+                let data=try prototype.begin(.medium,now:ProcessInfo.processInfo.systemUptime)
+                outcome=prototype.outcome
+                expiry?.cancel()
+                expiry=Task { @MainActor [weak self] in
+                    do { try await Task.sleep(for:.seconds(3)) } catch { return }
+                    guard let self, !Task.isCancelled else { return }
+                    self.prototype.expire(now:ProcessInfo.processInfo.systemUptime)
+                    self.outcome=self.prototype.outcome
+                    if self.outcome == .unconfirmed { self.transport.disconnect() }
+                }
+                transport.write(data)
+            } catch { message=error.localizedDescription }
+            return
+        }
         guard canPreview, let device else { return }
         guard requestID < UInt32.max else { disconnect(); return }
         requestID += 1
@@ -118,6 +138,8 @@ import SmartifyCore
         case .status(let phase, let message):
             self.phase = phase; self.message = message
             if phase != .ready {
+                if isPrototype { prototype.disconnect(); outcome=prototype.outcome }
+                isPrototype=false
                 if syncing { syncMessage="Sync interrupted. Saved events are available."; syncFailure=syncMessage }
                 syncing=false; syncAvailable=false; syncedThisConnection=false
                 device = nil; deviceName = "Your bracelet"
@@ -125,11 +147,19 @@ import SmartifyCore
                 if transaction.isPending { transaction.disconnect(); outcome = transaction.outcome }
                 expiry?.cancel()
             }
-            if phase == .unavailable || (phase == .idle && message != "Choose your bracelet below.") { candidates = [] }
+            if phase == .unavailable || phase == .firmwareUpdate || (phase == .idle && message != "Choose your bracelet below.") { candidates = [] }
         case .found(let candidate):
             if let index = candidates.firstIndex(where: { $0.id == candidate.id }) { candidates[index] = candidate }
             else { candidates.append(candidate) }
+        case .prototypeReady(let name, let state):
+            do { try prototype.connect(state) }
+            catch { transport.disconnect(); return }
+            phase = .ready; isPrototype=true; device=nil; deviceName=name; candidates=[]
+            message="Vibration tests are available on this prototype."; outcome = .idle
+            syncAvailable=false; syncedThisConnection=false; syncFailure=nil
+            syncMessage="Event history is unavailable on this prototype."
         case .ready(let info, let name, let supportsSync):
+            isPrototype=false
             phase = .ready; device = info; deviceName = name; candidates = []
             message = ""
             historySource=info.sourceID; syncAvailable=supportsSync; syncedThisConnection=false; syncFailure=nil
@@ -168,7 +198,12 @@ import SmartifyCore
             } catch { transport.disconnect(); message = error.localizedDescription }
         case .phoneNotifications(let status): phoneNotifications = status
         case .phoneNotificationRequest(let busy, let message): phoneNotificationBusy = busy; phoneNotificationMessage = message
-        case .writeAcknowledged: transaction.writeAcknowledged()
+        case .writeAcknowledged:
+            if isPrototype {
+                prototype.acknowledge(now:ProcessInfo.processInfo.systemUptime)
+                outcome=prototype.outcome; expiry?.cancel()
+                if outcome == .unconfirmed { transport.disconnect() }
+            } else { transaction.writeAcknowledged() }
         }
     }
     #if DEBUG

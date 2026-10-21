@@ -34,6 +34,18 @@ The `nano33iot` profile installs its pinned dependencies on the first build. Int
 
 Setup closes after 30 seconds without a valid preview command or 60 seconds total. Nothing vibrates on boot.
 
+Startup gives the radio 750 ms before the first attempt. A failed BLE start calls `BLE.end()` and retries after 750 ms. Motor initialization follows radio startup and retries every 500 ms while alerts are idle. The phone can connect and sync while a missing motor is reported as unavailable; a recovered motor enables previews after the app refreshes device information.
+
+If upload reports **No device found**, double-press the board's RESET button to enter the bootloader. Run `arduino-cli board list` again and upload using the bootloader's current port.
+
+## Standalone prototype compatibility
+
+The standalone `bracelet/src/ble_patterns.cpp` prototype and this sketch advertise the same service UUID. The iPhone app supports both layouts. The standalone prototype uses one readable/writable vibration-code characteristic and works on battery power. Scan, select it and tap **Test vibration**. The app sends code 2 for five seconds and code 0 on disconnect. Codes 1 and 3 retain the slow and fast rhythms.
+
+The standalone protocol acknowledges Bluetooth writes. This unified sketch adds device information, command results, event sync and phone alerts. Those features require uploading this sketch to the bracelet.
+
+An unsupported characteristic layout shows **Firmware update needed** with a link to this guide. After uploading this sketch, send `setup` and scan again. Bluetooth discovery errors offer another scan.
+
 ## Patterns and interface
 
 | Command value | Rhythm | Period | Trigger window |

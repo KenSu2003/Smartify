@@ -51,6 +51,8 @@ uint8_t motorOwner=0;
 bool phoneMode=false;
 bool shutdownPending=false, wasSetup=false, serialWasOpen=false;
 uint32_t sourceID=0;
+uint32_t startupAt=0, radioAttemptAt=0, motorAttemptAt=0;
+bool radioAttempted=false, motorAttempted=false;
 uint32_t motorWasTrigger=0;
 uint64_t bootSession=0;
 char serialLine[16];
@@ -276,21 +278,10 @@ void receiveSensorEvent() {
   updateHousehold();
 }
 
-void setup() {
-  Serial.begin(115200); // Continue startup while the terminal connects.
-  Wire.begin();
-  motorReady=haptic.begin();
-  if (motorReady) {
-    haptic.useERM(); haptic.selectLibrary(1); haptic.setMode(DRV2605_MODE_INTTRIG);
-    haptic.setWaveform(0,14); haptic.setWaveform(1,0); haptic.stop();
-  }
-  phone=smartify::PhoneLink(motorReady,true);
-  phoneBond.load();
-  // The same SAMD21 identity word is used by the existing doorbell prototype.
-  // Check for duplicate source IDs during device enrollment.
-  sourceID=*(const volatile uint32_t*)0x0080A00C;
+void initializeRadio() {
   radioReady=BLE.begin();
-  if (!radioReady) return;
+  if (!radioReady) { BLE.end(); logLine("BLE startup failed; retrying"); return; }
+  bootSession=0;
   uint8_t nonce[8]={};
   if (HCI.leRand(nonce)==0) for(uint8_t i=0;i<8;++i) bootSession|=uint64_t(nonce[i])<<(8*i);
   identityReady=sourceID!=0 && bootSession!=0;
@@ -329,7 +320,39 @@ void setup() {
   }
 }
 
+void serviceStartup() {
+  const uint32_t now=millis();
+  if(!radioReady) {
+    if(uint32_t(now-startupAt)<750 || (radioAttempted && uint32_t(now-radioAttemptAt)<750)) return;
+    radioAttempted=true; radioAttemptAt=now;
+    initializeRadio();
+  }
+  if(!radioReady || motorReady || household.active() || phone.previewActive() || ancs.notifications.active() || ancs.discovering()) return;
+  if(motorAttempted && uint32_t(now-motorAttemptAt)<500) return;
+  motorAttempted=true; motorAttemptAt=now;
+  motorReady=haptic.begin();
+  if(!motorReady) { logLine("Motor unavailable; check I2C wiring. Retrying"); return; }
+  haptic.useERM(); haptic.selectLibrary(1); haptic.setMode(DRV2605_MODE_INTTRIG);
+  haptic.setWaveform(0,14); haptic.setWaveform(1,0); haptic.stop();
+  phone.setMotorReady(true); refreshInfo();
+  logLine("Motor ready");
+}
+
+void startBracelet(uint32_t deviceID) {
+  Serial.begin(115200);
+  Wire.begin();
+  sourceID=deviceID; startupAt=millis();
+  phone=smartify::PhoneLink(false,true);
+  phoneBond.load();
+}
+
+void setup() {
+  // The doorbell prototype uses this same SAMD21 identity word.
+  startBracelet(*(const volatile uint32_t*)0x0080A00C);
+}
+
 void loop() {
+  serviceStartup();
   eventClock.update(millis());
   updateHousehold();
   phone.tick(millis()); ancs.notifications.tick(millis()); applyMotor();

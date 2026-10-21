@@ -23,7 +23,7 @@ struct HomeView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Text(bracelet.isReady
                              ? "Your bracelet is connected."
-                             : "Connect to sync your latest events.")
+                             : bracelet.phase == .firmwareUpdate ? bracelet.message : "Connect to sync your latest events.")
                             .font(.subheadline).foregroundStyle(SmartifyStyle.silver)
                             .fixedSize(horizontal: false, vertical: true)
                         if bracelet.isReady {
@@ -35,7 +35,7 @@ struct HomeView: View {
                                 }.frame(minHeight: 44)
                             }.accessibilityIdentifier("home-connect")
                         } else {
-                            Button("Connect bracelet", action: showDevices)
+                            Button(bracelet.phase == .firmwareUpdate ? "View update instructions" : "Connect bracelet", action: showDevices)
                                 .buttonStyle(PrimaryAction()).accessibilityIdentifier("home-connect")
                         }
                     }.padding(20).background(SmartifyStyle.surface.opacity(0.9), in: RoundedRectangle(cornerRadius: 20))

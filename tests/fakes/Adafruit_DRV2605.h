@@ -6,7 +6,8 @@
 // Fake only the I2C boundary; record actual calls made by the production sketch.
 struct Adafruit_DRV2605 {
   std::vector<std::pair<uint32_t,bool>> transitions;
-  bool begin() { return true; }
+  unsigned beginCalls=0, beginFailures=0;
+  bool begin() { ++beginCalls; if(beginFailures) { --beginFailures; return false; } return true; }
   void useERM() {}
   void selectLibrary(int) {}
   void setMode(int) {}

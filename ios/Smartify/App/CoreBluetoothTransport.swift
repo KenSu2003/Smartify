@@ -35,6 +35,8 @@ import SmartifyCore
     private var retiring: Set<UUID> = []
     private var active: CBPeripheral?
     private var infoCharacteristic: CBCharacteristic?
+    private var prototypeCharacteristic: CBCharacteristic?
+    private var prototypeWrites = PrototypeWriteQueue()
     private var commandCharacteristic: CBCharacteristic?
     private var resultCharacteristic: CBCharacteristic?
     private var syncControl: CBCharacteristic?
@@ -155,13 +157,31 @@ import SmartifyCore
     }
     func write(_ data: Data) {
         guard !syncTransaction.active, desiredPhoneSetting == nil else { return }
+        if let c=prototypeCharacteristic, ready, let p=active, p.state == .connected {
+            guard data.count == 1, let value=data.first, (1...3).contains(value), prototypeWrites.beginPreview() else { return }
+            p.writeValue(data,for:c,type:.withResponse)
+            return
+        }
         guard ready, let p = active, p.state == .connected, let c = commandCharacteristic else {
             fail("The bracelet is no longer ready. Reconnect to try again."); return
         }
         p.writeValue(data, for: c, type: .withResponse)
     }
 
-    func disconnect() { manuallyPaused=true; cleanup(); onEvent?(.status(.idle, "Connect to sync events and try a vibration.")) }
+    func disconnect() {
+        manuallyPaused=true
+        if prototypeWrites.stopping { return }
+        if ready, let c=prototypeCharacteristic, let p=active, p.state == .connected {
+            ready=false
+            let sendStop=prototypeWrites.requestStop()
+            onEvent?(.status(.connecting,"Disconnecting…"))
+            if sendStop { p.writeValue(Data([0]),for:c,type:.withResponse) }
+            setTimeout(seconds:1) { [weak self] in self?.finishDisconnect() }
+        } else { finishDisconnect() }
+    }
+    private func finishDisconnect() {
+        cleanup(); onEvent?(.status(.idle,"Connect to sync events and try a vibration."))
+    }
 
     private func clearConnectionState() {
         phoneStatus=nil; phoneControl=nil; phoneSubscribed=false; lastPhoneStatus=nil
@@ -171,6 +191,7 @@ import SmartifyCore
         timer?.cancel(); timer=nil
         info=nil; ready=false; subscribed=false
         infoCharacteristic=nil; commandCharacteristic=nil; resultCharacteristic=nil
+        prototypeCharacteristic=nil; prototypeWrites=PrototypeWriteQueue()
     }
     private func cleanup() {
         reconnectForANCS=false; clearConnectionState()
@@ -183,6 +204,10 @@ import SmartifyCore
         active=nil; peripherals.removeAll()
     }
     private func fail(_ message: String) { cleanup(); onEvent?(.status(.idle, message)) }
+    private func requireFirmwareUpdate() {
+        cleanup()
+        onEvent?(.status(.firmwareUpdate, "Update your bracelet to connect to Smartify."))
+    }
     private func handshakeTimeout() {
         setTimeout(seconds: 12) { [weak self] in self?.fail("The bracelet did not finish connecting. Check its firmware and try again.") }
     }
@@ -196,7 +221,7 @@ import SmartifyCore
     private func becomeReady() {
         guard !ready, let info, subscribed, let p = active, commandCharacteristic != nil else { return }
         guard info.supportsPhoneNotifications == (phoneStatus != nil && phoneControl != nil) else {
-            fail("The phone alert interface is incomplete. Update bracelet firmware."); return
+            requireFirmwareUpdate(); return
         }
         if info.supportsPhoneNotifications && (!phoneSubscribed || lastPhoneStatus == nil) { return }
         timer?.cancel(); ready = true
@@ -277,31 +302,38 @@ import SmartifyCore
     }
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
         guard p === active else { return }
-        guard error == nil, let service = p.services?.first(where: { $0.uuid == serviceID }) else {
-            fail("This bracelet does not expose the Smartify phone service."); return
+        guard error == nil else { fail("Couldn’t read your bracelet. Scan again to reconnect."); return }
+        guard let service = p.services?.first(where: { $0.uuid == serviceID }) else {
+            requireFirmwareUpdate(); return
         }
         p.discoverCharacteristics([CBUUID(string: BraceletUUID.deviceInfo), CBUUID(string: BraceletUUID.command), CBUUID(string: BraceletUUID.result), CBUUID(string: SyncUUID.control), CBUUID(string: SyncUUID.snapshot), CBUUID(string: SyncUUID.event), CBUUID(string: PhoneNotificationUUID.status), CBUUID(string: PhoneNotificationUUID.control)], for: service)
     }
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard p === active, service.uuid == serviceID else { return }
+        guard error == nil else { fail("Couldn’t read your bracelet. Scan again to reconnect."); return }
         let chars = service.characteristics ?? []
-        guard error == nil,
-              let i = chars.first(where: { $0.uuid == CBUUID(string: BraceletUUID.deviceInfo) }), i.properties.contains(.read),
+        if chars.count == 1, let c=chars.first,
+           c.uuid == CBUUID(string:BraceletUUID.deviceInfo), c.properties.contains([.read,.write]) {
+            prototypeCharacteristic=c
+            p.readValue(for:c)
+            return
+        }
+        guard let i = chars.first(where: { $0.uuid == CBUUID(string: BraceletUUID.deviceInfo) }), i.properties.contains(.read),
               let c = chars.first(where: { $0.uuid == CBUUID(string: BraceletUUID.command) }), c.properties.contains(.write),
               let r = chars.first(where: { $0.uuid == CBUUID(string: BraceletUUID.result) }), r.properties.contains([.read, .notify]) else {
-            fail("The bracelet firmware is missing a required phone interface."); return
+            requireFirmwareUpdate(); return
         }
         let sc=chars.first { $0.uuid == CBUUID(string: SyncUUID.control) }
         let ss=chars.first { $0.uuid == CBUUID(string: SyncUUID.snapshot) }
         let se=chars.first { $0.uuid == CBUUID(string: SyncUUID.event) }
         let hasAny = sc != nil || ss != nil || se != nil
         if hasAny && !(sc?.properties.contains(.write) == true && ss?.properties.contains(.read) == true && se?.properties.contains(.read) == true) {
-            fail("The bracelet event sync interface is incomplete. Update its firmware."); return
+            requireFirmwareUpdate(); return
         }
         let ps=chars.first { $0.uuid == CBUUID(string:PhoneNotificationUUID.status) }
         let pc=chars.first { $0.uuid == CBUUID(string:PhoneNotificationUUID.control) }
         if (ps != nil || pc != nil) && !(ps?.properties.contains([.read,.notify]) == true && pc?.properties.contains(.write) == true) {
-            fail("The phone alert interface is incomplete. Update bracelet firmware."); return
+            requireFirmwareUpdate(); return
         }
         phoneStatus=ps; phoneControl=pc
         if let ps { p.setNotifyValue(true,for:ps); p.readValue(for:ps) }
@@ -322,7 +354,14 @@ import SmartifyCore
     func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
         guard p === active else { return }
         guard error == nil, let data = c.value else { fail("Could not read the bracelet. Reconnect to try again."); return }
-        if c === phoneStatus {
+        if c === prototypeCharacteristic {
+            do {
+                var link=PrototypeLink(); try link.connect(data)
+                optedIDs.remove(p.identifier)
+                timer?.cancel(); ready=true
+                onEvent?(.prototypeReady(p.name ?? "Smartify Bracelet",data))
+            } catch { requireFirmwareUpdate() }
+        } else if c === phoneStatus {
             do {
                 let status=try PhoneNotificationStatus.decode(data); lastPhoneStatus=status
                 onEvent?(.phoneNotifications(status))
@@ -332,6 +371,8 @@ import SmartifyCore
             } catch { fail(error.localizedDescription) }
         } else if c === infoCharacteristic {
             do { info = try DeviceInfo.decode(data); becomeReady() }
+            catch ProtocolError.unsupportedVersion { requireFirmwareUpdate() }
+            catch ProtocolError.unsupportedPattern { requireFirmwareUpdate() }
             catch { fail(error.localizedDescription) }
         } else if c === resultCharacteristic, ready { onEvent?(.result(data)) }
         else if ready, syncTransaction.active {
@@ -343,6 +384,17 @@ import SmartifyCore
     }
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
         guard p === active else { return }
+        if c === prototypeCharacteristic {
+            switch prototypeWrites.acknowledge() {
+            case .sendStop: p.writeValue(Data([0]),for:c,type:.withResponse)
+            case .stopped: finishDisconnect()
+            case .preview:
+                if error != nil { fail("The vibration command could not be sent. Reconnect to try again.") }
+                else { onEvent?(.writeAcknowledged) }
+            case .ignore: break
+            }
+            return
+        }
         if c === phoneControl {
             guard error == nil else { finishPhoneRequest("Pairing was not completed. Reconnect and allow Bluetooth pairing."); return }
             phoneWriteAcknowledged=true; completePhoneRequest()

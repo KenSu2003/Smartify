@@ -1,6 +1,46 @@
 import XCTest
 
 final class SmartifyUITests: XCTestCase {
+    @MainActor func testPrototypeConnectsAndSendsVibrationWithoutEventSync() {
+        continueAfterFailure=false
+        let app=launch("prototype")
+        connect(app)
+        XCTAssertFalse(app.staticTexts["device-last-sync"].exists)
+        XCTAssertFalse(app.buttons["sync-button"].exists)
+        XCTAssertTrue(app.buttons["test-vibration"].isEnabled)
+        app.buttons["test-vibration"].tap()
+        XCTAssertTrue(app.staticTexts["Command sent. Check your bracelet for vibration."].waitForExistence(timeout:4))
+        capture(app,"Prototype vibration sent")
+        app.tabBars.buttons["History"].tap()
+        XCTAssertTrue(app.staticTexts["Event history is unavailable on this prototype."].waitForExistence(timeout:3))
+        app.tabBars.buttons["Bracelet"].tap()
+        app.buttons["disconnect"].tap()
+        XCTAssertTrue(app.staticTexts["Not connected"].waitForExistence(timeout:3))
+    }
+    @MainActor func testPrototypeFirmwareOffersUpdateAndRescan() {
+        continueAfterFailure = false
+        let app=launch("incompatible", large:true)
+        app.tabBars.buttons["Bracelet"].tap()
+        app.buttons["scan-button"].tap()
+        XCTAssertTrue(app.buttons["connect-candidate"].waitForExistence(timeout:4))
+        app.buttons["connect-candidate"].tap()
+        XCTAssertTrue(app.buttons["firmware-help"].waitForExistence(timeout:4))
+        XCTAssertEqual(app.staticTexts["connection-status"].label,"Firmware update needed")
+        XCTAssertFalse(app.buttons["test-vibration"].exists)
+        XCTAssertFalse(app.buttons["connect-candidate"].exists)
+        capture(app,"Firmware update needed")
+        app.buttons["firmware-help"].tap()
+        XCTAssertTrue(app.navigationBars["Update bracelet"].waitForExistence(timeout:3))
+        for _ in 0..<5 {
+            if app.buttons["firmware-rescan"].isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.buttons["firmware-rescan"].isHittable,app.debugDescription)
+        capture(app,"Firmware update instructions")
+        app.buttons["firmware-rescan"].tap()
+        XCTAssertTrue(app.buttons["connect-candidate"].waitForExistence(timeout:4))
+        XCTAssertFalse(app.buttons["firmware-help"].exists)
+    }
     @MainActor private func launch(_ scenario: String = "normal", large: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--simulate-bracelet", "--scenario", scenario]

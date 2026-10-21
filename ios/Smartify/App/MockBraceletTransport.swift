@@ -25,7 +25,18 @@ import SmartifyCore
     func connect(_ id: UUID) {
         guard id == self.id else { return }
         onEvent?(.status(.connecting, "Connecting to your bracelet…"))
-        later { self.connected = true; self.publishInfo() }
+        later {
+            if self.scenario == "incompatible" {
+                self.onEvent?(.status(.firmwareUpdate, "Update your bracelet to connect to Smartify."))
+                return
+            }
+            if self.scenario == "prototype" {
+                self.connected=true
+                self.onEvent?(.prototypeReady("Smartify Bracelet",Data([0])))
+                return
+            }
+            self.connected = true; self.publishInfo()
+        }
     }
     private func publishInfo() {
         let bytes: [UInt8] = [1,3,0x78,0x56,0x34,0x12,1,2,3,4,5,6,7,8,scenario == "legacy" ? 2 : 6,0,scenario == "legacy" ? 1 : 2,phoneEnabled ? 4 : 2,0,0]
@@ -72,6 +83,11 @@ import SmartifyCore
     }
     func refresh() { if connected { publishInfo() } }
     func write(_ data: Data) {
+        if scenario == "prototype" {
+            guard connected, data == Data([2]) else { return }
+            later { self.onEvent?(.writeAcknowledged) }
+            return
+        }
         guard connected else { return }
         onEvent?(.writeAcknowledged)
         if scenario == "timeout" { return }

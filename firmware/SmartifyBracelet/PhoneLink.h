@@ -14,6 +14,7 @@ public:
   void enterPhone() { mode_=Mode::phone; }
   void leavePhone(uint32_t now) { mode_=Mode::setup; setupStart_=lastCommand_=now; }
   void cancelPreview() { preview_=motor_=false; }
+  void setMotorReady(bool ready) { motorReady_=ready; if(!ready) cancelPreview(); }
   void setConcurrentReceiver(bool ready) { concurrentReceiver_=ready; }
   void setExternalMotorBusy(bool busy) { externalBusy_=busy; }
   bool enterSetup(uint32_t now) {

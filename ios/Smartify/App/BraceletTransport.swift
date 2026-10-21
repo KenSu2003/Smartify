@@ -1,7 +1,7 @@
 import Foundation
 import SmartifyCore
 
-enum ConnectionPhase: Equatable { case idle, scanning, connecting, ready, unavailable }
+enum ConnectionPhase: Equatable { case idle, scanning, connecting, ready, unavailable, firmwareUpdate }
 struct BraceletCandidate: Identifiable, Equatable {
     let id: UUID
     let name: String
@@ -11,6 +11,7 @@ enum TransportEvent {
     case status(ConnectionPhase, String)
     case found(BraceletCandidate)
     case ready(DeviceInfo, String, Bool)
+    case prototypeReady(String, Data)
     case phoneNotifications(PhoneNotificationStatus)
     case phoneNotificationRequest(Bool, String?)
     case syncing
