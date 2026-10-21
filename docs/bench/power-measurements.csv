@@ -1,0 +1,13 @@
+board,source_id,firmware_commit,nina_version,state,supply_v,duration_s,average_ma,peak_ma,events_sent,events_received,max_latency_ms,trace_file,notes
+bracelet,,,,scanning,,,,,,,,,
+bracelet,,,,paired_idle,,,,,,,,,
+bracelet,,,,sound_slow,,,,,,,,,
+bracelet,,,,doorbell_medium,,,,,,,,,
+bracelet,,,,fire_fast,,,,,,,,,
+bracelet,,,,incoming_call,,,,,,,,,
+bracelet,,,,phone_notification,,,,,,,,,
+bracelet,,,,household_and_phone,,,,,,,,,
+doorbell,,,,idle,,,,,,,,,
+doorbell,,,,chime,,,,,,,,,
+acoustic,,,,idle,,,,,,,,,
+acoustic,,,,fire_detection,,,,,,,,,

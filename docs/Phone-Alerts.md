@@ -91,7 +91,7 @@ Status contains readiness and counts. Counts describe software decisions; measur
 | Household alert overlaps call | Household motor ownership wins; no delayed phone replay | Receiver integration and both signal traces |
 | Receiver plus phone radio load | Household reception, ANCS delivery and motor timing meet measured requirements | Two sensor nodes, phone, latency/loss measurements |
 
-The sensor receiver is not in this sketch. Integrate `setHouseholdPriority(true/false)` with the receiver’s motor ownership and feed verified events into `eventJournal.record`. Keep concurrent-alert capability bit 0 clear until those tests pass. Check that Smartify’s own event notification does not cause a second household vibration through ANCS.
+The household receiver controls motor ownership and records event outcomes. Run the [household matrix](Household-Alerts.md#hardware-acceptance) alongside these checks. Keep concurrent-alert capability bit 0 clear until those tests pass. Check that Smartify’s own event notification does not cause a second household vibration through ANCS.
 
 ## Sources
 

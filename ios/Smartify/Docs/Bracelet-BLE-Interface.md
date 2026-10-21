@@ -41,9 +41,9 @@ The app scans the `19B20000` phone service and validates the DeviceInfo role and
 | 17 | 1 | mode | `1` Normal, `2` Setup, `3` Recovering, `4` Phone alerts |
 | 18 | 2 | reserved | Zero |
 
-**Bit 1 enables finite preview.** Bit 0 represents concurrent sensor reception and requires testing on the installed Nano/NINA stack before it is enabled. The current bench value is `0x0006`: preview supported, concurrent reception unavailable. Unknown bits are rejected by this app version. Coordinate changes in both codebases before adding bits or changing the pattern version.
+**Bit 1 enables finite preview.** Bit 0 represents concurrent sensor reception and requires testing on the installed Nano/NINA stack before it is enabled. The current bench value is `0x0006`: preview supported, concurrent reception awaiting measurement. Unknown bits are rejected by this app version. Coordinate changes in both codebases before adding bits or changing the pattern version.
 
-The app permits PREVIEW in Setup or Phone alerts mode with bit 1 set. Normal/Recovering can be read but cannot be tested. Without bit 0, the app labels household alerts as unavailable during phone setup. Current firmware stops in Recovering mode with advertising off when setup ends. Restoring sensor reception is the next firmware integration.
+The app permits PREVIEW in Setup or Phone alerts mode with bit 1 set. Normal/Recovering can be read but cannot be tested. The App displays the receiver state from event sync. Device details shows concurrent reception as awaiting a hardware test while bit 0 is clear. Sensor scanning continues when setup ends; phone advertising stops until the next setup request or persistent phone mode.
 
 Example, ID `12345678`, boot session `0807060504030201`, setup/preview enabled:
 
@@ -85,7 +85,7 @@ All rhythms use DRV2605L effect 14, ERM and library 1. Playback starts with GO a
 
 The prototype's one-byte/ASCII characteristic at `19B20001` is now read-only DeviceInfo. Send the full 20-byte command to `19B20002`. Value 0 is INVALID; disconnect or exit setup to stop. A new request during playback returns BUSY. An identical duplicate returns its cached Result without restarting playback.
 
-Use a nonblocking elapsed-time scheduler. Validate the full packet and mode before actuation. Accept one preview at a time. Return BUSY during a higher-priority household alert or another active preview; household alerts take priority. On disconnect, stop the preview and close setup. The future sensor receiver should then restore reception. An accepted Result records command acceptance even if the preview is later interrupted.
+Use a nonblocking elapsed-time scheduler. Validate the full packet and mode before actuation. Accept one preview at a time. Return BUSY during a higher-priority household alert or another active preview; household alerts take priority. On disconnect, stop the preview and close setup. The sensor scan continues through phone disconnect. An accepted Result records command acceptance even if the preview is later interrupted.
 
 ## Result
 

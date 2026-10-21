@@ -16,7 +16,7 @@ Review regressions cover a backlog beyond 128 UIDs, nested BLE callbacks, stale 
 
 The first switch test tapped the row center. Targeting the switch control completed enable, background and disable checks. The native switch implementation was unchanged for this correction.
 
-Physical ANCS pairing, NINA encryption, notification permissions, locked-phone delivery, radio coexistence and motor output require the [hardware matrix](Phone-Alerts.md#hardware-acceptance). The sensor receiver still needs integration through the priority and event-journal hooks.
+Physical ANCS pairing, NINA encryption, notification permissions, locked-phone delivery, radio coexistence and motor output require the [hardware matrix](Phone-Alerts.md#hardware-acceptance). The household integration below adds sensor reception; physical coexistence remains part of the bench matrix.
 
 ## iPhone alarms and notifications — October 20, 2026
 

@@ -13,7 +13,7 @@ Prepare an iPhone with iOS 17+, a Mac with Xcode, and a USB connection to the bo
 3. Open `ios/Smartify/Smartify.xcodeproj`, select the Smartify scheme, select your development team under Signing & Capabilities, and select the connected iPhone. Complete the trust and Developer Mode prompts on the iPhone. Run the app. Device installation requires a signed build.
 4. Open a serial monitor at 115200 baud, with newline line endings. The firmware prints its bench status. `status` repeats the information. If the motor is unavailable, connection and information reading remain possible but testing is disabled. A radio/identity failure prevents advertising.
 5. Type `setup`. In the app open **Bracelet → Scan for bracelet → Smartify Bracelet**. Open **Device details** and verify Device ID against the serial source ID.
-6. Let the initial sync finish. A fresh board reports receiver unavailable and zero events. Tap **Test vibration** once: version 2 plays medium for five seconds. During playback, tap **Sync now**; it should finish with the same event count while playback continues. Record the COMMAND, matching RESULT and physical waveform. Serial diagnostics flush after playback; a full 12-record queue reports dropped diagnostics later.
+6. Let the initial sync finish. A fresh board reports its scan state and zero events. Tap **Test vibration** once: version 2 plays medium for five seconds. During playback, tap **Sync now**; it should finish with the same event count while playback continues. Record the COMMAND, matching RESULT and physical waveform. Serial diagnostics flush after playback; a full 12-record queue reports dropped diagnostics later.
 7. Tap **Disconnect**, or type `exit`. The firmware stops its preview and advertising. A new `setup` command is required for another connection. There is no automatic vibration replay.
 
 Setup closes after 30 seconds without a valid command, or 60 seconds total. Reads do not extend it; reconnecting/retyping setup cannot extend an existing window. The planned user flow replaces serial input with a physical setup gesture.
@@ -41,7 +41,7 @@ The expected cycles are slow 600 ms, medium 300 ms and fast 150 ms. Each cycle t
 | Scan/connect/read | Correct service and physical identity; Result subscription succeeds | Pending physical bench |
 | Each of three patterns | One request, correlated OK, measured five-second rhythm | Pending physical bench |
 | Sync during preview | Successful snapshot; same history; playback completes on time | Host-tested; real radio pending |
-| Fresh-board sync | Valid empty snapshot; receiver unavailable; saved sync time advances | Host/core-tested; real radio pending |
+| Fresh-board sync | Valid empty snapshot; scan state reported; saved sync time advances | Host/core-tested; real radio pending |
 | Same request ID, identical bytes | Cached result; no second vibration | Host-tested; physical injection pending |
 | Same ID with changed bytes or old evicted ID | INVALID; no actuation | Host-tested; physical injection pending |
 | Request while preview is active | BUSY; no unbounded queue | Host-tested; physical injection pending |

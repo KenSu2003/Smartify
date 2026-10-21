@@ -32,7 +32,7 @@ The integration code is organized under `ios`, `firmware`, `web` and `scripts`. 
 
 ## Event and status sync
 
-The native iPhone app now syncs receiver status and the last 32 bracelet events after connection. It stores complete batches, shows three recent events on Home and keeps saved history available offline. See [event sync and hardware acceptance](docs/Event-Sync.md). The firmware supplies the journal and BLE interface; the sensor receiver must call its ingestion API to produce real household events.
+The native iPhone app now syncs receiver status and the last 32 bracelet events after connection. It stores complete batches, shows three recent events on Home and keeps saved history available offline. See [event sync and hardware acceptance](docs/Event-Sync.md). The firmware receives numbered sensor broadcasts, schedules household vibrations and records their outcomes. See [household firmware, build steps and hardware checks](docs/Household-Alerts.md).
 
 ## Calls and app notifications
 
@@ -42,9 +42,9 @@ Enable **Phone alerts** in **Home → Settings → Notifications → Calls & app
 
 **iPhone:** service-filtered discovery, explicit device selection, DeviceInfo read, Result subscription, automatic event sync, persistent history, one serialized vibration command, timeout/disconnect cleanup, opt-in ANCS connections in the background, and a Debug simulation mode. Release uses the real BLE transport. All interface text is English.
 
-**Bracelet firmware:** bounded setup, eight phone-service characteristics, three manual vibration patterns, event sync and paired ANCS notifications. Calls preempt ordinary phone alerts. The firmware filters repeated UIDs, coalesces bursts, stores one phone bond and stops phone playback on disconnect. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted preview command or eligible shared notification. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
+**Bracelet firmware:** bounded setup, eight phone-service characteristics, household reception, three vibration patterns, event sync and paired ANCS notifications. Calls preempt ordinary phone alerts. The firmware filters repeated UIDs, coalesces bursts, stores one phone bond and stops phone playback on disconnect. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted sensor event, preview command or eligible shared notification. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
 
-**Next integration work:** household sensor reception and recovery, central/peripheral concurrency tests, persistent alarms and the physical setup gesture. Use the bench guide to measure motor output and radio behavior.
+**Next hardware work:** assemble the nodes, measure radio concurrency, classifier accuracy, motor output and power. Independent bracelet alarms and the physical setup gesture remain planned. Use the bench guide to measure motor output and radio behavior.
 
 ## Reproduce checks
 
@@ -55,6 +55,7 @@ sh scripts/test_firmware.sh
 python3 scripts/check_protocol.py
 python3 scripts/check_event_protocol.py
 sh scripts/build_firmware.sh
+sh scripts/build_sensor_nodes.sh
 ```
 
 Requirements: C++11 compiler with Address/UndefinedBehavior sanitizers, Python 3, Xcode/Swift, Arduino CLI. The firmware build uses `firmware/SmartifyBracelet/sketch.yaml` to pin SAMD 1.8.14, ArduinoBLE 1.4.1, DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0. Optional environment variables: `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE`, `SMARTIFY_FIRMWARE_BUILD`. Build outputs default to `/tmp`.

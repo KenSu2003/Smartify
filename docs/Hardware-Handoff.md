@@ -21,24 +21,24 @@ Build the [unified sketch](../firmware/SmartifyBracelet/README.md). It uses patt
 1. Confirm the Nano 33 IoT, NINA version, supply, ERM motor and driver wiring. The driver uses library 1 and effect 14. Confirm its drive voltage against the motor rating.
 2. Measure all three five-second rhythms: 600/300/150 ms periods, with GO during each first half-cycle. Record the physical waveform, intensity, I2C/radio latency and disconnect stopping.
 3. Select the setup button, GPIO and gesture. Call `enterSetup` from that gesture. An active setup window keeps its original deadline.
-4. Add the sensor receiver and alert arbiter. Call `setHouseholdPriority(true)` before a household alert takes control of the motor and `setHouseholdPriority(false)` when it ends. Phone-alert mode retains its link while suppressing phone playback.
-5. Restore sensor reception after setup. Enter Normal mode after validating the sensor, subscribing and reading fresh state. Measure the proposed ten-second recovery target. With phone alerts off, the current firmware stays in Recovering mode with advertising off.
-6. Test central/peripheral concurrency before enabling capability bit 0. Bit 1 enables finite preview; bit 2 identifies the paired phone-alert interface.
+4. Upload the doorbell and acoustic variants and run the [household acceptance matrix](Household-Alerts.md#hardware-acceptance). Verify source IDs, all three patterns, priority, repeat delivery and sync.
+5. Measure node-to-motor latency, packet loss and phone coexistence with the installed NINA firmware. Record power using the supplied CSV template.
+6. Enable `SMARTIFY_CONCURRENT_RADIO_VERIFIED` only after the concurrent-radio checks pass. Bit 1 enables finite preview; bit 2 identifies the paired phone-alert interface.
 
 ## Event journal integration
 
-The [event sync interface](Event-Sync.md) is implemented. Feed verified sensor events into `eventJournal.record` and update receiver state from the real receiver. Its default is unavailable. Test actual node identity/session counters, duplicate delivery, buffer overflow, interrupted sync, board reboot and receiver recovery using the acceptance table in that document. Sync does not activate the motor or extend setup deadlines.
+The [event sync interface](Event-Sync.md) is implemented. `HouseholdAlerts` now feeds received events and final outcomes into `eventJournal.record`. Scan startup controls receiver state. Test actual node identity/session counters, duplicate delivery, buffer overflow, interrupted sync, board reboot and receiver recovery using the acceptance table in that document. Sync does not activate the motor or extend setup deadlines.
 
 Sync remains available during a preview. A fresh board returns an empty snapshot. Manual previews do not create household event records.
 
 ## Integration order
 
-Run the phone-link bench tests, then add the setup gesture and sensor receiver. Measure and agree the vibration patterns before updating the teaching animation. Bracelet time synchronization, independent alarm scheduling and daily reminder configuration remain planned after those steps.
+Run the phone-link and household bench matrices, then select the setup gesture. Measure and agree the vibration patterns before updating the teaching animation. Bracelet time synchronization, independent alarm scheduling and daily reminder configuration remain planned after those steps.
 
 ## iPhone alarms and phone notifications
 
 The phone team has implemented system iPhone alarms on iOS 26+ while retaining the app's iOS 17 minimum. When enabled for an alarm, bracelet vibration requires Smartify in the foreground and a connected, ready bracelet. It uses the existing preview command, with the medium five-second pattern on version 2. Phone-alert mode retains the connection in the background; ordinary setup sessions disconnect. iPhone alarms continue through AlarmKit. Independent bracelet scheduling still needs firmware support.
 
-Event notifications are delivered after a completed sync is saved, when enabled and authorized. Only new event IDs with an age from zero through 30 seconds qualify. Continuous background household alerts still need receiver and radio integration.
+Event notifications are delivered after a completed sync is saved, when enabled and authorized. Only new event IDs with an age from zero through 30 seconds qualify. Household events reach the bracelet directly. The phone reads them after connection or Sync now.
 
 ANCS pairing, one-phone bond storage, continuous connection, category vibration, priority and deduplication are implemented. Run the [phone-alert hardware matrix](Phone-Alerts.md#hardware-acceptance) to validate NINA encryption, locked-phone delivery and motor output.

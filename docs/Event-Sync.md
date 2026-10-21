@@ -48,7 +48,7 @@ For a nonempty snapshot, oldest sequence = newest − count + 1. Snapshot fields
 | Bytes | Field |
 |---|---|
 | 0 | Version: 1 |
-| 1 | Kind: 1 doorbell, 2 smoke, 3 sound |
+| 1 | Kind: 1 doorbell, 2 fire (legacy enum: smoke), 3 sound |
 | 2 | Outcome: 0 received, 1 vibration started, 2 interrupted |
 | 3 | Reserved: zero |
 | 4–7 | Bracelet event sequence |
@@ -74,26 +74,17 @@ After a preview Result arrives, sync can run while the bracelet finishes its fiv
 
 ## Sensor receiver integration
 
-Call from the main loop after validating the sensor identity and deciding how to handle its alert:
+The [household receiver](Household-Alerts.md) validates advertisements and feeds `HouseholdAlerts`. The scheduler calls `eventJournal.record(source, sourceBoot, eventID, kind, outcome, receivedAt)` once playback ends, is interrupted or is skipped. The event age uses the original receipt time. The snapshot remains immutable during playback and ingestion.
 
-```cpp
-eventJournal.setReceiver(smartify::ReceiverState::ready);
-bool added = eventJournal.record(sensorSourceID, sensorBootSession,
-                                 sensorEventID, 1, 1,
-                                 eventClock.update(millis()));
-```
+Ready means BLE scanning started successfully. A failed start reports Recovering and retries while the motor is idle. Capability bit 0 separately records measured radio coexistence and stays clear by default. `ExtendedMillis::update` runs each loop to extend the 32-bit timer. Journal sequence IDs stop at UINT32_MAX and set the exhaustion flag.
 
-Use the source node's nonzero boot/session ID and event counter. Record each event once, after its outcome is known. Repeated `(source, source boot, event ID)` tuples within the 32 retained records are ignored. Deduplication is bounded by that retained window. The journal does not schedule or drive the motor. The alert arbiter still owns priority and `phone.setPriorityAlert(...)`.
-
-Set receiver state to recovering during reconnection, offline after a confirmed connection loss, and ready only after validating a sensor and receiving fresh state. The supplied bench image defaults to unavailable because its sensor receiver is not integrated. `ExtendedMillis::update` runs every main-loop iteration and must run at least once per 32-bit millis wrap period. Sequence IDs stop at UINT32_MAX and set the exhaustion flag instead of wrapping.
-
-Phone setup still expires after 30 seconds without a valid preview command or 60 seconds total. Sync traffic does not extend these windows. Connect and start sync promptly after opening setup. Capability bit 0 stays clear until sensor/phone radio concurrency is measured.
+Phone setup expires after 30 seconds without a valid preview or 60 seconds total. Sync does not extend these windows. Persistent phone-alert mode has no setup deadline. Manual previews create no household event records.
 
 ## Local storage and display
 
 Hardware history is stored in Application Support/Smartify/bracelet-events.json. Debug simulation uses simulated-events.json. No history is sent to a server. A record is identified by bracelet source ID, bracelet boot session and event sequence. Conflicting data under an existing identity is rejected. A restart retains earlier phone records under their original boot identities.
 
-On disconnect or app relaunch, the homepage labels the receiver report **Last known status** and displays its sync time. A connected phone with concurrent-alert capability disabled shows **Alerts paused** when its saved receiver report was ready. The app does not equate a phone connection with working household alerts.
+On disconnect or app relaunch, the homepage labels the receiver report **Last known status** and displays its sync time. A connected phone shows the receiver state from its latest saved snapshot. **Device details** separately shows whether concurrent reception has passed its hardware test.
 
 Home shows the three most recent events; the History tab shows the saved record. **Bracelet → Find signal** uses local sample playback and does not write events or send device commands.
 
@@ -103,7 +94,7 @@ Disk-write failures preserve the last saved history and report that the new batc
 
 | Test | Procedure | Record |
 |---|---|---|
-| Empty board | Open setup, connect an iPhone | Receiver unavailable, zero events, successful sync |
+| Empty board | Open setup, connect an iPhone | Scan state, zero events, successful sync |
 | Actual doorbell | Receiver records a verified event, then connect | Matching source/event IDs, one row, correct outcome |
 | Repeat delivery | Deliver the same sensor tuple twice | One bracelet record and one phone row |
 | New event during sync | Add an event after begin | First snapshot unchanged; next sync includes the event |
@@ -114,4 +105,4 @@ Disk-write failures preserve the last saved history and report that the new batc
 | Radio timing | Read 32 records with normal interference | Duration, errors, retries by user and setup-window interaction |
 | Motor coexistence | Start household alert while preview is active | Preview cancelled; alert arbiter controls motor; outcome matches command trace |
 
-Run `sh scripts/test_firmware.sh`, `python3 scripts/check_event_protocol.py`, the existing protocol check and native UI tests before recording bench results. Flashing, sensor integration and physical measurements are performed on the team's hardware.
+Run `sh scripts/test_firmware.sh`, `python3 scripts/check_event_protocol.py`, the existing protocol check and native UI tests before recording bench results. Flashing and physical measurements are performed on the team's hardware.
