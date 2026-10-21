@@ -177,11 +177,14 @@ void setupBle() {
   uint32_t id = *(volatile uint32_t*)0x0080A048;  // SAMD21 unique ID word
   snprintf(bleName, sizeof(bleName), "SMARTIFY-BR-%08lX", (unsigned long)id);
 
-  // Retry until the NINA module is ready (never blocks on USB).
+  // Give the NINA module time to boot after power-up, then retry until it
+  // answers (never blocks on USB). Failure signal: 2 quick LED blinks.
+  delay(750);
   while (!BLE.begin()) {
     Serial.println("BLE.begin failed, retrying...");
-    blinkLed(1, 60, 60);
-    delay(500);
+    BLE.end();
+    blinkLed(2, 60, 100);
+    delay(750);
   }
 
   BLE.setDeviceName(bleName);
@@ -211,15 +214,17 @@ void setup() {
   blinkLed(3, 150, 150);
   delay(100);
 
+  // Start BLE first, before other hardware work, so NINA init is clean.
+  setupBle();
+
   // Retry until the driver answers instead of freezing on one failed attempt.
+  // Failure signal: 1 quick LED blink.
   while (!haptic.begin()) {
     Serial.println("DRV2605L not found. Check 3V3, GND, SDA (A4), and SCL (A5).");
     blinkLed(1, 60, 60);
-    delay(250);
+    delay(500);
   }
   configureHaptic();
-
-  setupBle();
 
   // Ready indicator: one short buzz.
   startPulse();
