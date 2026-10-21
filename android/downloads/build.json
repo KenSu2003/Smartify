@@ -1,0 +1,8 @@
+{
+  "version": "0.1.0",
+  "sourceCommit": "352709ba7d696f1669a6db4e058f2ab5b95d2fb2",
+  "sha256": "99517604175e7b227c802fff032a2476a091aff934bacd0656d20fe855e1ccad",
+  "variant": "debug",
+  "minimumAndroid": "8.0",
+  "targetAPI": 36
+}
