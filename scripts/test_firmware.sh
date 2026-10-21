@@ -13,7 +13,7 @@ trap 'rm -rf "$task_build"' EXIT HUP INT TERM
   "$task_root/tests/event_journal.cpp" -o "$task_build/event-tests"
 "$task_build/event-tests"
 
-for task_test in phone_notifications phone_mode household_alerts sensor_ingress sensor_events; do
+for task_test in phone_notifications phone_mode household_alerts sensor_ingress sensor_events ancs_app_filter; do
   "${CXX:-c++}" -I "$task_root/firmware/libraries/SmartifySensors/src" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
     "$task_root/tests/$task_test.cpp" -o "$task_build/$task_test"
   "$task_build/$task_test"

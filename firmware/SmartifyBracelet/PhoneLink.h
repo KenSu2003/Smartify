@@ -44,10 +44,10 @@ public:
     pulseCycle_=cycle; motor_=on;
   }
   // The alert arbiter calls this before taking control of the motor.
-  // Stop the phone preview and exit setup so the alert can run.
+  // Keep the connection and its deadline while household playback owns the motor.
   void setPriorityAlert(bool active) {
     priorityAlert_=active;
-    if (active) { if(mode_==Mode::phone) cancelPreview(); else disconnect(); }
+    if (active) cancelPreview();
   }
   Reply command(const uint8_t* bytes,size_t size,uint32_t now) {
     tick(now);

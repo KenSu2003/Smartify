@@ -5,11 +5,11 @@ namespace smartify {
 class HouseholdAlerts {
 public:
   explicit HouseholdAlerts(EventJournal& journal):journal_(journal) {}
-  bool receive(const SensorPacket& p,uint64_t now,bool motorReady) {
+  bool receive(const SensorPacket& p,uint64_t now,bool motorReady,uint64_t receivedAt=UINT64_MAX) {
     if(!p.valid() || !p.kind || !accept(p)) return false;
     tick(now);
-    Pending incoming{p,now};
-    if(!motorReady) { record(incoming,0); return true; }
+    Pending incoming{p,receivedAt==UINT64_MAX?now:receivedAt};
+    if(!motorReady || now-incoming.at>=10000) { record(incoming,0); return true; }
     if(!active_) start(incoming,now);
     else if(priority(p.kind)>priority(current_.packet.kind)) { finish(2); start(incoming,now); }
     else if(count_<queue_.size()) queue_[count_++]=incoming;

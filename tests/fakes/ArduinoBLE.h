@@ -15,11 +15,13 @@ struct BLEDevice {
  BLECharacteristic characteristic(const char* uuid);
 };
 struct RemoteCharacteristic {
- std::array<uint8_t,32> data{}; size_t length=0;
+ std::array<uint8_t,64> data{}; size_t length=0;
+ void (*onWrite)(const uint8_t*,size_t)=nullptr;
+ bool writable=true;
  void (*handler)(BLEDevice,BLECharacteristic)=nullptr;
  bool subscribeOK=true; unsigned subscriptions=0;
 };
-extern std::shared_ptr<RemoteCharacteristic> fakeSource,fakeChanged;
+extern std::shared_ptr<RemoteCharacteristic> fakeSource,fakeChanged,fakeData,fakeControl;
 extern void (*duringSubscribe)();
 extern void (*duringPaired)();
 extern void (*duringDiscovery)();
@@ -30,7 +32,8 @@ struct BLECharacteristic {
  BLECharacteristic(const char*,int,int,bool) {}
  explicit BLECharacteristic(std::shared_ptr<RemoteCharacteristic> r):remote(r) {}
  explicit operator bool() const { return bool(remote); }
- int writeValue(const uint8_t* p,size_t n) { std::memcpy(data.data(),p,n); length=n; return 1; }
+ int writeValue(const uint8_t* p,size_t n,bool=true) { if(remote) { if(remote->onWrite) remote->onWrite(p,n); return remote->writable; } std::memcpy(data.data(),p,n); length=n; return 1; }
+ bool canWrite() { return remote && remote->writable; }
  int readValue(uint8_t* p,size_t n) { size_t size=length<n?length:n; std::memcpy(p,data.data(),size); return int(size); }
  const uint8_t* value() const { return remote?remote->data.data():data.data(); }
  int valueLength() const { return int(remote?remote->length:length); }
@@ -73,4 +76,4 @@ struct FakeBLE {
 extern FakeBLE BLE;
 inline bool BLEDevice::connected() const { return BLE.linked; }
 inline bool BLEDevice::discoverAttributes() { ++BLE.discoveries; if(duringDiscovery) duringDiscovery(); return BLE.discoveryOK; }
-inline BLECharacteristic BLEDevice::characteristic(const char* uuid) { return BLECharacteristic(!strcmp(uuid,"2A05")?fakeChanged:fakeSource); }
+inline BLECharacteristic BLEDevice::characteristic(const char* uuid) { return BLECharacteristic(!strcmp(uuid,"2A05")?fakeChanged:!strcmp(uuid,"22EAC6E9-24D6-4BB5-BE44-B36ACE7C7BFB")?fakeData:!strcmp(uuid,"69D1D8F3-45E1-49A8-9821-9BBDFDAAD9D9")?fakeControl:fakeSource); }

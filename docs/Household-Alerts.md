@@ -63,7 +63,7 @@ Legacy `SMARTIFY-XXXXXXXX-000/001/002/003` names mean idle/fire/doorbell/sound. 
 
 ## Receiver state
 
-The receiver starts at boot and scans during phone connections. A successful scan start reports **Listening for alerts**. This describes the scan process; it does not count reachable sensors. A scan startup failure reports Recovering and retries after five seconds while the motor is idle. Sensor callbacks enqueue bounded data; the main loop schedules the motor. USB output, bond writes and ANCS discovery wait until motor playback ends.
+The receiver starts at boot and scans during phone connections. A successful scan start reports **Listening for alerts**. This describes the scan process; it does not count reachable sensors. A scan startup failure reports Recovering and retries after five seconds while the motor is idle. Sensor callbacks enqueue bounded data with their receipt time; the main loop schedules the motor. Events older than ten seconds are recorded without playback. USB output, bond writes and ANCS attribute requests wait until motor playback ends. An ordinary setup connection stays open while a household alert owns the motor; its original setup deadline still applies.
 
 Capability bit 0 still means measured concurrent reception. Its default is clear. After the radio matrix below passes, set `SMARTIFY_CONCURRENT_RADIO_VERIFIED` to `1` in the bracelet build. The App shows that verification state in **Bracelet → Device details**. A normal phone disconnect stops its preview and phone alert; household playback continues.
 
@@ -81,7 +81,7 @@ Record board IDs, firmware commit, NINA/HCI version, iPhone/iOS, supply, motor r
 | Duplicate broadcast | Leave one event broadcasting for its full hold | One vibration request and one history record |
 | Phone coexistence | Repeat doorbell/fire while locked iPhone receives a call and two app notifications | Household priority holds; record latency, loss and all motor transitions |
 | Sync | Sync after playback, sync again, disconnect and relaunch | Same event count; updated sync time; saved history retained |
-| Local notification echo | Enable Smartify event notifications, then sync a fresh household event | Count any second vibration from the resulting ANCS notification |
+| Local notification echo | Enable Smartify event notifications, then sync a fresh household event | Smartify notification appears on iPhone without a second vibration; another app still triggers its alert |
 | Reboot | Restart source, trigger again, then restart bracelet | Source restart accepted; bracelet history break shown after its restart |
 | Motor failure | Start with motor driver disconnected | Reception recorded; no Vibration requested outcome |
 | Wiring and power | Inspect/solder, verify rails and common GND, run all states below | Stable supply, no resets; measured current and waveform |

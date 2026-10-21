@@ -203,8 +203,16 @@ void onPhoneNotification(BLEDevice, BLECharacteristic characteristic) {
   uint8_t bytes[8]; std::memcpy(bytes,characteristic.value(),8);
   if(!ancs.encrypted() || !phoneBond.authenticated() || !phoneMode || !phoneBond.enabled()) return;
   ancs.notifications.setPreviewActive(phone.previewActive());
-  if(ancs.notifications.receive(bytes,8,millis())) phone.cancelPreview();
+  const uint32_t uid=uint32_t(bytes[4])|uint32_t(bytes[5])<<8|uint32_t(bytes[6])<<16|uint32_t(bytes[7])<<24;
+  if(bytes[0]==0 && !(bytes[1]&0xe5) && bytes[2]!=1 && bytes[2]<=11 &&
+     !household.active() && !phone.previewActive() && !ancs.notifications.active() && !ancs.notifications.hasSeen(uid)) {
+    ancs.appFilter.offer(bytes,millis());
+  } else if(ancs.notifications.receive(bytes,8,millis())) phone.cancelPreview();
   applyMotor();
+}
+void onPhoneData(BLEDevice, BLECharacteristic characteristic) {
+  if(!ancs.acceptsData(characteristic) || !ancs.encrypted() || !phoneBond.authenticated() || !phoneMode || !phoneBond.enabled()) return;
+  ancs.appFilter.data(characteristic.value(),size_t(characteristic.valueLength()));
 }
 void onPhoneServiceChanged(BLEDevice, BLECharacteristic) { ancs.serviceChanged(); applyMotor(); }
 void onPhoneControl(BLEDevice, BLECharacteristic characteristic) {
@@ -259,8 +267,12 @@ void receiveSensorEvent() {
   if(ancs.discovering()) return;
   // Apply any queued start before accepting another event that could preempt it.
   updateHousehold();
-  smartify::SensorPacket p{};
-  if(sensorInbox.take(p)) household.receive(p,eventClock.update(millis()),motorReady);
+  smartify::SensorPacket p{}; uint32_t receivedAt=0;
+  if(sensorInbox.take(p,&receivedAt)) {
+    const uint32_t now=millis(); const uint64_t extended=eventClock.update(now);
+    const uint64_t age=uint32_t(now-receivedAt);
+    household.receive(p,extended,motorReady,extended>=age?extended-age:0);
+  }
   updateHousehold();
 }
 
@@ -286,7 +298,7 @@ void setup() {
   BLE.setPairable(NO); BLE.setTimeout(1000);
   BLE.setStoreIRK(storePhoneIRK); BLE.setStoreLTK(storePhoneLTK);
   BLE.setGetIRKs(getPhoneIRKs); BLE.setGetLTK(getPhoneLTK);
-  ancs.handlers(onPhoneNotification,onPhoneServiceChanged);
+  ancs.handlers(onPhoneNotification,onPhoneServiceChanged,onPhoneData);
   BLE.setLocalName("Smartify Bracelet"); BLE.setDeviceName("Smartify Bracelet");
   BLE.setAdvertisedService(phoneService);
   BLE.setAdvertisingInterval(160); BLE.setConnectionInterval(12,24);
@@ -334,7 +346,7 @@ void loop() {
   phoneBond.flush(household.active() || phone.previewActive() || ancs.notifications.active());
   const bool encrypted=ancs.encrypted() && phoneBond.authenticated();
   ancs.tick(millis(),household.active() || phone.previewActive(),phoneMode && phoneBond.enabled() && phoneBond.desiredEnabled(),encrypted,phoneBond.failed());
-  updateHousehold();
+  receiveSensorEvent();
   phone.tick(millis()); ancs.notifications.tick(millis()); applyMotor(); refreshPhoneStatus();
   diagnostics.flushOne(household.active() || phone.previewActive() || ancs.notifications.active(),Serial);
 }

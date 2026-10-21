@@ -41,6 +41,12 @@ The session retains the most recent 128 unique notification UIDs, including igno
 - Uploading firmware erases the FlashStorage area. Pair again after an upload.
 - Initial setup without phone alerts still closes at 30 seconds idle or 60 seconds total. Reads do not extend it.
 
+## Notification source filtering
+
+Ordinary notifications request their ANCS AppIdentifier before vibration. Notifications from `edu.duke.smartify.prototype` remain visible on iPhone and do not echo back to the bracelet. Other apps keep the existing vibration and coalescing rules. Calls use their ANCS category immediately.
+
+The lookup requests no title or message text. It handles fragmented responses, matches the UID and expires two seconds after receipt. Missing, malformed or timed-out identities are skipped. Control Point and Data Source must be available. Update `AncsAppFilter::appID()` if the App bundle identifier changes.
+
 ## Firmware support audit
 
 The pinned ArduinoBLE 1.4.1 source provides encrypted characteristics, pairability control, IRK/LTK storage callbacks, connected-peer service discovery and notification subscriptions. `AncsClient.h` uses these APIs over the connection initiated by the iPhone. It rediscovers services after Service Changed and installs handlers before subscribing. The adapter uses the pinned ATT interface for nonpolling connection and encryption checks inside callbacks.
@@ -91,7 +97,7 @@ Status contains readiness and counts. Counts describe software decisions; measur
 | Household alert overlaps call | Household motor ownership wins; no delayed phone replay | Receiver integration and both signal traces |
 | Receiver plus phone radio load | Household reception, ANCS delivery and motor timing meet measured requirements | Two sensor nodes, phone, latency/loss measurements |
 
-The household receiver controls motor ownership and records event outcomes. Run the [household matrix](Household-Alerts.md#hardware-acceptance) alongside these checks. Keep concurrent-alert capability bit 0 clear until those tests pass. Check that Smartify’s own event notification does not cause a second household vibration through ANCS.
+The household receiver controls motor ownership and records event outcomes. Run the [household matrix](Household-Alerts.md#hardware-acceptance) alongside these checks. Keep concurrent-alert capability bit 0 clear until those tests pass. Verify the AppIdentifier filter with a fresh Smartify event notification and a message from another app.
 
 ## Sources
 

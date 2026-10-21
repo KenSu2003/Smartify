@@ -39,6 +39,7 @@ public:
     if(on && (!motor_ || cycle!=cycle_)) ++trigger_;
     motor_=on; cycle_=cycle;
   }
+  bool hasSeen(uint32_t uid) const { for(size_t i=0;i<count_;++i) if(ids_[i]==uid) return true; return false; }
   bool active() const { return active_; }
   bool motorOn() const { return motor_; }
   uint32_t motorTrigger() const { return trigger_; }

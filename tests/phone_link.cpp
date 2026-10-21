@@ -103,8 +103,9 @@ static void deadlines_and_interruptions() {
   disconnected.disconnect(); CHECK(!disconnected.motorOn()); CHECK(!disconnected.previewActive());
   CHECK(!send(disconnected,preview(43),1).available);
   PhoneLink alert(true); ready(alert); send(alert,preview());
-  alert.setPriorityAlert(true); CHECK(!alert.motorOn()); CHECK(alert.mode()==Mode::recovering);
-  CHECK(!alert.enterSetup(1)); alert.setPriorityAlert(false); CHECK(alert.enterSetup(2));
+  alert.setPriorityAlert(true); CHECK(!alert.motorOn()); CHECK(alert.mode()==Mode::setup); CHECK(alert.connected());
+  CHECK(!alert.enterSetup(1)); alert.setPriorityAlert(false); CHECK(!alert.enterSetup(2));
+  alert.disconnect(); CHECK(alert.enterSetup(3));
 }
 static void device_info() {
   uint8_t b[20]; PhoneLink l(true);

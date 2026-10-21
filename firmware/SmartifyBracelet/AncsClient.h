@@ -4,17 +4,22 @@
 #include <cstdio>
 #include <utility/ATT.h>
 #include "PhoneNotifications.h"
+#include "AncsAppFilter.h"
 namespace smartify {
 class AncsClient {
 public:
   PhoneNotifications notifications;
+  AncsAppFilter appFilter;
   bool discovering() const { return discovering_; }
   bool encrypted() const { return linked_ && handle_!=0xffff && ATT.paired(handle_); }
   bool accepts(const BLECharacteristic& characteristic) const {
     return linked_ && receiving_ && source_ && characteristic.valueLength()==8 && characteristic.value()==source_.value();
   }
-  void handlers(void (*notification)(BLEDevice,BLECharacteristic),void (*changed)(BLEDevice,BLECharacteristic)) {
-    notificationHandler_=notification; changedHandler_=changed;
+  bool acceptsData(const BLECharacteristic& characteristic) const {
+    return linked_ && receiving_ && data_ && characteristic.valueLength()>0 && characteristic.value()==data_.value();
+  }
+  void handlers(void (*notification)(BLEDevice,BLECharacteristic),void (*changed)(BLEDevice,BLECharacteristic),void (*data)(BLEDevice,BLECharacteristic)) {
+    notificationHandler_=notification; changedHandler_=changed; dataHandler_=data;
   }
   void connected(BLEDevice peer) {
     peer_=peer; linked_=true;
@@ -38,8 +43,9 @@ public:
     enabled_=enabled; encrypted_=encrypted; storageError_=storageError;
     notifications.setEnabled(enabled && encrypted && !storageError);
     notifications.tick(now);
-    if(!linked_ || !enabled || !encrypted || storageError || blocked || notifications.active()) return;
-    if(ready_ && !rediscover_) return;
+    if(!linked_ || !enabled || !encrypted || storageError) { appFilter.reset(); return; }
+    if(blocked || notifications.active()) return;
+    if(ready_ && !rediscover_) { serviceFilter(now); return; }
     if(attempted_ && uint32_t(now-lastAttempt_)<5000u) return;
     struct DiscoveryGuard { bool& active; explicit DiscoveryGuard(bool& flag):active(flag){active=true;} ~DiscoveryGuard(){active=false;} } guard(discovering_);
     attempted_=true; lastAttempt_=now; rediscover_=false;
@@ -55,6 +61,12 @@ public:
     }
     source_=peer_.characteristic("9FBF120D-6301-42D9-8C58-25E699A21DBD");
     if(!source_ || !source_.canSubscribe()) return;
+    data_=peer_.characteristic("22EAC6E9-24D6-4BB5-BE44-B36ACE7C7BFB");
+    control_=peer_.characteristic("69D1D8F3-45E1-49A8-9821-9BBDFDAAD9D9");
+    if(!data_ || !data_.canSubscribe() || !control_ || !control_.canWrite()) return;
+    data_.setEventHandler(BLEUpdated,dataHandler_);
+    const auto data=data_;
+    if(!subscribe(data) || !current(attempt)) return;
     // ANCS can send initial records before the subscription response arrives.
     source_.setEventHandler(BLEUpdated,notificationHandler_);
     receiving_=true;
@@ -70,18 +82,36 @@ public:
     for(uint8_t n=0;n<2;++n) for(uint8_t i=0;i<4;++i) out[4+n*4+i]=uint8_t(values[n]>>(i*8));
   }
 private:
+  void serviceFilter(uint32_t now) {
+    uint8_t bytes[8],request[6];
+    if(appFilter.take(bytes,now)) notifications.receive(bytes,8,now);
+    if(notifications.active()) return;
+    if(appFilter.request(now,request)) {
+      const uint32_t attempt=generation_;
+      // ATT writes can dispatch nested notifications; apply motor output afterward.
+      struct Guard { bool& value; explicit Guard(bool& v):value(v){value=true;} ~Guard(){value=false;} } guard(discovering_);
+      const auto control=control_;
+      const bool written=write(control,request);
+      if(!current(attempt)) return;
+      if(!written) appFilter.failed();
+    }
+    if(appFilter.take(bytes,millis())) notifications.receive(bytes,8,millis());
+  }
+  static bool write(BLECharacteristic characteristic,const uint8_t* request) { return characteristic.writeValue(request,6,true); }
   static bool subscribe(BLECharacteristic characteristic) { return characteristic.subscribe(); }
   void invalidate() {
-    receiving_=false;
+    receiving_=false; appFilter.reset();
     if(source_) source_.setEventHandler(BLEUpdated,nullptr);
     if(changed_) changed_.setEventHandler(BLEUpdated,nullptr);
-    source_=BLECharacteristic(); changed_=BLECharacteristic();
+    if(data_) data_.setEventHandler(BLEUpdated,nullptr);
+    source_=BLECharacteristic(); changed_=BLECharacteristic(); data_=BLECharacteristic(); control_=BLECharacteristic();
   }
   bool current(uint32_t generation) const { return linked_ && generation_==generation && ATT.connected(handle_); }
   BLEDevice peer_;
-  BLECharacteristic source_,changed_;
+  BLECharacteristic source_,changed_,data_,control_;
   void (*notificationHandler_)(BLEDevice,BLECharacteristic)=nullptr;
   void (*changedHandler_)(BLEDevice,BLECharacteristic)=nullptr;
+  void (*dataHandler_)(BLEDevice,BLECharacteristic)=nullptr;
   bool receiving_=false,discovering_=false,linked_=false,ready_=false,rediscover_=false,attempted_=false,enabled_=false,encrypted_=false,storageError_=false;
   uint16_t handle_=0xffff;
   uint32_t generation_=0,lastAttempt_=0;

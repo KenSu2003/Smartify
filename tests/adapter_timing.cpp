@@ -8,7 +8,7 @@ FakeWire Wire;
 FakeBLE BLE;
 FakeHCI HCI;
 bool flashFails=false;
-std::shared_ptr<RemoteCharacteristic> fakeSource,fakeChanged;
+std::shared_ptr<RemoteCharacteristic> fakeSource,fakeChanged,fakeData,fakeControl;
 void (*duringSubscribe)()=nullptr;
 void (*duringPaired)()=nullptr;
 void (*duringDiscovery)()=nullptr;

@@ -1,4 +1,26 @@
-# ANCS phone alerts — October 21, 2026
+# Household integration — October 21, 2026
+
+Doorbell, fire and sound broadcasts now reach the unified bracelet scheduler and event journal. The App keeps its design, displays the receiver state and labels fire events consistently.
+
+| Check | Result |
+|---|---|
+| Firmware host tests | 12 executables passed with AddressSanitizer and UndefinedBehaviorSanitizer |
+| Shared phone/event packets | C++ output matches the existing Swift fixtures |
+| Swift core | 26 tests passed |
+| Full simulator UI | 23 tests passed, zero failures |
+| iPhone Release build | Passed with signing disabled |
+| Bracelet Nano build | 82,444 bytes flash; 13,160 bytes global RAM |
+| Doorbell Nano build | 58,364 bytes flash; 5,676 bytes global RAM |
+| Acoustic Nano build | 70,216 bytes flash; 7,720 bytes global RAM |
+| Visual check | Device details and synced history captures inspected |
+
+The SAMD linker reports section-alignment warnings; all three builds complete. Arduino profiles include the repository's shared sensor library.
+
+Review regressions verify that household alerts preserve ordinary setup connections, queued events retain their receipt time and expired events skip playback. ANCS AppIdentifier lookup filters Smartify notification echoes while forwarding another app's notification. Tests cover fragmented and mismatched attribute responses, timeout, opt-out during a request, and a call arriving inside an ATT write.
+
+Physical setup, soldering, classifier accuracy, wireless loss and latency, phone sharing, motor output and power measurements remain in the [household acceptance matrix](Household-Alerts.md#hardware-acceptance). Rapid presses replace the previous broadcast; measure losses. Source enrollment/authentication remains separate work. Deduplication retains 16 source/boot pairs and the journal retains 32 outcomes.
+
+## Earlier ANCS phone alerts — October 21, 2026
 
 The firmware receives shared iPhone notifications through ANCS. The app enables the feature, displays readiness and retains the paired connection in the background. The existing manual vibration patterns, event history and visual design remain.
 
