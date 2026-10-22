@@ -3,7 +3,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <ArduinoBLE.h>
-#include <utility/HCI.h>  // Pinned ArduinoBLE 1.4.1, also used by the team's doorbell.
+#include <utility/HCI.h>  // Both pinned radio profiles expose the HCI interface.
 #include <Adafruit_DRV2605.h>
 #include "PhoneLink.h"
 #include "PhoneBondStore.h"

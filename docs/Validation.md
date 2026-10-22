@@ -1,4 +1,22 @@
-# Bracelet alert controls and entry Welcome — October 21, 2026
+# Doorbell-to-bracelet verification — October 22, 2026
+
+The unified firmware is installed on bracelet `52DECF4D`. It receives the doorbell prototype's broadcasts and plays the medium five-second vibration pattern. The user confirmed all three presses under USB power and all three after switching back to battery power, with the devices about one metre apart and presses at least six seconds apart.
+
+| Check | Result |
+|---|---|
+| Radio profile | `nano33iot-nina3`: ArduinoBLE 2.1.0 and Arduino_SpiNINA 0.0.2 |
+| Firmware host tests | Passed with AddressSanitizer and UndefinedBehaviorSanitizer |
+| Nano 33 IoT build | 103,328 bytes flash; 21,052 bytes global RAM |
+| Firmware upload | Flash verification passed |
+| Startup status | Receiver scanning; radio, motor and device identity ready |
+| USB-powered bracelet | User confirmed 3 of 3 doorbell-triggered vibrations |
+| Battery-powered bracelet | User confirmed 3 of 3 doorbell-triggered vibrations |
+
+The old UART radio profile received no HCI response on this bracelet. The SPI profile restored scanning. Both profiles remain available for the team's boards. A logging fix also keeps repeated startup failures from hiding the original diagnostic message; its regression test covers queue overflow and deferred output during vibration.
+
+Next bench check: connect the real bracelet to the iPhone, sync its Doorbell records and verify that a second sync adds no duplicates.
+
+## Earlier bracelet alert controls and entry Welcome — October 21, 2026
 
 Bracelet alerts provides independent controls for calls, discovered apps, doorbell, sound, fire and Smartify alarm vibration. Offline choices apply after reconnect and show Saved after firmware confirmation. Welcome appears on each app entry and preserves the current page. Scan, Connect, Continue and playback use compact text/icon actions and native rows.
 

@@ -9,3 +9,14 @@ profiles:
       - Adafruit DRV2605 Library (1.2.4)
       - Adafruit BusIO (1.17.4)
       - FlashStorage (1.0.0)
+  nano33iot-nina3:
+    fqbn: arduino:samd:nano_33_iot
+    platforms:
+      - platform: arduino:samd (1.8.14)
+    libraries:
+      - dir: ../libraries/SmartifySensors
+      - ArduinoBLE (2.1.0)
+      - Arduino_SpiNINA (0.0.2)
+      - Adafruit DRV2605 Library (1.2.4)
+      - Adafruit BusIO (1.17.4)
+      - FlashStorage (1.0.0)

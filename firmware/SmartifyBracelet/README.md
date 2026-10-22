@@ -2,7 +2,16 @@
 
 Use this sketch with the native Smartify apps. It combines the three prototype vibration rhythms, household sensor reception, device information, command results, event synchronization, iPhone ANCS notifications and the Android notification relay.
 
-Target: Arduino Nano 33 IoT, DRV2605L and ERM motor. Dependencies are pinned in `sketch.yaml`: SAMD 1.8.14, ArduinoBLE 1.4.1, Adafruit DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0.
+Target: Arduino Nano 33 IoT, DRV2605L and ERM motor. Both profiles pin SAMD 1.8.14, Adafruit DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0.
+
+Choose the radio profile for the installed NINA firmware:
+
+| Profile | Radio libraries | NINA firmware |
+|---|---|---|
+| `nano33iot` | ArduinoBLE 1.4.1, UART | 1.2.0–2.0.0 |
+| `nano33iot-nina3` | ArduinoBLE 2.1.0, Arduino_SpiNINA 0.0.2, SPI | 3.0.0 or later |
+
+The bracelet with Device ID `52DECF4D` uses `nano33iot-nina3`. Its radio did not respond to the UART profile; the SPI profile starts scanning and initializes the motor. Profile selection changes the application build, not the NINA firmware. See [Arduino's compatibility table](https://github.com/arduino-libraries/ArduinoBLE#firmware-compatibility).
 
 ## Build
 
@@ -14,7 +23,13 @@ arduino-cli lib update-index
 sh scripts/build_firmware.sh
 ```
 
-The `nano33iot` profile installs its pinned dependencies on the first build. Internet access is needed for those downloads. Output goes to `/tmp/smartify-bracelet-profile-build`. Set `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE` or `SMARTIFY_FIRMWARE_BUILD` to use another executable, configuration or output folder.
+The default profile is `nano33iot`. For the `52DECF4D` bracelet, build with:
+
+```sh
+SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh scripts/build_firmware.sh
+```
+
+Each profile installs its pinned dependencies on the first build. Internet access is needed for those downloads. Output goes to `/tmp/smartify-bracelet-profile-build`. Set `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE` or `SMARTIFY_FIRMWARE_BUILD` to use another executable, configuration or output folder.
 
 ## Upload and connect
 
@@ -27,7 +42,7 @@ The `nano33iot` profile installs its pinned dependencies on the first build. Int
    arduino-cli monitor --port YOUR_BRACELET_PORT --config baudrate=115200
    ```
 
-   If you changed the build folder or CLI configuration, use the same values for upload.
+   For the `52DECF4D` bracelet, use `--profile nano33iot-nina3` in the upload command. Use the same profile, build folder and CLI configuration for build and upload.
 3. Send `setup` with a newline. In the iPhone app, open **Bracelet → Scan for bracelet → Smartify Bracelet**.
 4. Compare Device ID with the serial `source` value. Let the first sync finish, then tap **Test vibration**.
 5. Tap **Disconnect** or send `exit` to stop and close setup. Send `setup` again for another connection.
@@ -92,4 +107,4 @@ Run `sh scripts/test_firmware.sh` for sanitized protocol and production-adapter 
 - Disconnect during playback and during Pending enable; reconnect and verify that no event plays before enable.
 - Test Android background forwarding and reconnect, then verify iPhone ANCS on its own paired session.
 
-Run these checks on a team bench bracelet with the matching firmware. The user's battery bracelet has not been flashed for this change.
+Run these checks on a team bench bracelet with the matching radio profile. See [validation results](../../docs/Validation.md) for completed physical checks.

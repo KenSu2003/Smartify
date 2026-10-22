@@ -22,16 +22,18 @@ public:
   template<class Sink> void flushOne(bool previewActive,Sink& sink) {
     if (previewActive || (!count_ && !dropped_)) return;
     if (!sink) return; // Even this conversion can block on the pinned SAMD core.
-    if (dropped_) {
+    // Alternate overflow notices with queued lines so retries cannot hide errors.
+    if (dropped_ && (reportDrops_ || !count_)) {
       char notice[kWidth]; std::snprintf(notice,sizeof(notice),"DIAGNOSTICS dropped %lu records",static_cast<unsigned long>(dropped_));
-      dropped_=0; sink.println(notice); return;
+      dropped_=0; reportDrops_=false; sink.println(notice); return;
     }
-    sink.println(lines_[head_]); head_=(head_+1)%kCapacity; --count_;
+    sink.println(lines_[head_]); head_=(head_+1)%kCapacity; --count_; reportDrops_=true;
   }
 private:
   static constexpr size_t kCapacity=12,kWidth=96;
   char lines_[kCapacity][kWidth]{};
   size_t head_=0,count_=0;
   uint32_t dropped_=0;
+  bool reportDrops_=true;
 };
 }

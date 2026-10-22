@@ -4,7 +4,7 @@ The bracelet receives Apple Notification Center Service (ANCS) records directly 
 
 ## Connect
 
-1. Build and upload `firmware/SmartifyBracelet` with its pinned `nano33iot` profile. Install the matching iPhone app.
+1. Build and upload `firmware/SmartifyBracelet` with the [profile for its NINA firmware](../firmware/SmartifyBracelet/README.md#unified-bracelet-firmware). The `52DECF4D` bracelet uses `nano33iot-nina3`. Install the matching iPhone app.
 2. Send `setup` over USB at 115200 baud. Connect from the app’s **Bracelet** tab and let sync finish.
 3. Open **Home → Settings → Bracelet alerts**. Enable **Phone alerts**.
 4. Accept Bluetooth pairing and notification sharing on the iPhone. The app reconnects once to request ANCS access.
@@ -61,7 +61,7 @@ Display names use ANCS GetAppAttributes. If a name is unavailable or its request
 
 The pinned ArduinoBLE 1.4.1 source provides encrypted characteristics, pairability control, IRK/LTK storage callbacks, connected-peer service discovery and notification subscriptions. `AncsClient.h` uses these APIs over the connection initiated by the iPhone. It rediscovers services after Service Changed and installs handlers before subscribing. The adapter uses the pinned ATT interface for nonpolling connection and encryption checks inside callbacks.
 
-Keep ArduinoBLE 1.4.1 for this prototype. Its documented NINA minimum is 1.2.0. ArduinoBLE 2.x requires NINA 3.x. Record the installed NINA firmware and printed HCI revision before bench testing; the board’s current radio version is unknown.
+Use the pinned profile for each board: ArduinoBLE 1.4.1 for NINA 1.2.0–2.0.0, or ArduinoBLE 2.1.0 with Arduino_SpiNINA 0.0.2 for NINA 3.x. Record the chosen profile and the radio's version information before bench testing. ANCS pairing and notification delivery need physical validation on each radio profile.
 
 ## Phone-alert packets
 
