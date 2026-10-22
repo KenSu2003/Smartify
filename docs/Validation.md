@@ -11,7 +11,9 @@ The bracelet advertises after startup and disconnect. App connections stay avail
 | Startup diagnostics | Phone available, receiver scanning and motor ready |
 | Mac radio scan | Received connectable Smartify Bracelet advertisements with service `19B20000-E8F2-537E-4F6C-D104768A1214` |
 | iPhone connection | User confirmed connection and Device ID `52DECF4D` on the installed firmware |
-| Connected doorbell reception and battery restart | Awaiting physical test |
+| Doorbell reception while connected | User confirmed 3 of 3 vibrations and 3 new Doorbell records after sync |
+| Battery-powered reconnect | User confirmed scanning and reconnecting to device `52DECF4D` |
+| Repeat sync | User confirmed no duplicate history records after reconnect |
 
 Physical testing found two radio constraints: advertising configuration failed during active scanning, and continuous scanning prevented the Mac from receiving the bracelet's advertisements. The firmware configures advertising before scanning and receives for 20 ms every 100 ms. Reopening app access briefly pauses the scan before configuring advertising, then resumes reception.
 
@@ -33,7 +35,7 @@ The unified firmware is installed on bracelet `52DECF4D`. It receives the doorbe
 
 The old UART radio profile received no HCI response on this bracelet. The SPI profile restored scanning. Both profiles remain available for the team's boards. A logging fix also keeps repeated startup failures from hiding the original diagnostic message; its regression test covers queue overflow and deferred output during vibration.
 
-Next bench check: connect the real bracelet to the iPhone, sync its Doorbell records and verify that a second sync adds no duplicates.
+The connection, Doorbell sync and duplicate checks are recorded above under Automatic app access.
 
 ## Earlier bracelet alert controls and entry Welcome — October 21, 2026
 
