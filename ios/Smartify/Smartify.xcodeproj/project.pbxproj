@@ -1,537 +1,414 @@
 // !$*UTF8*$!
 {
-	"archiveVersion" = 1;
-	"classes" = {
+	archiveVersion = 1;
+	classes = {
 	};
-	"objectVersion" = 56;
-	"objects" = {
-		"5717F3BE56D19B05BADD03B5" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/AlarmStore.swift";
-			"sourceTree" = "<group>";
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		174C9EE09FEA3AC38F63A0EB /* App/FindSignalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1D92803B63CDBE6B63A3D8 /* App/FindSignalView.swift */; };
+		33C0968477F56D51C6F5CD76 /* App/WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1852D80A17A1ED82E86A7FF /* App/WelcomeView.swift */; };
+		24491FCD0EDF17978A7AE0FC /* App/CoreBluetoothTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D5A5C876ED8B475517B8D2E /* App/CoreBluetoothTransport.swift */; };
+		269E7138F802ADADAA6721E8 /* App/EventHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 251C78F40E4340DC3D03E0B7 /* App/EventHistoryView.swift */; };
+		3B7C634D062E6BC35EB4CC1C /* App/SmartifyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BD3E26D379054B05CDE2652 /* App/SmartifyApp.swift */; };
+		54248186C37FAF5575119CE5 /* App/MockBraceletTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94B1B74985C6CC8712B949C0 /* App/MockBraceletTransport.swift */; };
+		5454BD140A45419397B40748 /* SmartifyUITests/SmartifyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629D558D17E49DA0FB965EA9 /* SmartifyUITests/SmartifyUITests.swift */; };
+		5A6C1E43683B0FAB63D82EA6 /* App/DevicesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9694EEF41441E481FA9442AD /* App/DevicesView.swift */; };
+		627BBC9C62B0C159B656E415 /* Resources/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4545F5318A0046043187F2EB /* Resources/Assets.xcassets */; };
+		74240E0F37693AB432DBC8D3 /* App/ExplorerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9F0F8CE4349AF3581787607 /* App/ExplorerView.swift */; };
+		825BAC363475E032EC6DD2C5 /* App/BraceletTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F5764F8C3B74CB6D911786 /* App/BraceletTransport.swift */; };
+		9A00B68E783F1A78DD561982 /* App/HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1914F990295816D67A130418 /* App/HomeView.swift */; };
+		AE82C8A688F81446A1751ED4 /* App/BraceletStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B76F09094F64D0F44EEF1EF /* App/BraceletStore.swift */; };
+		C1F1E0FCEC6E65648CD7973B /* Resources/Explorer in Resources */ = {isa = PBXBuildFile; fileRef = 27C00CE31C1FFB23E778782C /* Resources/Explorer */; };
+		C733C6442A281599567C6C83 /* App/SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC89C398383BAACF950D819D /* App/SettingsView.swift */; };
+		CE616C6B4D5D2068A1642076 /* App/Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75977628ED8743B860B66DA4 /* App/Theme.swift */; };
+		D9F82689E8F760ECED47CA3E /* SmartifyCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8D6A224FA1D1DD751157EB0C /* SmartifyCore */; };
+		FCCCC0D10D0849E189D509BF /* App/AlarmStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5717F3BE56D19B05BADD03B5 /* App/AlarmStore.swift */; };
+		0F6D9929AF1D4168B7E94365 /* App/AlarmsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F18662D1A7F294CC2E6F675A /* App/AlarmsView.swift */; };
+		FDCB93E56DC043B9A1C494DE /* App/NotificationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AD2BEC4C2C4495E2DAA9F45 /* App/NotificationStore.swift */; };
+		B7B2EB919D75D2D9C9E554EB /* App/NotificationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F7145962FF893DD5D30416C /* App/NotificationsView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7E85D4A68785761E1DBB22D8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F75109BEB4DD8800DA6B45F8;
+			remoteInfo = Smartify;
 		};
-		"FCCCC0D10D0849E189D509BF" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "5717F3BE56D19B05BADD03B5";
-		};
-		"F18662D1A7F294CC2E6F675A" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/AlarmsView.swift";
-			"sourceTree" = "<group>";
-		};
-		"0F6D9929AF1D4168B7E94365" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "F18662D1A7F294CC2E6F675A";
-		};
-		"0AD2BEC4C2C4495E2DAA9F45" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/NotificationStore.swift";
-			"sourceTree" = "<group>";
-		};
-		"FDCB93E56DC043B9A1C494DE" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "0AD2BEC4C2C4495E2DAA9F45";
-		};
-		"2F7145962FF893DD5D30416C" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/NotificationsView.swift";
-			"sourceTree" = "<group>";
-		};
-		"B7B2EB919D75D2D9C9E554EB" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "2F7145962FF893DD5D30416C";
-		};
-		"2B76F09094F64D0F44EEF1EF" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/BraceletStore.swift";
-			"sourceTree" = "<group>";
-		};
-		"AE82C8A688F81446A1751ED4" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "2B76F09094F64D0F44EEF1EF";
-		};
-		"75F5764F8C3B74CB6D911786" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/BraceletTransport.swift";
-			"sourceTree" = "<group>";
-		};
-		"825BAC363475E032EC6DD2C5" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "75F5764F8C3B74CB6D911786";
-		};
-		"2D5A5C876ED8B475517B8D2E" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/CoreBluetoothTransport.swift";
-			"sourceTree" = "<group>";
-		};
-		"24491FCD0EDF17978A7AE0FC" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "2D5A5C876ED8B475517B8D2E";
-		};
-		"9694EEF41441E481FA9442AD" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/DevicesView.swift";
-			"sourceTree" = "<group>";
-		};
-		"5A6C1E43683B0FAB63D82EA6" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "9694EEF41441E481FA9442AD";
-		};
-		"251C78F40E4340DC3D03E0B7" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/EventHistoryView.swift";
-			"sourceTree" = "<group>";
-		};
-		"269E7138F802ADADAA6721E8" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "251C78F40E4340DC3D03E0B7";
-		};
-		"C9F0F8CE4349AF3581787607" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/ExplorerView.swift";
-			"sourceTree" = "<group>";
-		};
-		"74240E0F37693AB432DBC8D3" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "C9F0F8CE4349AF3581787607";
-		};
-		"AE1D92803B63CDBE6B63A3D8" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/FindSignalView.swift";
-			"sourceTree" = "<group>";
-		};
-		"174C9EE09FEA3AC38F63A0EB" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "AE1D92803B63CDBE6B63A3D8";
-		};
-		"1914F990295816D67A130418" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/HomeView.swift";
-			"sourceTree" = "<group>";
-		};
-		"9A00B68E783F1A78DD561982" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "1914F990295816D67A130418";
-		};
-		"94B1B74985C6CC8712B949C0" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/MockBraceletTransport.swift";
-			"sourceTree" = "<group>";
-		};
-		"54248186C37FAF5575119CE5" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "94B1B74985C6CC8712B949C0";
-		};
-		"FC89C398383BAACF950D819D" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/SettingsView.swift";
-			"sourceTree" = "<group>";
-		};
-		"C733C6442A281599567C6C83" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "FC89C398383BAACF950D819D";
-		};
-		"3BD3E26D379054B05CDE2652" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/SmartifyApp.swift";
-			"sourceTree" = "<group>";
-		};
-		"3B7C634D062E6BC35EB4CC1C" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "3BD3E26D379054B05CDE2652";
-		};
-		"75977628ED8743B860B66DA4" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/Theme.swift";
-			"sourceTree" = "<group>";
-		};
-		"CE616C6B4D5D2068A1642076" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "75977628ED8743B860B66DA4";
-		};
-		"B1852D80A17A1ED82E86A7FF" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "App/WelcomeView.swift";
-			"sourceTree" = "<group>";
-		};
-		"33C0968477F56D51C6F5CD76" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "B1852D80A17A1ED82E86A7FF";
-		};
-		"629D558D17E49DA0FB965EA9" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "SmartifyUITests/SmartifyUITests.swift";
-			"sourceTree" = "<group>";
-		};
-		"5454BD140A45419397B40748" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "629D558D17E49DA0FB965EA9";
-		};
-		"4545F5318A0046043187F2EB" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "folder.assetcatalog";
-			"path" = "Resources/Assets.xcassets";
-			"sourceTree" = "<group>";
-		};
-		"627BBC9C62B0C159B656E415" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "4545F5318A0046043187F2EB";
-		};
-		"27C00CE31C1FFB23E778782C" = {
-			"isa" = "PBXFileReference";
-			"lastKnownFileType" = "folder";
-			"path" = "Resources/Explorer";
-			"sourceTree" = "<group>";
-		};
-		"C1F1E0FCEC6E65648CD7973B" = {
-			"isa" = "PBXBuildFile";
-			"fileRef" = "27C00CE31C1FFB23E778782C";
-		};
-		"4E783A9E10D2A8ABA38CD11C" = {
-			"isa" = "PBXFileReference";
-			"explicitFileType" = "wrapper.application";
-			"path" = "Smartify.app";
-			"sourceTree" = "BUILT_PRODUCTS_DIR";
-		};
-		"6C7CCDEB3609F1FAA874E941" = {
-			"isa" = "PBXFileReference";
-			"explicitFileType" = "wrapper.cfbundle";
-			"path" = "SmartifyUITests.xctest";
-			"sourceTree" = "BUILT_PRODUCTS_DIR";
-		};
-		"FBDC4F23F93125BBEEAE800C" = {
-			"isa" = "PBXGroup";
-			"name" = "Products";
-			"sourceTree" = "<group>";
-			"children" = (
-				"4E783A9E10D2A8ABA38CD11C",
-				"6C7CCDEB3609F1FAA874E941",
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		AE1D92803B63CDBE6B63A3D8 /* App/FindSignalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/FindSignalView.swift; sourceTree = "<group>"; };
+		B1852D80A17A1ED82E86A7FF /* App/WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/WelcomeView.swift; sourceTree = "<group>"; };
+		1914F990295816D67A130418 /* App/HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/HomeView.swift; sourceTree = "<group>"; };
+		251C78F40E4340DC3D03E0B7 /* App/EventHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/EventHistoryView.swift; sourceTree = "<group>"; };
+		27C00CE31C1FFB23E778782C /* Resources/Explorer */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Resources/Explorer; sourceTree = "<group>"; };
+		2B76F09094F64D0F44EEF1EF /* App/BraceletStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/BraceletStore.swift; sourceTree = "<group>"; };
+		2D5A5C876ED8B475517B8D2E /* App/CoreBluetoothTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/CoreBluetoothTransport.swift; sourceTree = "<group>"; };
+		3BD3E26D379054B05CDE2652 /* App/SmartifyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/SmartifyApp.swift; sourceTree = "<group>"; };
+		4545F5318A0046043187F2EB /* Resources/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Resources/Assets.xcassets; sourceTree = "<group>"; };
+		4E783A9E10D2A8ABA38CD11C /* Smartify.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Smartify.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		629D558D17E49DA0FB965EA9 /* SmartifyUITests/SmartifyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartifyUITests/SmartifyUITests.swift; sourceTree = "<group>"; };
+		6C7CCDEB3609F1FAA874E941 /* SmartifyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = SmartifyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		75977628ED8743B860B66DA4 /* App/Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Theme.swift; sourceTree = "<group>"; };
+		75F5764F8C3B74CB6D911786 /* App/BraceletTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/BraceletTransport.swift; sourceTree = "<group>"; };
+		94B1B74985C6CC8712B949C0 /* App/MockBraceletTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/MockBraceletTransport.swift; sourceTree = "<group>"; };
+		9694EEF41441E481FA9442AD /* App/DevicesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/DevicesView.swift; sourceTree = "<group>"; };
+		C9F0F8CE4349AF3581787607 /* App/ExplorerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/ExplorerView.swift; sourceTree = "<group>"; };
+		FC89C398383BAACF950D819D /* App/SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/SettingsView.swift; sourceTree = "<group>"; };
+		5717F3BE56D19B05BADD03B5 /* App/AlarmStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/AlarmStore.swift; sourceTree = "<group>"; };
+		F18662D1A7F294CC2E6F675A /* App/AlarmsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/AlarmsView.swift; sourceTree = "<group>"; };
+		0AD2BEC4C2C4495E2DAA9F45 /* App/NotificationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/NotificationStore.swift; sourceTree = "<group>"; };
+		2F7145962FF893DD5D30416C /* App/NotificationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/NotificationsView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		BD92572B49AC16A86614498D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D9F82689E8F760ECED47CA3E /* SmartifyCore in Frameworks */,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
 		};
-		"64292B1C2B2E13EAD8788FC8" = {
-			"isa" = "PBXGroup";
-			"sourceTree" = "<group>";
-			"children" = (
-				"5717F3BE56D19B05BADD03B5",
-				"F18662D1A7F294CC2E6F675A",
-				"0AD2BEC4C2C4495E2DAA9F45",
-				"2F7145962FF893DD5D30416C",
-				"2B76F09094F64D0F44EEF1EF",
-				"75F5764F8C3B74CB6D911786",
-				"2D5A5C876ED8B475517B8D2E",
-				"9694EEF41441E481FA9442AD",
-				"251C78F40E4340DC3D03E0B7",
-				"C9F0F8CE4349AF3581787607",
-				"AE1D92803B63CDBE6B63A3D8",
-				"1914F990295816D67A130418",
-				"94B1B74985C6CC8712B949C0",
-				"FC89C398383BAACF950D819D",
-				"3BD3E26D379054B05CDE2652",
-				"75977628ED8743B860B66DA4",
-				"B1852D80A17A1ED82E86A7FF",
-				"629D558D17E49DA0FB965EA9",
-				"4545F5318A0046043187F2EB",
-				"27C00CE31C1FFB23E778782C",
-				"FBDC4F23F93125BBEEAE800C",
+		E05DB79C430AA1B0BA487AFC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
+			runOnlyForDeploymentPostprocessing = 0;
 		};
-		"B747EAD6A8D7189EE159E1E4" = {
-			"isa" = "XCLocalSwiftPackageReference";
-			"relativePath" = ".";
-		};
-		"8D6A224FA1D1DD751157EB0C" = {
-			"isa" = "XCSwiftPackageProductDependency";
-			"package" = "B747EAD6A8D7189EE159E1E4";
-			"productName" = "SmartifyCore";
-		};
-		"D9F82689E8F760ECED47CA3E" = {
-			"isa" = "PBXBuildFile";
-			"productRef" = "8D6A224FA1D1DD751157EB0C";
-		};
-		"949D493B91791558E87BC5D7" = {
-			"isa" = "PBXSourcesBuildPhase";
-			"buildActionMask" = 2147483647;
-			"files" = (
-				"FCCCC0D10D0849E189D509BF",
-				"0F6D9929AF1D4168B7E94365",
-				"FDCB93E56DC043B9A1C494DE",
-				"B7B2EB919D75D2D9C9E554EB",
-				"AE82C8A688F81446A1751ED4",
-				"825BAC363475E032EC6DD2C5",
-				"24491FCD0EDF17978A7AE0FC",
-				"5A6C1E43683B0FAB63D82EA6",
-				"269E7138F802ADADAA6721E8",
-				"74240E0F37693AB432DBC8D3",
-				"174C9EE09FEA3AC38F63A0EB",
-				"9A00B68E783F1A78DD561982",
-				"54248186C37FAF5575119CE5",
-				"C733C6442A281599567C6C83",
-				"3B7C634D062E6BC35EB4CC1C",
-				"CE616C6B4D5D2068A1642076",
-				"33C0968477F56D51C6F5CD76",
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		64292B1C2B2E13EAD8788FC8 = {
+			isa = PBXGroup;
+			children = (
+				5717F3BE56D19B05BADD03B5,
+				F18662D1A7F294CC2E6F675A,
+				0AD2BEC4C2C4495E2DAA9F45,
+				2F7145962FF893DD5D30416C,
+				2B76F09094F64D0F44EEF1EF /* App/BraceletStore.swift */,
+				75F5764F8C3B74CB6D911786 /* App/BraceletTransport.swift */,
+				2D5A5C876ED8B475517B8D2E /* App/CoreBluetoothTransport.swift */,
+				9694EEF41441E481FA9442AD /* App/DevicesView.swift */,
+				251C78F40E4340DC3D03E0B7 /* App/EventHistoryView.swift */,
+				C9F0F8CE4349AF3581787607 /* App/ExplorerView.swift */,
+				AE1D92803B63CDBE6B63A3D8 /* App/FindSignalView.swift */,
+				1914F990295816D67A130418 /* App/HomeView.swift */,
+				94B1B74985C6CC8712B949C0 /* App/MockBraceletTransport.swift */,
+				FC89C398383BAACF950D819D /* App/SettingsView.swift */,
+				3BD3E26D379054B05CDE2652 /* App/SmartifyApp.swift */,
+				75977628ED8743B860B66DA4 /* App/Theme.swift */,
+				B1852D80A17A1ED82E86A7FF /* App/WelcomeView.swift */,
+				629D558D17E49DA0FB965EA9 /* SmartifyUITests/SmartifyUITests.swift */,
+				4545F5318A0046043187F2EB /* Resources/Assets.xcassets */,
+				27C00CE31C1FFB23E778782C /* Resources/Explorer */,
+				FBDC4F23F93125BBEEAE800C /* Products */,
 			);
-			"runOnlyForDeploymentPostprocessing" = 0;
+			sourceTree = "<group>";
 		};
-		"BD92572B49AC16A86614498D" = {
-			"isa" = "PBXFrameworksBuildPhase";
-			"buildActionMask" = 2147483647;
-			"files" = (
-				"D9F82689E8F760ECED47CA3E",
+		FBDC4F23F93125BBEEAE800C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4E783A9E10D2A8ABA38CD11C /* Smartify.app */,
+				6C7CCDEB3609F1FAA874E941 /* SmartifyUITests.xctest */,
 			);
-			"runOnlyForDeploymentPostprocessing" = 0;
+			name = Products;
+			sourceTree = "<group>";
 		};
-		"8ECC8B5D05B79F879ACDF1A2" = {
-			"isa" = "PBXResourcesBuildPhase";
-			"buildActionMask" = 2147483647;
-			"files" = (
-				"627BBC9C62B0C159B656E415",
-				"C1F1E0FCEC6E65648CD7973B",
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		C062A5A4A7F4F37DD90F54CB /* SmartifyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 61AF5D6BEA2D148C6F2833BF /* Build configuration list for PBXNativeTarget "SmartifyUITests" */;
+			buildPhases = (
+				77A03FEE20FE96AD9384861E /* Sources */,
+				E05DB79C430AA1B0BA487AFC /* Frameworks */,
 			);
-			"runOnlyForDeploymentPostprocessing" = 0;
-		};
-		"77A03FEE20FE96AD9384861E" = {
-			"isa" = "PBXSourcesBuildPhase";
-			"buildActionMask" = 2147483647;
-			"files" = (
-				"5454BD140A45419397B40748",
+			buildRules = (
 			);
-			"runOnlyForDeploymentPostprocessing" = 0;
-		};
-		"E05DB79C430AA1B0BA487AFC" = {
-			"isa" = "PBXFrameworksBuildPhase";
-			"buildActionMask" = 2147483647;
-			"files" = (
+			dependencies = (
+				BAE932EF166B50AB877FDC6F /* PBXTargetDependency */,
 			);
-			"runOnlyForDeploymentPostprocessing" = 0;
+			name = SmartifyUITests;
+			productName = SmartifyUITests;
+			productReference = 6C7CCDEB3609F1FAA874E941 /* SmartifyUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		"89E1FD6268CC0F221A2BE178" = {
-			"isa" = "XCBuildConfiguration";
-			"name" = "Debug";
-			"buildSettings" = {
-				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
-				"SDKROOT" = "iphoneos";
-				"SWIFT_VERSION" = "5.0";
-				"TARGETED_DEVICE_FAMILY" = "1";
-				"CLANG_ENABLE_MODULES" = "YES";
-				"CLANG_ENABLE_OBJC_ARC" = "YES";
-				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
-				"DEBUG_INFORMATION_FORMAT" = "dwarf";
-				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG $(inherited)";
-				"ENABLE_TESTABILITY" = "YES";
-				"ONLY_ACTIVE_ARCH" = "YES";
-			};
-		};
-		"E6DE6C99132752C914FEF632" = {
-			"isa" = "XCBuildConfiguration";
-			"name" = "Release";
-			"buildSettings" = {
-				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
-				"SDKROOT" = "iphoneos";
-				"SWIFT_VERSION" = "5.0";
-				"TARGETED_DEVICE_FAMILY" = "1";
-				"CLANG_ENABLE_MODULES" = "YES";
-				"CLANG_ENABLE_OBJC_ARC" = "YES";
-				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
-				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
-			};
-		};
-		"862894B703A6DEDF96A9DD6C" = {
-			"isa" = "XCConfigurationList";
-			"buildConfigurations" = (
-				"89E1FD6268CC0F221A2BE178",
-				"E6DE6C99132752C914FEF632",
+		F75109BEB4DD8800DA6B45F8 /* Smartify */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F37922C48DA5978D02C9E50E /* Build configuration list for PBXNativeTarget "Smartify" */;
+			buildPhases = (
+				949D493B91791558E87BC5D7 /* Sources */,
+				BD92572B49AC16A86614498D /* Frameworks */,
+				8ECC8B5D05B79F879ACDF1A2 /* Resources */,
 			);
-			"defaultConfigurationIsVisible" = 0;
-			"defaultConfigurationName" = "Release";
-		};
-		"E9B2E96ABC5F6856F2BE79CF" = {
-			"isa" = "XCBuildConfiguration";
-			"name" = "Debug";
-			"buildSettings" = {
-				"PRODUCT_NAME" = "$(TARGET_NAME)";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "edu.duke.smartify.prototype";
-				"INFOPLIST_FILE" = "Resources/Info.plist";
-				"CODE_SIGN_STYLE" = "Automatic";
-				"CURRENT_PROJECT_VERSION" = "1";
-				"MARKETING_VERSION" = "0.1.0";
-				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
-				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/Frameworks";
-				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
-				"SUPPORTS_MACCATALYST" = "NO";
-				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
-				"DEBUG_INFORMATION_FORMAT" = "dwarf";
-				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG $(inherited)";
-				"ENABLE_TESTABILITY" = "YES";
-				"ONLY_ACTIVE_ARCH" = "YES";
-			};
-		};
-		"5A8C91857F674E16E2724F47" = {
-			"isa" = "XCBuildConfiguration";
-			"name" = "Release";
-			"buildSettings" = {
-				"PRODUCT_NAME" = "$(TARGET_NAME)";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "edu.duke.smartify.prototype";
-				"INFOPLIST_FILE" = "Resources/Info.plist";
-				"CODE_SIGN_STYLE" = "Automatic";
-				"CURRENT_PROJECT_VERSION" = "1";
-				"MARKETING_VERSION" = "0.1.0";
-				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
-				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/Frameworks";
-				"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
-				"SUPPORTS_MACCATALYST" = "NO";
-				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
-				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
-			};
-		};
-		"F37922C48DA5978D02C9E50E" = {
-			"isa" = "XCConfigurationList";
-			"buildConfigurations" = (
-				"E9B2E96ABC5F6856F2BE79CF",
-				"5A8C91857F674E16E2724F47",
+			buildRules = (
 			);
-			"defaultConfigurationIsVisible" = 0;
-			"defaultConfigurationName" = "Release";
-		};
-		"0F3D67935A4F199E058A017A" = {
-			"isa" = "XCBuildConfiguration";
-			"name" = "Debug";
-			"buildSettings" = {
-				"PRODUCT_NAME" = "$(TARGET_NAME)";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "edu.duke.smartify.prototype.uitests";
-				"GENERATE_INFOPLIST_FILE" = "YES";
-				"TEST_TARGET_NAME" = "Smartify";
-				"CODE_SIGN_STYLE" = "Automatic";
-				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
-				"DEBUG_INFORMATION_FORMAT" = "dwarf";
-				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG $(inherited)";
-				"ENABLE_TESTABILITY" = "YES";
-				"ONLY_ACTIVE_ARCH" = "YES";
-			};
-		};
-		"20B70E15FDC36C625E57F658" = {
-			"isa" = "XCBuildConfiguration";
-			"name" = "Release";
-			"buildSettings" = {
-				"PRODUCT_NAME" = "$(TARGET_NAME)";
-				"PRODUCT_BUNDLE_IDENTIFIER" = "edu.duke.smartify.prototype.uitests";
-				"GENERATE_INFOPLIST_FILE" = "YES";
-				"TEST_TARGET_NAME" = "Smartify";
-				"CODE_SIGN_STYLE" = "Automatic";
-				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
-				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
-			};
-		};
-		"61AF5D6BEA2D148C6F2833BF" = {
-			"isa" = "XCConfigurationList";
-			"buildConfigurations" = (
-				"0F3D67935A4F199E058A017A",
-				"20B70E15FDC36C625E57F658",
+			dependencies = (
 			);
-			"defaultConfigurationIsVisible" = 0;
-			"defaultConfigurationName" = "Release";
+			name = Smartify;
+			packageProductDependencies = (
+				8D6A224FA1D1DD751157EB0C /* SmartifyCore */,
+			);
+			productName = Smartify;
+			productReference = 4E783A9E10D2A8ABA38CD11C /* Smartify.app */;
+			productType = "com.apple.product-type.application";
 		};
-		"F75109BEB4DD8800DA6B45F8" = {
-			"isa" = "PBXNativeTarget";
-			"name" = "Smartify";
-			"productName" = "Smartify";
-			"productType" = "com.apple.product-type.application";
-			"productReference" = "4E783A9E10D2A8ABA38CD11C";
-			"buildConfigurationList" = "F37922C48DA5978D02C9E50E";
-			"buildPhases" = (
-				"949D493B91791558E87BC5D7",
-				"BD92572B49AC16A86614498D",
-				"8ECC8B5D05B79F879ACDF1A2",
-			);
-			"buildRules" = (
-			);
-			"dependencies" = (
-			);
-			"packageProductDependencies" = (
-				"8D6A224FA1D1DD751157EB0C",
-			);
-		};
-		"7E85D4A68785761E1DBB22D8" = {
-			"isa" = "PBXContainerItemProxy";
-			"containerPortal" = "98F54143AB4E86B28C3AFEE0";
-			"proxyType" = 1;
-			"remoteGlobalIDString" = "F75109BEB4DD8800DA6B45F8";
-			"remoteInfo" = "Smartify";
-		};
-		"BAE932EF166B50AB877FDC6F" = {
-			"isa" = "PBXTargetDependency";
-			"target" = "F75109BEB4DD8800DA6B45F8";
-			"targetProxy" = "7E85D4A68785761E1DBB22D8";
-		};
-		"C062A5A4A7F4F37DD90F54CB" = {
-			"isa" = "PBXNativeTarget";
-			"name" = "SmartifyUITests";
-			"productName" = "SmartifyUITests";
-			"productType" = "com.apple.product-type.bundle.ui-testing";
-			"productReference" = "6C7CCDEB3609F1FAA874E941";
-			"buildConfigurationList" = "61AF5D6BEA2D148C6F2833BF";
-			"buildPhases" = (
-				"77A03FEE20FE96AD9384861E",
-				"E05DB79C430AA1B0BA487AFC",
-			);
-			"buildRules" = (
-			);
-			"dependencies" = (
-				"BAE932EF166B50AB877FDC6F",
-			);
-		};
-		"98F54143AB4E86B28C3AFEE0" = {
-			"isa" = "PBXProject";
-			"attributes" = {
-				"BuildIndependentTargetsInParallel" = "YES";
-				"LastUpgradeCheck" = "1600";
-				"TargetAttributes" = {
-					"F75109BEB4DD8800DA6B45F8" = {
-						"CreatedOnToolsVersion" = "16.0";
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					C062A5A4A7F4F37DD90F54CB = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = F75109BEB4DD8800DA6B45F8;
 					};
-					"C062A5A4A7F4F37DD90F54CB" = {
-						"CreatedOnToolsVersion" = "16.0";
-						"TestTargetID" = "F75109BEB4DD8800DA6B45F8";
+					F75109BEB4DD8800DA6B45F8 = {
+						CreatedOnToolsVersion = 16.0;
 					};
 				};
 			};
-			"buildConfigurationList" = "862894B703A6DEDF96A9DD6C";
-			"compatibilityVersion" = "Xcode 14.0";
-			"developmentRegion" = "en";
-			"hasScannedForEncodings" = 0;
-			"knownRegions" = (
-				"en",
-				"Base",
+			buildConfigurationList = 862894B703A6DEDF96A9DD6C /* Build configuration list for PBXProject "Smartify" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
 			);
-			"mainGroup" = "64292B1C2B2E13EAD8788FC8";
-			"productRefGroup" = "FBDC4F23F93125BBEEAE800C";
-			"projectDirPath" = "";
-			"projectRoot" = "";
-			"packageReferences" = (
-				"B747EAD6A8D7189EE159E1E4",
+			mainGroup = 64292B1C2B2E13EAD8788FC8;
+			packageReferences = (
+				B747EAD6A8D7189EE159E1E4 /* XCLocalSwiftPackageReference "." */,
 			);
-			"targets" = (
-				"F75109BEB4DD8800DA6B45F8",
-				"C062A5A4A7F4F37DD90F54CB",
+			productRefGroup = FBDC4F23F93125BBEEAE800C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F75109BEB4DD8800DA6B45F8 /* Smartify */,
+				C062A5A4A7F4F37DD90F54CB /* SmartifyUITests */,
 			);
 		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8ECC8B5D05B79F879ACDF1A2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				627BBC9C62B0C159B656E415 /* Resources/Assets.xcassets in Resources */,
+				C1F1E0FCEC6E65648CD7973B /* Resources/Explorer in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		77A03FEE20FE96AD9384861E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5454BD140A45419397B40748 /* SmartifyUITests/SmartifyUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		949D493B91791558E87BC5D7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FCCCC0D10D0849E189D509BF,
+				0F6D9929AF1D4168B7E94365,
+				FDCB93E56DC043B9A1C494DE,
+				B7B2EB919D75D2D9C9E554EB,
+				AE82C8A688F81446A1751ED4 /* App/BraceletStore.swift in Sources */,
+				825BAC363475E032EC6DD2C5 /* App/BraceletTransport.swift in Sources */,
+				24491FCD0EDF17978A7AE0FC /* App/CoreBluetoothTransport.swift in Sources */,
+				5A6C1E43683B0FAB63D82EA6 /* App/DevicesView.swift in Sources */,
+				269E7138F802ADADAA6721E8 /* App/EventHistoryView.swift in Sources */,
+				74240E0F37693AB432DBC8D3 /* App/ExplorerView.swift in Sources */,
+				174C9EE09FEA3AC38F63A0EB /* App/FindSignalView.swift in Sources */,
+				9A00B68E783F1A78DD561982 /* App/HomeView.swift in Sources */,
+				54248186C37FAF5575119CE5 /* App/MockBraceletTransport.swift in Sources */,
+				C733C6442A281599567C6C83 /* App/SettingsView.swift in Sources */,
+				3B7C634D062E6BC35EB4CC1C /* App/SmartifyApp.swift in Sources */,
+				CE616C6B4D5D2068A1642076 /* App/Theme.swift in Sources */,
+				33C0968477F56D51C6F5CD76 /* App/WelcomeView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BAE932EF166B50AB877FDC6F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F75109BEB4DD8800DA6B45F8 /* Smartify */;
+			targetProxy = 7E85D4A68785761E1DBB22D8 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0F3D67935A4F199E058A017A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = edu.duke.smartify.prototype.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TEST_TARGET_NAME = Smartify;
+			};
+			name = Debug;
+		};
+		20B70E15FDC36C625E57F658 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = edu.duke.smartify.prototype.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TEST_TARGET_NAME = Smartify;
+			};
+			name = Release;
+		};
+		5A8C91857F674E16E2724F47 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 449SMRU778;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = edu.duke.smartify.prototype;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		89E1FD6268CC0F221A2BE178 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		E6DE6C99132752C914FEF632 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		E9B2E96ABC5F6856F2BE79CF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 449SMRU778;
+				ENABLE_TESTABILITY = YES;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = edu.duke.smartify.prototype;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		61AF5D6BEA2D148C6F2833BF /* Build configuration list for PBXNativeTarget "SmartifyUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0F3D67935A4F199E058A017A /* Debug */,
+				20B70E15FDC36C625E57F658 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		862894B703A6DEDF96A9DD6C /* Build configuration list for PBXProject "Smartify" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				89E1FD6268CC0F221A2BE178 /* Debug */,
+				E6DE6C99132752C914FEF632 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F37922C48DA5978D02C9E50E /* Build configuration list for PBXNativeTarget "Smartify" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E9B2E96ABC5F6856F2BE79CF /* Debug */,
+				5A8C91857F674E16E2724F47 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B747EAD6A8D7189EE159E1E4 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		8D6A224FA1D1DD751157EB0C /* SmartifyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B747EAD6A8D7189EE159E1E4 /* XCLocalSwiftPackageReference "." */;
+			productName = SmartifyCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
-	"rootObject" = "98F54143AB4E86B28C3AFEE0";
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
 }
