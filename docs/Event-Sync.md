@@ -78,7 +78,7 @@ The [household receiver](Household-Alerts.md) validates advertisements and feeds
 
 Ready means BLE scanning started successfully. A failed start reports Recovering and retries while the motor is idle. Capability bit 0 separately records measured radio coexistence and stays clear by default. `ExtendedMillis::update` runs each loop to extend the 32-bit timer. Journal sequence IDs stop at UINT32_MAX and set the exhaustion flag.
 
-Phone setup expires after 30 seconds without a valid preview or 60 seconds total. Sync does not extend these windows. Persistent phone-alert mode has no setup deadline. Manual previews create no household event records.
+The bracelet advertises after startup and after disconnect. App connections have no setup time limit, including when phone alerts are off. Manual previews create no household event records.
 
 ## Local storage and display
 

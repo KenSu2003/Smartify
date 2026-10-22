@@ -1,4 +1,23 @@
-# Doorbell-to-bracelet verification — October 22, 2026
+# Automatic app access — October 22, 2026
+
+The bracelet advertises after startup and disconnect. App connections stay available without a setup deadline, including when Phone alerts is off. USB `exit` pauses app access until `setup` or a restart.
+
+| Check | Result |
+|---|---|
+| Firmware host tests | Passed with AddressSanitizer and UndefinedBehaviorSanitizer |
+| SPI build | 103,584 bytes flash; 21,060 bytes global RAM |
+| UART build | 102,300 bytes flash; 21,060 bytes global RAM; linker section-alignment warnings |
+| Bracelet upload | Flash verification passed on device `52DECF4D` |
+| Startup diagnostics | Phone available, receiver scanning and motor ready |
+| Mac radio scan | Received connectable Smartify Bracelet advertisements with service `19B20000-E8F2-537E-4F6C-D104768A1214` |
+| iPhone connection | User confirmed connection and Device ID `52DECF4D` on the installed firmware |
+| Connected doorbell reception and battery restart | Awaiting physical test |
+
+Physical testing found two radio constraints: advertising configuration failed during active scanning, and continuous scanning prevented the Mac from receiving the bracelet's advertisements. The firmware configures advertising before scanning and receives for 20 ms every 100 ms. Reopening app access briefly pauses the scan before configuring advertising, then resumes reception.
+
+Regression coverage includes automatic discovery, idle connections beyond two minutes, doorbell playback and event sync during a connection, disconnect stopping, reconnect, existing bonds, advertising retry, scan-configuration recovery, timer rollover and USB pause/resume.
+
+## Earlier doorbell-to-bracelet verification — October 22, 2026
 
 The unified firmware is installed on bracelet `52DECF4D`. It receives the doorbell prototype's broadcasts and plays the medium five-second vibration pattern. The user confirmed all three presses under USB power and all three after switching back to battery power, with the devices about one metre apart and presses at least six seconds apart.
 

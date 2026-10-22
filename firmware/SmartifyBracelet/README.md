@@ -43,11 +43,15 @@ Each profile installs its pinned dependencies on the first build. Internet acces
    ```
 
    For the `52DECF4D` bracelet, use `--profile nano33iot-nina3` in the upload command. Use the same profile, build folder and CLI configuration for build and upload.
-3. Send `setup` with a newline. In the iPhone app, open **Bracelet → Scan for bracelet → Smartify Bracelet**.
+3. The bracelet advertises automatically after startup. In the iPhone app, open **Bracelet → Scan for bracelet → Smartify Bracelet**.
 4. Compare Device ID with the serial `source` value. Let the first sync finish, then tap **Test vibration**.
-5. Tap **Disconnect** or send `exit` to stop and close setup. Send `setup` again for another connection.
+5. Tap **Disconnect** to stop the preview. The bracelet resumes advertising for another connection.
 
-Setup closes after 30 seconds without a valid preview command or 60 seconds total. Nothing vibrates on boot.
+App access stays available on USB or battery power, including when Phone alerts is off. Connections have no setup time limit. Household reception continues. USB `exit` pauses app access until `setup` or a restart; `setup` is a bench command, not a required connection step. Nothing vibrates on boot.
+
+Startup configures phone advertising before starting the household scan. Reopening app access briefly pauses the scan while advertising is configured, then resumes reception. This keeps scan traffic from interrupting radio configuration on the SPI profile.
+
+Household reception uses a 20 ms scan window every 100 ms. The remaining radio time supports phone discovery and connection. A failed scan configuration stops reception and retries after five seconds.
 
 Startup gives the radio 750 ms before the first attempt. A failed BLE start calls `BLE.end()` and retries after 750 ms. Motor initialization follows radio startup and retries every 500 ms while alerts are idle. The phone can connect and sync while a missing motor is reported as unavailable; a recovered motor enables previews after the app refreshes device information.
 
@@ -59,7 +63,7 @@ The standalone `bracelet/src/ble_patterns.cpp` prototype and this sketch adverti
 
 The standalone protocol acknowledges Bluetooth writes. This unified sketch adds device information, command results, event sync and phone alerts. Those features require uploading this sketch to the bracelet.
 
-An unsupported characteristic layout shows **Firmware update needed** with a link to this guide. After uploading this sketch, send `setup` and scan again. Bluetooth discovery errors offer another scan.
+An unsupported characteristic layout shows **Firmware update needed** with a link to this guide. After uploading this sketch, scan again. Bluetooth discovery errors offer another scan.
 
 ## Patterns and interface
 
@@ -81,9 +85,9 @@ Use the [bench guide](../../docs/Bench-Guide.md) to test all three patterns, pac
 
 ## Calls and app notifications
 
-After connecting, enable **Home → Settings → Bracelet alerts → Phone alerts**. Accept pairing and notification sharing. Choose incoming calls, individual apps, doorbell, sound, fire and Smartify alarm vibrations on the same page. Enabled phone mode keeps advertising across disconnects and reboot. The existing 30/60-second limits apply while phone alerts are off.
+After connecting, enable **Home → Settings → Bracelet alerts → Phone alerts**. Accept pairing and notification sharing. Choose incoming calls, individual apps, doorbell, sound, fire and Smartify alarm vibrations on the same page. Phone alerts controls notification forwarding. Scanning, connection and event sync also work with it off.
 
-USB `forget` clears the saved phone bond. Firmware upload erases its flash storage; forget the device in iPhone Bluetooth settings and pair again after flashing. USB `exit` closes the current session.
+USB `forget` clears the saved phone bond and pauses app access until `setup` or a restart. Firmware upload erases its flash storage; forget the device in iPhone Bluetooth settings and pair again after flashing.
 
 See [Phone-Alerts.md](../../docs/Phone-Alerts.md) for ANCS support, priorities, deduplication, packet layouts and hardware tests. The receiver is integrated; radio coexistence and physical output require bench measurements.
 

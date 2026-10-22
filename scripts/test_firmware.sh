@@ -19,12 +19,17 @@ for task_test in deferred_diagnostics phone_notifications phone_mode household_a
   "$task_build/$task_test"
 done
 
-for task_test in phone_bond_store ancs_adapter household_adapter startup_adapter bracelet_alert_store source_policy_adapter android_relay android_relay_adapter; do
+for task_test in phone_bond_store ancs_adapter household_adapter startup_adapter app_access_adapter bracelet_alert_store source_policy_adapter android_relay android_relay_adapter; do
   "${CXX:-c++}" -I "$task_root/firmware/libraries/SmartifySensors/src" -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined \
     -I "$task_root/tests/fakes" "$task_root/tests/$task_test.cpp" -o "$task_build/$task_test"
   "$task_build/$task_test"
 done
 "$task_build/startup_adapter" wrap
+"$task_build/app_access_adapter" wrap
+"$task_build/app_access_adapter" retry
+"$task_build/app_access_adapter" bonded
+"$task_build/app_access_adapter" scan-retry
+"$task_build/app_access_adapter" scan-enable-retry
 "$task_build/android_relay_adapter" startup
 "$task_build/android_relay_adapter" handoff
 "$task_build/android_relay_adapter" pending-disconnect

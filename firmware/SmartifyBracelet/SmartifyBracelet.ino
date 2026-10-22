@@ -73,6 +73,8 @@ bool radioReady=false, motorReady=false, identityReady=false, motorWasOn=false;
 uint8_t motorOwner=0;
 bool phoneMode=false;
 bool shutdownPending=false, wasSetup=false, serialWasOpen=false;
+bool phoneAccessPaused=false, phoneAccessAttempted=false;
+uint32_t phoneAccessAttemptAt=0;
 uint32_t sourceID=0;
 uint32_t startupAt=0, radioAttemptAt=0, motorAttemptAt=0;
 bool radioAttempted=false, motorAttempted=false;
@@ -184,7 +186,14 @@ void onCommand(BLEDevice, BLECharacteristic characteristic) {
   if (reply.available) logPacket("RESULT",reply.bytes.data(),reply.bytes.size());
 }
 
+void pauseSensorScanForPhoneAccess() {
+  if(!scanActive) return;
+  // Drain scan traffic before configuring advertising on the SPI radio.
+  BLE.stopScan(); scanActive=false; scanAttempted=false;
+}
+
 void closeSetup() {
+  pauseSensorScanForPhoneAccess();
   clearSyncSnapshot();
   phone.disconnect(); ancs.disconnected(); androidRelay.disconnected();refreshAndroidRelay(); applyMotor();
   phoneMode=false; phoneBond.allowPairing(false); BLE.setPairable(NO);
@@ -199,18 +208,20 @@ void closeSetup() {
 }
 
 void openSetup() {
+  phoneAccessPaused=false;
   if (!radioReady || !identityReady) {
     logLine("SETUP unavailable: check BLE startup and identity"); return;
   }
   if (phone.mode()==smartify::Mode::phone) { logLine("Phone alerts active; use exit to close the connection"); return; }
   if (!phone.enterSetup(millis())) { logLine("SETUP unchanged: already open or priority alert active"); return; }
+  pauseSensorScanForPhoneAccess();
   // Clear the initial Result before connecting; notify after receiving a command.
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
   phoneBond.allowPairing(!phoneBond.bonded()); BLE.setPairable(phoneBond.bonded()?NO:ONCE);
   refreshInfo();
   if (!BLE.advertise()) { closeSetup(); logLine("BLE advertising failed"); return; }
   wasSetup=true;
-  logLine("SETUP open: scan now (30s idle / 60s total)");
+  logLine("PHONE available: scan for Smartify Bracelet");
 }
 
 void printStatus() {
@@ -237,9 +248,9 @@ void pollSerial() {
       if (!serialOverflow) {
         serialLine[serialLength]='\0';
         if (!strcmp(serialLine,"setup")) openSetup();
-        else if (!strcmp(serialLine,"exit")) closeSetup();
+        else if (!strcmp(serialLine,"exit")) { phoneAccessPaused=true; closeSetup(); }
         else if (!strcmp(serialLine,"status")) printStatus();
-        else if (!strcmp(serialLine,"forget")) { closeSetup(); phoneBond.forget(); logLine(phoneBond.failed()?"Bond erase failed":"Phone bond cleared"); }
+        else if (!strcmp(serialLine,"forget")) { phoneAccessPaused=true; closeSetup(); phoneBond.forget(); logLine(phoneBond.failed()?"Bond erase failed":"Phone bond cleared"); }
         else if (serialLength) logLine("Unknown command. Use setup, exit, status, or forget.");
       } else logLine("Command too long; ignored");
       serialLength=0; serialOverflow=false;
@@ -297,9 +308,18 @@ void onPhoneControl(BLEDevice, BLECharacteristic characteristic) {
 }
 void openPhoneMode() {
   if(!radioReady || !identityReady || !phoneBond.enabled()) return;
+  pauseSensorScanForPhoneAccess();
   phoneMode=true; wasSetup=true; phone.enterPhone();
   phoneBond.allowPairing(false); BLE.setPairable(NO);
-  refreshInfo(); BLE.advertise();
+  refreshInfo();
+  if(!BLE.advertise()) { closeSetup(); logLine("BLE advertising failed"); }
+}
+void servicePhoneAccess() {
+  if(!radioReady || !identityReady || wasSetup || phoneAccessPaused || shutdownPending || household.active()) return;
+  const uint32_t now=millis();
+  if(phoneAccessAttempted && uint32_t(now-phoneAccessAttemptAt)<1000) return;
+  phoneAccessAttempted=true; phoneAccessAttemptAt=now;
+  if(phoneBond.enabled()) openPhoneMode(); else openSetup();
 }
 // The receiver calls this before starting and after finishing a household alert.
 void setHouseholdPriority(bool active) {
@@ -320,6 +340,13 @@ void serviceSensorScan() {
   if(scanAttempted && uint32_t(now-scanAttemptAt)<5000) return;
   scanAttempted=true; scanAttemptAt=now;
   BLE.stopScan(); scanActive=BLE.scan(true);
+  if(scanActive) {
+    // Receive for 20 ms per 100 ms so advertising and phone traffic get airtime.
+    scanActive=HCI.leSetScanEnable(false,false)==0 &&
+      HCI.leSetScanParameters(0x01,0x00A0,0x0020,0x00,0x00)==0 &&
+      HCI.leSetScanEnable(true,false)==0;
+    if(!scanActive) BLE.stopScan();
+  }
   phone.setConcurrentReceiver(scanActive && SMARTIFY_CONCURRENT_RADIO_VERIFIED);
   eventJournal.setReceiver(scanActive?smartify::ReceiverState::ready:smartify::ReceiverState::recovering);
   refreshInfo(); logLine(scanActive?"RECEIVER scanning":"RECEIVER retry in 5s");
@@ -386,13 +413,13 @@ void initializeRadio() {
   clearSyncSnapshot();
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
   refreshInfo();
-  serviceSensorScan();
-  if(phoneBond.enabled()) openPhoneMode();
+  servicePhoneAccess();
   // Include the radio version in the bench record.
   uint8_t hv=0,lv=0; uint16_t hr=0,m=0,ls=0;
   if (HCI.readLocalVersion(hv,hr,lv,m,ls)==0) {
     char text[96]; snprintf(text,sizeof(text),"Radio HCI revision=%u LMP subversion=%u",hr,ls); logLine(text);
   }
+  serviceSensorScan();
 }
 
 void serviceStartup() {
@@ -417,7 +444,7 @@ void startBracelet(uint32_t deviceID) {
   Serial.begin(115200);
   Wire.begin();
   sourceID=deviceID; startupAt=millis();
-  phone=smartify::PhoneLink(false,true);
+  phone=smartify::PhoneLink(false,true,smartify::SetupAccess::continuous);
   phoneBond.load();alertBond=currentAlertBond();alertStore.load(alertBond);applySourcePolicy();
 }
 
@@ -437,6 +464,7 @@ void loop() {
     closeSetup(); if(resume) openPhoneMode();
   }
   pollSerial();
+  servicePhoneAccess();
   if(radioReady) BLE.poll();
   receiveSensorEvent();
   serviceSensorScan();

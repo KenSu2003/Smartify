@@ -50,8 +50,9 @@ struct BLEService {
  void addCharacteristic(BLECharacteristic& value) { characteristics.push_back(&value); }
 };
 struct FakeBLE {
- unsigned beginCalls=0, endCalls=0, beginFailures=0, services=0;
+ unsigned beginCalls=0, endCalls=0, beginFailures=0, services=0, advertiseCalls=0, advertiseFailures=0;
  bool scanOK=true, scanning=false; unsigned scans=0;
+ bool advertiseRequiresIdleScan=false;
  int scan(bool duplicates) { ++scans; scanning=scanOK && duplicates; return scanning; }
  void stopScan() { scanning=false; }
  bool linked=false,encrypted=false,discoveryOK=true,advertising=false;
@@ -72,7 +73,7 @@ struct FakeBLE {
  void setGetIRKs(int(*)(uint8_t*,uint8_t**,uint8_t***,uint8_t***)) {}
  void addService(BLEService&) { ++services; }
  void setEventHandler(int,void(*)(BLEDevice)) {}
- bool advertise() { advertising=true; return true; }
+ bool advertise() { ++advertiseCalls; if(advertiseRequiresIdleScan && scanning) return false; if(advertiseFailures) { --advertiseFailures; return false; } advertising=true; return true; }
  void stopAdvertise() { advertising=false; }
  bool connected() { return linked; }
  void disconnect() { linked=false; }

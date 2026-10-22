@@ -5,12 +5,14 @@
 #include <cstring>
 namespace smartify {
 enum class Mode : uint8_t { normal=1, setup=2, recovering=3, phone=4 };
+enum class SetupAccess { timed, continuous };
 struct Reply { bool available=false; std::array<uint8_t,20> bytes{}; };
 // Phone-link state machine with fixed storage and elapsed-time scheduling.
 // All time differences use unsigned subtraction, including millis() wraparound.
 class PhoneLink {
 public:
-  explicit PhoneLink(bool motorReady, bool phoneAlerts=false) : motorReady_(motorReady), phoneAlerts_(phoneAlerts) {}
+  explicit PhoneLink(bool motorReady, bool phoneAlerts=false, SetupAccess access=SetupAccess::timed)
+    : access_(access), motorReady_(motorReady), phoneAlerts_(phoneAlerts) {}
   void enterPhone() { mode_=Mode::phone; }
   void leavePhone(uint32_t now) { mode_=Mode::setup; setupStart_=lastCommand_=now; }
   void cancelPreview() { preview_=motor_=false; }
@@ -34,7 +36,7 @@ public:
     clearSession(); mode_=Mode::recovering;
   }
   void tick(uint32_t now) {
-    if (mode_==Mode::setup && (uint32_t(now-setupStart_)>=60000u || uint32_t(now-lastCommand_)>=30000u)) {
+    if (access_==SetupAccess::timed && mode_==Mode::setup && (uint32_t(now-setupStart_)>=60000u || uint32_t(now-lastCommand_)>=30000u)) {
       disconnect(); return;
     }
     if (!preview_) { motor_=false; return; }
@@ -47,7 +49,7 @@ public:
     pulseCycle_=cycle; motor_=on;
   }
   // The alert arbiter calls this before taking control of the motor.
-  // Keep the connection and its deadline while household playback owns the motor.
+  // Keep the connection while household playback owns the motor.
   void setPriorityAlert(bool active) {
     priorityAlert_=active;
     if (active) cancelPreview();
@@ -121,6 +123,7 @@ private:
     for (auto& entry:cache_) entry=Entry{};
   }
   bool concurrentReceiver_=false,alarmAllowed_=true,alarm_=false;
+  SetupAccess access_;
   bool motorReady_, phoneAlerts_=false, externalBusy_=false, priorityAlert_=false, connected_=false, preview_=false, motor_=false;
   Mode mode_=Mode::recovering;
   uint32_t setupStart_=0,lastCommand_=0,previewStart_=0,highestID_=0;

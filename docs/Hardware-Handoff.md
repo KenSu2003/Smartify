@@ -6,9 +6,9 @@ The phone BLE service is implemented in `firmware/SmartifyBracelet`. The iPhone 
 
 | Component | Location | Behavior |
 |---|---|---|
-| BLE peripheral | `SmartifyBracelet.ino` | Advertises during setup or persistent phone-alert mode; exposes eleven characteristics |
+| BLE peripheral | `SmartifyBracelet.ino` | Advertises after startup and disconnect; exposes twelve characteristics |
 | Packet and session logic | `PhoneLink.h` | Validates 20-byte packets; caches eight results; rejects old IDs; returns BUSY during an active preview |
-| Preview scheduler | `PhoneLink.h` and `applyMotor()` | Slow, medium and fast effect-14 rhythms, five seconds each; stops on exit, disconnect or timeout |
+| Preview scheduler | `PhoneLink.h` and `applyMotor()` | Slow, medium and fast effect-14 rhythms, five seconds each; stops on exit or disconnect |
 | iPhone | `CoreBluetoothTransport.swift` and `SmartifyCore` | Connects, subscribes, reads information and matches each command to its Result |
 | Compatibility test | `scripts/check_protocol.py` | Generates C++ packets and checks them with the Swift codec |
 
@@ -20,20 +20,20 @@ Build the [unified sketch](../firmware/SmartifyBracelet/README.md). It uses patt
 
 1. Confirm the Nano 33 IoT, NINA version, supply, ERM motor and driver wiring. The driver uses library 1 and effect 14. Confirm its drive voltage against the motor rating.
 2. Measure all three five-second rhythms: 600/300/150 ms periods, with GO during each first half-cycle. Record the physical waveform, intensity, I2C/radio latency and disconnect stopping.
-3. Select the setup button, GPIO and gesture. Call `enterSetup` from that gesture. An active setup window keeps its original deadline.
+3. Verify discovery after a battery restart, an idle connection beyond two minutes and reconnect after disconnect. Serial setup is optional.
 4. Upload the doorbell and acoustic variants and run the [household acceptance matrix](Household-Alerts.md#hardware-acceptance). Verify source IDs, all three patterns, priority, repeat delivery and sync.
 5. Measure node-to-motor latency, packet loss and phone coexistence with the installed NINA firmware. Record power using the supplied CSV template.
 6. Enable `SMARTIFY_CONCURRENT_RADIO_VERIFIED` only after the concurrent-radio checks pass. Bit 1 enables finite preview; bit 2 identifies the paired phone-alert interface.
 
 ## Event journal integration
 
-The [event sync interface](Event-Sync.md) is implemented. `HouseholdAlerts` now feeds received events and final outcomes into `eventJournal.record`. Scan startup controls receiver state. Test actual node identity/session counters, duplicate delivery, buffer overflow, interrupted sync, board reboot and receiver recovery using the acceptance table in that document. Sync does not activate the motor or extend setup deadlines.
+The [event sync interface](Event-Sync.md) is implemented. `HouseholdAlerts` now feeds received events and final outcomes into `eventJournal.record`. Scan startup controls receiver state. Test actual node identity/session counters, duplicate delivery, buffer overflow, interrupted sync, board reboot and receiver recovery using the acceptance table in that document. Sync does not activate the motor.
 
 Sync remains available during a preview. A fresh board returns an empty snapshot. Manual previews do not create household event records.
 
 ## Integration order
 
-Run the phone-link and household bench matrices, then select the setup gesture. Measure and agree the vibration patterns before updating the teaching animation. Bracelet time synchronization, independent alarm scheduling and daily reminder configuration remain planned after those steps.
+Run the phone-link and household bench matrices. Measure and agree the vibration patterns before updating the teaching animation. Bracelet time synchronization, independent alarm scheduling and daily reminder configuration remain planned after those steps.
 
 ## iPhone alarms and phone notifications
 

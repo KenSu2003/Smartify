@@ -5,7 +5,7 @@ The bracelet receives Apple Notification Center Service (ANCS) records directly 
 ## Connect
 
 1. Build and upload `firmware/SmartifyBracelet` with the [profile for its NINA firmware](../firmware/SmartifyBracelet/README.md#unified-bracelet-firmware). The `52DECF4D` bracelet uses `nano33iot-nina3`. Install the matching iPhone app.
-2. Send `setup` over USB at 115200 baud. Connect from the app’s **Bracelet** tab and let sync finish.
+2. Power on the bracelet. Connect from the app’s **Bracelet** tab and let sync finish.
 3. Open **Home → Settings → Bracelet alerts**. Enable **Phone alerts**.
 4. Accept Bluetooth pairing and notification sharing on the iPhone. The app reconnects once to request ANCS access.
 5. Wait for **Phone alerts ready**. Lock the phone and run the tests below.
@@ -44,12 +44,12 @@ The session retains the most recent 128 unique notification UIDs, including igno
 
 ## Connection and pairing
 
-- Unbonded pairing opens only through USB `setup`. ArduinoBLE uses the screenless Just Works pairing flow. Confirm the intended bracelet during setup.
+- An unbonded bracelet advertises and accepts its first phone pairing after startup. ArduinoBLE uses the screenless Just Works pairing flow. Confirm the intended bracelet during pairing. A saved bond prevents replacement pairing until it is cleared.
 - Two checksummed flash slots store one phone’s identity and link keys plus the enabled setting. Writes wait until motor playback ends. A newer valid record survives an interrupted update.
 - Enabled phone mode persists across a bracelet reboot, advertises after disconnect and has no setup deadline. The iPhone retains the connection in the background only after successful opt-in. Core Bluetooth restoration and automatic reconnect support interrupted connections.
-- **Disconnect** pauses the current app connection. **Phone alerts** off saves the disabled setting and returns firmware to the bounded setup mode. USB `exit` closes the current firmware session. USB `forget` writes a tombstone for the saved bond; also forget Smartify Bracelet in iPhone Bluetooth settings before pairing again.
+- **Disconnect** pauses the current app connection; the bracelet resumes advertising. **Phone alerts** off stops forwarding while keeping app access available. USB `exit` pauses app access until `setup` or a restart. USB `forget` clears the saved bond and pauses access; also forget Smartify Bracelet in iPhone Bluetooth settings before pairing again.
 - Uploading firmware erases the FlashStorage area. Pair again after an upload.
-- Initial setup without phone alerts still closes at 30 seconds idle or 60 seconds total. Reads do not extend it.
+- App connections have no setup time limit, with or without phone alerts.
 
 ## Notification source filtering
 

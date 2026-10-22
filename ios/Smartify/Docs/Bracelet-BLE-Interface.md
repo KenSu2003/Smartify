@@ -124,17 +124,17 @@ OK means **accepted by firmware**. After receiving the matching Result, the phon
 - Firmware caches the last eight results per connection. Request IDs must increase monotonically; older evicted IDs are INVALID. Same ID + identical bytes returns the cached Result without another vibration. Same ID + different bytes returns INVALID without actuation. Resolve duplicates before other state checks.
 - Clear command and notification state on disconnect or reboot. Preview requests are connection-local. Generate a new bootSession after reboot.
 - Disconnect, radio shutdown, backgrounding without phone alerts, or a malformed Result clears readiness and leaves a pending request unconfirmed. A three-second Result timeout marks the request unconfirmed while the BLE connection can remain active. Results with a different request ID are ignored. Setup sessions reconnect from the app after backgrounding. Enabled phone-alert sessions stay connected.
-- Enforce the earlier proposal's setup limits: 30 s of command inactivity or 60 s total, whichever comes first. Status reads do not extend the window. Recovery and any setup-entry gesture must be implemented and documented by the firmware team; the proposed recovery target is 10 s in the measured bench environment.
+- The unified firmware advertises after startup and disconnect. App access has no setup time limit and remains available with phone alerts off. USB `exit` pauses access until `setup` or a restart. Measure recovery and simultaneous sensor reception on the installed radio profile.
 
 ## Hardware integration checklist
 
 The service, codec, validation and scheduler are implemented. Use the [current handoff](../../../docs/Hardware-Handoff.md) for ownership and integration order.
 
-1. Confirm installed Nano 33 IoT, NINA firmware, ArduinoBLE version, driver wiring and physical setup-entry method. Record the exact versions.
+1. Confirm installed Nano 33 IoT, NINA firmware, ArduinoBLE version and driver wiring. Record the exact versions.
 2. Flash the supplied firmware and verify DeviceInfo before testing the motor.
-3. Verify advertising within the setup window and measure the central/peripheral transition.
+3. Verify advertising after startup and disconnect, including on battery power.
 4. Inject valid, duplicate and invalid commands; check Result IDs, duplicate handling and BUSY behavior.
-5. Measure motor output, disconnect stopping and setup deadlines. Integrate sensor recovery and household-alert priority.
+5. Measure motor output and disconnect stopping. Verify a connection beyond two minutes, sensor recovery and household-alert priority.
 6. Measure the pattern and test alongside the phone app. Push firmware through the team's normal GitHub process with evidence and the agreed protocol version.
 
 ## Joint bench acceptance
