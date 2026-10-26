@@ -44,8 +44,8 @@ If the MLX90614 is not connected, temperature events stay off and sound still ru
 Library Manager: **ArduinoBLE**, **Adafruit MLX90614 Library**.
 
 ```bash
-arduino-cli compile --fqbn arduino:samd:nano_33_iot sensor-module/sensor_module
-arduino-cli upload -p /dev/cu.usbmodem* --fqbn arduino:samd:nano_33_iot sensor-module/sensor_module
+arduino-cli compile --fqbn arduino:samd:nano_33_iot src/sensor_module
+arduino-cli upload -p /dev/cu.usbmodem* --fqbn arduino:samd:nano_33_iot src/sensor_module
 ```
 
 Serial Monitor **115200**. Do not include WiFiNINA in this sketch; it leaves the NINA radio in Wi-Fi mode and `BLE.begin()` fails.
