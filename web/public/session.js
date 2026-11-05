@@ -1,6 +1,6 @@
 (function(scope){
   'use strict';
-  const sources={calls:{name:'Calls',icon:'phone'},messages:{name:'Messages',icon:'message-circle'},whatsapp:{name:'WhatsApp',icon:'message-square'},mail:{name:'Mail',icon:'mail'},doorbell:{name:'Doorbell',icon:'bell'},sound:{name:'Sound',icon:'audio-lines'},fire:{name:'Fire alarm',icon:'flame'},alarm:{name:'Alarm',icon:'alarm-clock'}};
+  const sources={calls:{name:'Calls',icon:'phone'},messages:{name:'Messages',icon:'message-circle'},whatsapp:{name:'WhatsApp',icon:'message-square'},mail:{name:'Mail',icon:'mail'},doorbell:{name:'Doorbell',icon:'door-open'},sound:{name:'Sound',icon:'audio-lines'},fire:{name:'Fire alarm',icon:'flame'},alarm:{name:'Alarm',icon:'alarm-clock'}};
   const defaults=()=>Object.fromEntries(Object.keys(sources).map(key=>[key,true]));
   const rules=raw=>Object.fromEntries(Object.keys(sources).map(key=>[key,typeof raw?.[key]==='boolean'?raw[key]:true]));
   const pending=s=>Object.keys(sources).some(key=>s.desired[key]!==s.confirmed[key]);

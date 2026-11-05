@@ -19,7 +19,7 @@ public final class ExplorerActivity extends Activity {
     layout.setBackgroundColor(Color.rgb(11, 13, 16));
     layout.setFitsSystemWindows(true);
     Button back = new Button(this);
-    back.setText("‹  Bracelet");
+    back.setText("Done");
     back.setAllCaps(false);
     back.setOnClickListener(v -> finish());
     layout.addView(back, new LinearLayout.LayoutParams(-1, 56));

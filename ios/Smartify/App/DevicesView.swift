@@ -70,7 +70,8 @@ struct DevicesView: View {
                     Button { bracelet.refresh() } label: {
                         Label(bracelet.syncing ? "Syncing…" : (bracelet.syncAvailable ? "Sync now" : "Refresh"),
                               systemImage: "arrow.triangle.2.circlepath").frame(minHeight: 44)
-                    }.disabled(bracelet.pending || bracelet.syncing).accessibilityIdentifier("sync-button")
+                    }.labelStyle(.iconOnly).accessibilityLabel(bracelet.syncAvailable ? "Sync now" : "Refresh")
+                        .disabled(bracelet.pending || bracelet.syncing).accessibilityIdentifier("sync-button")
                     Button { bracelet.preview() } label: {
                         Label(bracelet.pending ? "Sending…" : "Test vibration", systemImage: "waveform.path")
                             .frame(minHeight: 44)
@@ -96,18 +97,22 @@ struct DevicesView: View {
             }
             Section {
                 NavigationLink(value: BraceletDestination.details) {
-                    Label("Device details", systemImage: "info.circle").frame(minHeight: 44)
+                    FeatureLabel("Device details", systemImage: "info.circle").frame(minHeight: 44)
                 }.accessibilityIdentifier("device-details")
             }.listRowBackground(SmartifyStyle.surface)
-            Section("Experiments") {
-                NavigationLink(value: BraceletDestination.signal) {
-                    HStack {
-                        Label("Find signal", systemImage: "dot.radiowaves.left.and.right")
-                        Spacer()
-                        Text("Demo").font(.caption).foregroundStyle(SmartifyStyle.silver)
-                    }.frame(minHeight: 44)
-                }.accessibilityIdentifier("find-signal")
-            }.listRowBackground(SmartifyStyle.surface)
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--developer-tools") {
+                Section("Experiments") {
+                    NavigationLink(value: BraceletDestination.signal) {
+                        HStack {
+                            FeatureLabel("Find signal", systemImage: "dot.radiowaves.left.and.right")
+                            Spacer()
+                            Text("Demo").font(.caption).foregroundStyle(SmartifyStyle.silver)
+                        }.frame(minHeight: 44)
+                    }.accessibilityIdentifier("find-signal")
+                }.listRowBackground(SmartifyStyle.surface)
+            }
+            #endif
         }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
             .foregroundStyle(SmartifyStyle.text).navigationTitle("Bracelet")
             .sheet(isPresented:$firmwareHelp) {
@@ -143,28 +148,18 @@ private struct FirmwareUpdateView: View {
                 }.listRowBackground(SmartifyStyle.surface)
             }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
                 .foregroundStyle(SmartifyStyle.text).navigationTitle("Update bracelet").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Done") { dismiss() } } }
+                .toolbar { ToolbarItem(placement:.confirmationAction) { Button("Done", systemImage: "checkmark") { dismiss() }.labelStyle(.iconOnly).accessibilityLabel("Done") } }
         }
     }
 }
 
 private struct DeviceDetailsView: View {
     @EnvironmentObject private var bracelet: BraceletStore
-    @State private var explorer = false
     var body: some View {
         List {
             Section {
-                Button { explorer = true } label: {
-                    VStack(spacing: 0) {
-                        Image("BraceletHero").resizable().scaledToFit().frame(height: 170).accessibilityHidden(true)
-                        Label("Explore in 3D", systemImage: "arrow.up.right")
-                            .font(.body.weight(.medium)).frame(minHeight: 44)
-                    }.frame(maxWidth: .infinity)
-                }.buttonStyle(.plain).accessibilityLabel("Explore bracelet in 3D")
-            }.listRowBackground(SmartifyStyle.surface)
-            Section {
                 NavigationLink { BraceletAlertsView() } label: {
-                    Label("Bracelet alerts",systemImage:"bell.badge")
+                    FeatureLabel("Bracelet alerts", systemImage: "applewatch.radiowaves.left.and.right")
                 }.accessibilityIdentifier("device-alert-settings")
             }.listRowBackground(SmartifyStyle.surface)
             Section("Device information") {
@@ -185,6 +180,5 @@ private struct DeviceDetailsView: View {
             }.listRowBackground(SmartifyStyle.surface)
         }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
             .foregroundStyle(SmartifyStyle.text).navigationTitle("Device details").navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $explorer) { ExplorerView() }
     }
 }

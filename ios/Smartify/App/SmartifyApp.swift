@@ -40,7 +40,6 @@ struct SmartifyRoot: View {
     @State private var handledHistoryRequest = 0
     var body: some View {
         VStack(spacing: 0) {
-        if bracelet.simulated { SimulationLabel().fixedSize(horizontal: false, vertical: true) }
         TabView(selection: $tab) {
             NavigationStack {
                 HomeView(showDevices: {
@@ -57,6 +56,7 @@ struct SmartifyRoot: View {
                 .tabItem { Label("Bracelet", systemImage: "applewatch") }.tag(2)
         }
         }.background(SmartifyStyle.background)
+            .animation(.smooth(duration: 0.25), value: tab)
             .onChange(of: notifications.historyRequest) { _, _ in routeNotification() }
             .onAppear { routeNotification() }
             .background(WelcomeEntryOverlay(phase: scenePhase))
@@ -156,9 +156,14 @@ private struct WelcomeEntryOverlay: UIViewRepresentable {
                 window.isHidden = false
                 UIAccessibility.post(notification: .screenChanged, argument: nil)
             } else if !entry.isVisible && overlay != nil {
-                overlay?.isHidden = true
+                let outgoing = overlay
                 overlay = nil
-                UIAccessibility.post(notification: .screenChanged, argument: nil)
+                UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.25, animations: {
+                    outgoing?.alpha = 0
+                }, completion: { _ in
+                    outgoing?.isHidden = true
+                    UIAccessibility.post(notification: .screenChanged, argument: nil)
+                })
             }
             let token = entry.dismissalToken
             guard token != scheduledToken else { return }
@@ -166,7 +171,7 @@ private struct WelcomeEntryOverlay: UIViewRepresentable {
             scheduledToken = token
             guard let token else { timer = nil; return }
             timer = Task { [weak self] in
-                do { try await Task.sleep(for: .milliseconds(1500)) }
+                do { try await Task.sleep(for: .milliseconds(2500)) }
                 catch { return }
                 guard let self else { return }
                 self.entry.timerFinished(token: token)

@@ -6,7 +6,7 @@ The unified firmware filters sources before vibration, stops a muted source duri
 
 Scan, connect, Welcome and playback use compact text/icon actions. Notification tests and settings use native grouped rows.
 
-Welcome appears for 1.5 seconds on launch and background return. Current tabs, sheets and editors remain open. VoiceOver waits for Continue; Reduce Motion keeps the artwork still.
+Welcome appears for 2.5 seconds on launch and background return. Current tabs, sheets and editors remain open. VoiceOver waits for Continue; Reduce Motion hides the meteor animation.
 
 Alarm edits now replace scheduled alarms correctly and recover interrupted saves. An unchanged save preserves the existing scheduled alarm.
 

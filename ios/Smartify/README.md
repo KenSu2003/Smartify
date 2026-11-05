@@ -6,10 +6,10 @@ An English SwiftUI foundation for the team's screenless bracelet. It preserves t
 
 1. Open `Smartify.xcodeproj` in Xcode. Select the **Smartify** scheme and an iPhone destination. Deployment target: iOS 17 or later; this project was built with Xcode 27.1.
 2. For a physical iPhone, select your development team in **Signing & Capabilities** and enable Developer Mode on the phone. Install and test the signed app on your team’s iPhone.
-3. Run. Welcome closes automatically after 1.5 seconds; tap to continue sooner. Real-device mode is the default. Open **Bracelet → Scan for bracelet**, select the bracelet, then tap **Test vibration**. Device ID, mode, protocol and pattern version are in **Bracelet → Device details**.
+3. Run. Welcome closes automatically after 2.5 seconds; tap to continue sooner. Real-device mode is the default. Open **Bracelet → Scan for bracelet**, select the bracelet, then tap **Test vibration**. Device ID, mode, protocol and pattern version are in **Bracelet → Device details**.
 4. The standalone `bracelet/src/ble_patterns.cpp` prototype connects directly while powered by battery. For device information, event sync and phone alerts, build the [unified bracelet firmware](../../firmware/SmartifyBracelet/README.md) and open its phone window with serial `setup`.
 
-To try the flow without hardware in a Debug build, open **Home → Settings → Demo mode**. A persistent label identifies simulation. Return to **Bracelet**, scan, connect and test. Debug simulation uses a local mock transport. Release builds use the real BLE transport.
+For development testing, add `--developer-tools` to the Debug scheme’s launch arguments, then open **Home → Settings → Demo mode**. Use `--simulate-bracelet` to start a test directly in simulation. Return to **Bracelet**, scan, connect and test. Debug simulation uses a local mock transport. Release builds use the real BLE transport.
 
 The app accepts pattern versions 1 and 2. **Test vibration** sends value 2: medium for five seconds on version 2, or the original short doorbell preview on version 1. `PreviewTransaction.begin(..., pattern:)` also supports `.slow` and `.fast` on version 2. The UI retains one test button.
 
@@ -17,11 +17,11 @@ The standalone prototype appears as **Prototype bracelet**. The app reads its vi
 
 Home shows connection status and recent events. History contains the complete saved record. Alarms manages iPhone schedules and one independent bracelet alarm. Bracelet contains connection, sync and vibration controls.
 
-Open **Bracelet → Device details → Explore in 3D** for rotation, component focus, wiring, Inside and prototype-photo comparison. The explorer is bundled offline; Bluetooth commands run through the native Bracelet screen.
+The 3D model is hidden from everyday navigation. For a development demo, add `--developer-tools` to the Debug scheme’s launch arguments, then open **Home → Settings → Bracelet model**. Rotation, component focus, wiring and prototype-photo comparison remain available.
 
-**Bracelet → Find signal** plays sample signal data for three alert sources. Choose Approach, Move away or Signal loss, drag the timeline, and pause or resume playback. The page is labeled **Simulated signal**. It uses local sample values and leaves device commands and event history unchanged. Playback pauses when the page closes or the app enters the background.
+With `--developer-tools`, **Bracelet → Find signal** plays sample signal data for three alert sources. Choose Approach, Move away or Signal loss, drag the timeline, and pause or resume playback. The page is labeled **Simulated signal**. It uses local sample values and leaves device commands and event history unchanged. Playback pauses when the page closes or the app enters the background.
 
-Welcome appears on launch and each return from the background, then closes after 1.5 seconds. The current page and open editors remain in place. VoiceOver uses **Continue**; Reduce Motion keeps the artwork still. **Home → Settings → Show welcome** opens a replay that closes when tapped.
+Welcome appears on launch and each return from the background, then closes after 2.5 seconds. The current page and open editors remain in place. VoiceOver uses **Continue**; Reduce Motion keeps the galaxy still. **Home → Settings → Show welcome** opens a replay that closes when tapped.
 
 Drag the model to rotate it and pinch to zoom. A gesture that starts on the model stays with the model when a finger crosses its edge. Scroll from the text or controls below the model. Tap **Done** to close the explorer.
 
@@ -76,3 +76,9 @@ See [all-branch GitHub audit](Docs/GitHub-Branch-Audit.md), [hardware handoff](D
 Use **Alarms** to schedule, edit, disable or delete a system iPhone alarm on iOS 26 or later. The app still supports iOS 17; earlier versions show the alarm version requirement. Bracelet vibration requires Smartify to remain in the foreground with the bracelet connected and ready. The separate Bracelet alarm runs from a saved schedule on the bracelet. See [setup and clock reset behavior](../../docs/Bracelet-Wake-Alarm.md).
 
 **Home → Settings → Notifications** controls event notifications and includes a notification test. New events notify only after a completed sync is saved and only when they are no more than 30 seconds old. Open **Home → Settings → Bracelet alerts** for phone alerts, incoming calls, discovered apps, doorbell, sound, fire and Smartify alarm vibration switches. Offline choices stay with their bracelet and apply after reconnect. **Saved** means the bracelet confirmed persistence. Demo mode includes Messages, WhatsApp and Mail. Calls and app notifications are handled directly by the bracelet. See [Phone alerts](../../docs/Phone-Alerts.md) for pairing and hardware tests. See the [alarm and notification guide](../../docs/Alarms-Notifications.md).
+
+## Voice control
+
+Open **Settings → Voice control** for setup and example commands. Enable iPhone Voice Control or Android Voice Access in system accessibility settings. Controls have spoken names, including icon-only buttons.
+
+Welcome uses a slowly rotating galaxy background, developer credits and a plain **Continue** action. Reduced motion keeps the galaxy still.

@@ -51,11 +51,16 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             new androidx.activity.OnBackPressedCallback(true) {
               @Override
               public void handleOnBackPressed() {
+                if (welcome != null) {
+                  dismissWelcome(welcome, Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) > 0);
+                  return;
+                }
                 if (!"Home".equals(route)) go("Home");
                 else finish();
               }
             });
     app = (SmartifyApplication) getApplication();
+    if (developerTools() && getIntent().getBooleanExtra("simulate_bracelet", false)) app.setDemo(true);
     if (state != null) route = state.getString("route", "Home");
     else if (getIntent().hasExtra("route")) route = getIntent().getStringExtra("route");
     root = new FrameLayout(this);
@@ -163,9 +168,15 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   }
 
   private void go(String name) {
+    if (name.equals(route)) return;
+    content.animate().cancel();
     route = name;
     render();
-    scroll.smoothScrollTo(0, 0);
+    scroll.scrollTo(0, 0);
+    content.setAlpha(0.65f);
+    content.setTranslationY(dp(6));
+    content.animate().alpha(1).translationY(0).setDuration(240)
+        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
   }
 
   private TextView action(String label, Runnable run) {
@@ -174,13 +185,69 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     b.setMinHeight(dp(48));
     b.setPadding(dp(4), dp(6), dp(4), dp(6));
     b.setTypeface(null, Typeface.BOLD);
-    b.setContentDescription(label);
+    b.setContentDescription(label.replace("  ›", ""));
+    b.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+      @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo node) {
+        super.onInitializeAccessibilityNodeInfo(host, node);
+        node.setClassName("android.widget.Button");
+      }
+    });
+    if (label.equals("Scan for bracelet") || label.equals("Test vibration")
+        || label.equals("Sync now") || label.equals("Disconnect")) {
+      b.setCompoundDrawables(symbol(iconResource(label), 20), null, null, null);
+      b.setCompoundDrawablePadding(dp(12));
+    }
     b.setFocusable(true);
     android.util.TypedValue t = new android.util.TypedValue();
     getTheme().resolveAttribute(android.R.attr.selectableItemBackground, t, true);
     b.setBackgroundResource(t.resourceId);
     b.setOnClickListener(v -> run.run());
     return b;
+  }
+
+  private int iconResource(String label) {
+    switch (label.replace("  ›", "")) {
+      case "Home": return R.drawable.ic_house;
+      case "History": case "View history": return R.drawable.ic_clock3;
+      case "Alarms": case "Smartify alarms": case "Add alarm": return R.drawable.ic_alarm_clock;
+      case "Bracelet": case "View bracelet": case "Connect bracelet": case "Bracelet alerts": return R.drawable.ic_watch;
+      case "Doorbell": return R.drawable.ic_door_open;
+      case "Sound detected": return R.drawable.ic_audio_lines;
+      case "Fire alarm": return R.drawable.ic_flame;
+      case "Incoming calls": return R.drawable.ic_phone;
+      case "Messages": case "WhatsApp": return R.drawable.ic_message_circle;
+      case "Mail": return R.drawable.ic_mail;
+      case "Phone alerts": case "Phone notifications": case "Notification access": return R.drawable.ic_bell_ring;
+      case "Demo mode": return R.drawable.ic_flask_conical;
+      case "Device details": return R.drawable.ic_info;
+      case "Find signal": case "Scan for bracelet": return R.drawable.ic_radar;
+      case "Settings": return R.drawable.ic_settings2;
+      case "Voice control": case "Voice Access setup": case "Open accessibility settings": return R.drawable.ic_mic;
+      case "Sync now": return R.drawable.ic_refresh_cw;
+      case "Test vibration": return R.drawable.ic_vibrate;
+      case "Disconnect": return R.drawable.ic_bluetooth_off;
+      default: return R.drawable.ic_app_window;
+    }
+  }
+
+  private android.graphics.drawable.Drawable symbol(int resource, int size) {
+    android.graphics.drawable.Drawable d = getDrawable(resource).mutate();
+    d.setBounds(0, 0, dp(size), dp(size));
+    return d;
+  }
+
+  private ImageView badge(int resource) {
+    ImageView image = new ImageView(this);
+    image.setImageResource(resource);
+    image.setPadding(dp(6), dp(6), dp(6), dp(6));
+    image.setBackground(shape(0xff30353d, 7));
+    image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    return image;
+  }
+
+  private boolean developerTools() {
+    return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        && getIntent().getBooleanExtra("developer_tools", false);
   }
 
   private LinearLayout card() {
@@ -214,13 +281,27 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     r.setGravity(Gravity.CENTER_VERTICAL);
     r.setPadding(0, dp(10), 0, dp(10));
     r.setMinimumHeight(dp(64));
+    LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(30), dp(30));
+    iconParams.rightMargin = dp(12);
+    r.addView(badge(iconResource(title)), iconParams);
     LinearLayout labels = column();
     labels.addView(text(title, 17, TEXT));
     if (subtitle != null) labels.addView(text(subtitle, 13, MUTED));
     r.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
-    r.addView(text("›", 26, MUTED));
+    ImageView chevron = new ImageView(this);
+    chevron.setImageResource(R.drawable.ic_chevron_right);
+    chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    r.addView(chevron, new LinearLayout.LayoutParams(dp(18), dp(18)));
     r.setOnClickListener(v -> run.run());
     r.setFocusable(true);
+    r.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+    labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+    r.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+      @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo node) {
+        super.onInitializeAccessibilityNodeInfo(host, node);
+        node.setClassName("android.widget.Button");
+      }
+    });
     r.setContentDescription(title + (subtitle == null ? "" : ", " + subtitle));
     c.addView(r);
   }
@@ -235,7 +316,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     s.setPadding(0, dp(4), 0, dp(4));
     s.setChecked(checked);
     s.setOnCheckedChangeListener((b, value) -> change.accept(value));
-    c.addView(s, new LinearLayout.LayoutParams(-1, -2));
+    LinearLayout row = new LinearLayout(this);
+    row.setGravity(Gravity.CENTER_VERTICAL);
+    LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(30), dp(30));
+    iconParams.rightMargin = dp(12);
+    row.addView(badge(iconResource(label)), iconParams);
+    row.addView(s, new LinearLayout.LayoutParams(0, -2, 1));
+    c.addView(row, new LinearLayout.LayoutParams(-1, -2));
   }
 
   private void render() {
@@ -243,14 +330,21 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     int offset = scroll == null ? 0 : scroll.getScrollY();
     if (frame != null) root.removeView(frame);
     frame = column();
+    if (welcome != null) frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
     root.addView(frame, 0, new FrameLayout.LayoutParams(-1, -1));
     LinearLayout header = new LinearLayout(this);
     header.setGravity(Gravity.CENTER_VERTICAL);
     header.setPadding(dp(24), dp(20), dp(20), dp(12));
     TextView title = text(route, 32, TEXT);
     title.setTypeface(null, Typeface.BOLD);
+    if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
     header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-    header.addView(action("Settings", () -> go("Settings")));
+    TextView settings = action("Settings", () -> go("Settings"));
+    settings.setText("");
+    settings.setGravity(Gravity.CENTER);
+    settings.setCompoundDrawables(symbol(R.drawable.ic_settings2, 24), null, null, null);
+    settings.setPadding(dp(12), 0, dp(12), 0);
+    header.addView(settings, new LinearLayout.LayoutParams(dp(48), dp(48)));
     frame.addView(header);
     scroll = new ScrollView(this);
     scroll.setFillViewport(true);
@@ -278,6 +372,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
       case "Device details":
         details();
         break;
+      case "Voice control":
+        voiceControl();
+        break;
       case "Find signal":
         signal();
         break;
@@ -289,10 +386,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     nav.setBackgroundColor(BG);
     for (String name : new String[] {"Home", "History", "Alarms", "Bracelet"}) {
       TextView item = action(name, () -> go(name));
-      item.setTextSize(13);
+      item.setTextSize(12);
+      item.setCompoundDrawables(null, symbol(iconResource(name), 22), null, null);
+      item.setCompoundDrawablePadding(dp(4));
       item.setGravity(Gravity.CENTER);
       item.setTextColor(name.equals(route) ? TEXT : MUTED);
-      nav.addView(item, new LinearLayout.LayoutParams(0, dp(56), 1));
+      nav.addView(item, new LinearLayout.LayoutParams(0, dp(64), 1));
     }
     frame.addView(nav);
     scroll.post(() -> scroll.scrollTo(0, offset));
@@ -308,12 +407,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
   private void home() {
     BraceletClient.Snapshot s = app.client.snapshot();
-    if (app.demo()) {
-      TextView mode = text("DEMO MODE", 12, ACCENT);
-      mode.setLetterSpacing(.12f);
-      content.addView(mode);
-      space(content, 16);
-    }
     LinearLayout c = card();
     info(
         c,
@@ -324,7 +417,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     space(c, 12);
     c.addView(text(synced(), 14, MUTED));
     c.addView(action(s.ready ? "View bracelet  ›" : "Connect bracelet  ›", () -> go("Bracelet")));
-    section("RECENT EVENT");
+    section("Recent event");
     c = card();
     if (s.events.isEmpty())
       info(
@@ -332,14 +425,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
           "No events yet",
           s.lastSync == 0
               ? "Connect to sync events."
-              : "No events at last sync.");
+              : null);
     else {
       EventRepository.Event event = s.events.get(0);
       info(c, event.kindLabel(), date(event.occurredAt));
       c.addView(text(event.outcomeLabel(), 14, MUTED));
     }
     c.addView(action("View history  ›", () -> go("History")));
-    section("YOUR PREFERENCES");
+    section("Preferences");
     c = card();
     row(c, "Bracelet alerts", null, () -> go("Bracelet alerts"));
     row(c, "Alarms", AlarmScheduler.entries(this).size() + " saved", () -> go("Alarms"));
@@ -356,7 +449,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     space(content, 16);
     if (s.historyBreak)
       content.addView(
-          text("Some older events are no longer available on the bracelet.", 14, MUTED));
+          text("Some earlier events are unavailable.", 14, MUTED));
     if (s.events.isEmpty()) info(card(), "No events yet", "Connect your bracelet to sync.");
     for (EventRepository.Event e : s.events) {
       LinearLayout c = card();
@@ -378,7 +471,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     c.addView(text(s.message, 15, MUTED));
     if (s.ready) {
       c.addView(action("Test vibration", () -> app.client.preview()));
-      c.addView(action("Refresh information", () -> app.client.refresh()));
+      c.addView(action("Sync now", () -> app.client.refresh()));
       c.addView(
           action(
               "Disconnect",
@@ -388,20 +481,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
               }));
     } else if (!s.busy) c.addView(action("Scan for bracelet", this::scan));
     if (!s.nearby.isEmpty() && !s.ready) {
-      section("NEARBY");
+      section("Nearby");
       c = card();
       for (BraceletClient.NearbyDevice d : s.nearby)
         row(c, d.name, d.address, () -> connect(d.address));
     }
-    section("EXPLORE");
     c = card();
-    row(
-        c,
-        "Inside your bracelet",
-        "3D model · prototype photo · wiring",
-        () -> startActivity(new Intent(this, ExplorerActivity.class)));
     row(c, "Device details", null, () -> go("Device details"));
-    row(c, "Find signal", "Simulation", () -> go("Find signal"));
+    if (developerTools()) row(c, "Find signal", "Simulation", () -> go("Find signal"));
   }
 
   private void details() {
@@ -431,24 +518,38 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
   private void settings() {
     LinearLayout c = card();
-    toggle(
-        c,
-        "Demo mode",
-        app.demo(),
-        value -> {
-          stopService(new Intent(this, BraceletService.class));
-          app.setDemo(value);
-        });
-    c = card();
     row(c, "Bracelet alerts", null, () -> go("Bracelet alerts"));
+    row(c, "Voice control", "Voice Access", () -> go("Voice control"));
+    row(c, "Show welcome", null, () -> showWelcome(false));
     row(
         c,
         "Phone notifications",
         getSystemService(NotificationManager.class).areNotificationsEnabled() ? "Allowed" : "Off",
         () -> requestNotifications());
     c = card();
-    info(c, "Smartify", "Ken · Raul · Tianji");
+    info(c, "Smartify", "Smartify team");
+    if (developerTools()) {
+      c = card();
+      toggle(c, "Demo mode", app.demo(), value -> {
+        stopService(new Intent(this, BraceletService.class));
+        app.setDemo(value);
+      });
+      row(c, "Bracelet model", null,
+          () -> startActivity(new Intent(this, ExplorerActivity.class)));
+    }
     c.addView(text("Android · 0.1.0", 14, MUTED));
+  }
+
+  private void voiceControl() {
+    LinearLayout c = card();
+    row(c, "Open accessibility settings", "Voice Access",
+        () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+    row(c, "Voice Access setup", null,
+        () -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://support.google.com/accessibility/android/answer/6151848"))));
+    section("Try saying");
+    c = card();
+    for (String command : new String[] {"Tap Scan for bracelet", "Tap Fire alarm", "Scroll down", "Show numbers"})
+      c.addView(text(command, 16, TEXT));
   }
 
   private void alerts() {
@@ -459,7 +560,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
       c.addView(action("Sync choices", app::retrySettings));
     if (!app.demo() && !s.settingsSupported)
       c.addView(text(s.ready ? "Firmware update required." : "Connect to load settings.", 14, MUTED));
-    section("HOME ALERTS");
+    section("Home alerts");
     c = card();
     String[] names = {"Doorbell", "Sound detected", "Fire alarm", "Smartify alarms"};
     for (int i = 0; i < 4; i++) {
@@ -470,7 +571,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
           (app.sources() & bit) != 0,
           value -> app.setSources(value ? app.sources() | bit : app.sources() & ~bit));
     }
-    section("PHONE ALERTS");
+    section("Phone alerts");
     c = card();
     toggle(
         c,
@@ -481,7 +582,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
           if (value && !app.demo() && !app.notificationAccess())
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
         });
-    toggle(c, "Calls", app.calls(), app::setCalls);
+    toggle(c, "Incoming calls", app.calls(), app::setCalls);
     if (!app.demo())
       row(
           c,
@@ -497,7 +598,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                     : "Phone alerts not connected",
             14,
             MUTED));
-    section("APPS");
+    section("Apps");
     c = card();
     Set<String> apps = app.discovered();
     if (app.demo()) {
@@ -505,12 +606,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
       apps.add("com.whatsapp");
     }
     if (apps.isEmpty())
-      c.addView(text("Apps appear here when they send a notification.", 15, MUTED));
+      c.addView(text("Apps appear after their first notification.", 15, MUTED));
     List<String> sorted = new ArrayList<>(apps);
     Collections.sort(sorted);
     for (String p : sorted) toggle(c, appName(p), app.appAllowed(p), value -> app.setApp(p, value));
     if (app.demo()) {
-      section("TRY AN ALERT");
+      section("Try an alert");
       c = card();
       c.addView(action("Preview a call", () -> demoAlert(1, "Phone")));
       c.addView(
@@ -534,11 +635,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   private void demoAlert(int kind, String p) {
     boolean allowed = app.phoneAlerts() && (kind == 1 ? app.calls() : app.appAllowed(p));
     if (!allowed) {
-      toast("This alert is turned off.");
+      toast("Alert off");
       return;
     }
     if (!app.client.snapshot().ready) {
-      toast("Connect the simulated bracelet first.");
+      toast("Connect your bracelet");
       return;
     }
     ((DemoBraceletClient) app.client).simulateNotification(kind);
@@ -574,7 +675,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
     content.addView(
         text(
-            "Bracelet vibration requires a connection and Smartify alarms enabled.",
+            "Bracelet vibration needs a connection and Smartify alarms on.",
             14,
             MUTED));
   }
@@ -607,6 +708,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     EditText label = new EditText(this);
     label.setSingleLine(true);
     label.setHint("Label");
+    label.setContentDescription("Alarm label");
     label.setText(e.label);
     form.addView(label);
     Switch daily = new Switch(this);
@@ -732,58 +834,73 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
   }
 
-  private void showWelcome() {
+  private void showWelcome() { showWelcome(true); }
+
+  private void showWelcome(boolean automatic) {
     if (welcome != null) root.removeView(welcome);
     welcome = new FrameLayout(this);
     welcome.setClickable(true);
-    welcome.setFocusable(true);
+    welcome.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    if (Build.VERSION.SDK_INT >= 28) welcome.setAccessibilityPaneTitle("Welcome");
+    if (frame != null) frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
     welcome.setBackground(
         new GradientDrawable(
             GradientDrawable.Orientation.TL_BR, new int[] {0xff30343c, BG, 0xff151c27}));
     LinearLayout center = column();
     center.setGravity(Gravity.CENTER);
-    ImageView icon = new ImageView(this);
-    icon.setImageResource(R.mipmap.ic_launcher);
-    center.addView(icon, new LinearLayout.LayoutParams(dp(104), dp(104)));
-    space(center, 24);
-    TextView name = text("Smartify", 44, TEXT);
-    name.setTypeface(null, Typeface.BOLD);
-    center.addView(name);
-    space(center, 12);
-    space(center, 60);
-    center.addView(text("Developed by", 12, MUTED));
-    space(center, 6);
-    center.addView(text("Ken · Raul · Tianji", 15, ACCENT));
-    welcome.addView(center, new FrameLayout.LayoutParams(-1, -1));
-    root.addView(welcome, new FrameLayout.LayoutParams(-1, -1));
-    FrameLayout shown = welcome;
     boolean motion =
-        Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1)
-            > 0;
+        Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) > 0;
+    welcome.addView(new WelcomeGalaxyView(this, motion), new FrameLayout.LayoutParams(-1, -1));
+    TextView name = text("Smartify", 40, TEXT);
+    name.setTypeface(null, Typeface.BOLD);
+    name.setGravity(Gravity.CENTER);
+    if (Build.VERSION.SDK_INT >= 28) name.setAccessibilityHeading(true);
+    center.addView(name);
+    space(center, 60);
+    TextView credit = text("Developed by", 12, MUTED);
+    credit.setGravity(Gravity.CENTER);
+    center.addView(credit);
+    space(center, 6);
+    for (String developer : new String[] {"Tianji Li", "Ken Su", "Raul Ng Tang"}) {
+      TextView person = text(developer, 16, ACCENT);
+      person.setGravity(Gravity.CENTER);
+      center.addView(person);
+    }
+    welcome.addView(center, new FrameLayout.LayoutParams(-1, -1));
+    FrameLayout shown = welcome;
+    TextView enter = action("Continue", () -> dismissWelcome(shown, motion));
+    enter.setContentDescription("Continue");
+    enter.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+    enter.setCompoundDrawables(null, null, symbol(R.drawable.ic_arrow_right, 18), null);
+    enter.setCompoundDrawablePadding(dp(12));
+    enter.setGravity(Gravity.CENTER);
+    enter.setTypeface(null, Typeface.NORMAL);
+    FrameLayout.LayoutParams enterLayout = new FrameLayout.LayoutParams(dp(140), dp(48), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+    enterLayout.bottomMargin = dp(24);
+    welcome.addView(enter, enterLayout);
+    root.addView(welcome, new FrameLayout.LayoutParams(-1, -1));
+    name.post(() -> name.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
     if (motion) {
       center.setAlpha(0);
       center.setTranslationY(dp(12));
       center.animate().alpha(1).translationY(0).setDuration(500).start();
     }
-    handler.postDelayed(
-        () -> {
-          if (welcome != shown) return;
-          if (motion)
-            shown
-                .animate()
-                .alpha(0)
-                .setDuration(260)
-                .withEndAction(
-                    () -> {
-                      root.removeView(shown);
-                      if (welcome == shown) welcome = null;
-                    })
-                .start();
-          else {
-            root.removeView(shown);
-            welcome = null;
-          }
-        },
-        1500);
+    if (automatic && !getSystemService(android.view.accessibility.AccessibilityManager.class).isTouchExplorationEnabled())
+      handler.postDelayed(() -> dismissWelcome(shown, motion), 2500);
+  }
+
+  private void dismissWelcome(FrameLayout shown, boolean motion) {
+    if (welcome != shown) return;
+    welcome = null;
+    if (frame != null) {
+      frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+      if (frame.getChildAt(0) instanceof android.view.ViewGroup) {
+        View heading = ((android.view.ViewGroup) frame.getChildAt(0)).getChildAt(0);
+        heading.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+      }
+    }
+    if (motion) shown.animate().alpha(0).setDuration(260)
+        .withEndAction(() -> root.removeView(shown)).start();
+    else root.removeView(shown);
   }
 }

@@ -29,7 +29,7 @@ struct AlarmsView: View {
                         editingBracelet=true
                     }.disabled(!bracelet.canEditWakeAlarm).accessibilityIdentifier("bracelet-alarm-edit")
                     if status.scheduled {
-                        Button("Cancel bracelet alarm", role:.destructive) { bracelet.cancelWakeAlarm() }
+                        Button("Cancel bracelet alarm", systemImage: "xmark.circle", role:.destructive) { bracelet.cancelWakeAlarm() }
                             .disabled(!bracelet.canEditWakeAlarm).accessibilityIdentifier("cancel-bracelet-alarm")
                     }
                     if bracelet.wakeAlarmBusy { ProgressView("Saving…") }
@@ -122,7 +122,7 @@ private struct BraceletAlarmEditor: View {
                 Section {
                     DatePicker("Time",selection:$date,in:Date()...Date().addingTimeInterval(604_799),displayedComponents:[.date,.hourAndMinute])
                         .accessibilityIdentifier("bracelet-alarm-picker")
-                } footer: { Text("One-time vibration. Works without your phone.") }
+                } footer: { Text("One-time alarm · phone not required") }
                 .listRowBackground(SmartifyStyle.surface)
                 if let error=bracelet.wakeAlarmError {
                     Section { Text(error).foregroundStyle(SmartifyStyle.silver) }.listRowBackground(Color.clear)
@@ -131,10 +131,10 @@ private struct BraceletAlarmEditor: View {
             }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
                 .navigationTitle("Bracelet alarm").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() }.disabled(bracelet.wakeAlarmBusy) }
+                    ToolbarItem(placement:.cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).accessibilityLabel("Cancel").disabled(bracelet.wakeAlarmBusy) }
                     ToolbarItem(placement:.confirmationAction) {
-                        Button("Save") { bracelet.saveWakeAlarm(date) }
-                            .disabled(!bracelet.canEditWakeAlarm).accessibilityIdentifier("save-bracelet-alarm")
+                        Button("Save", systemImage: "checkmark") { bracelet.saveWakeAlarm(date) }
+                            .disabled(!bracelet.canEditWakeAlarm).labelStyle(.iconOnly).accessibilityLabel("Save").accessibilityIdentifier("save-bracelet-alarm")
                     }
                 }.interactiveDismissDisabled(bracelet.wakeAlarmBusy)
                 .onChange(of:bracelet.wakeAlarmSaveCount) { _,_ in dismiss() }
@@ -159,18 +159,20 @@ private struct AlarmEditor: View {
                         .datePickerStyle(.wheel).labelsHidden().accessibilityLabel("Alarm time")
                 }.listRowBackground(Color.clear)
                 Section {
-                    TextField("Label", text: $record.label).accessibilityIdentifier("alarm-label")
+                    TextField("Label", text: $record.label).accessibilityLabel("Alarm label").accessibilityIdentifier("alarm-label")
                         .onChange(of: record.label) { _, value in record.label = String(value.prefix(40)) }
-                    Picker("Repeat", selection: $record.repeatRule) {
+                    Picker(selection: $record.repeatRule) {
                         ForEach(AlarmRepeat.allCases, id: \.self) { Text($0.label).tag($0) }
+                    } label: { FeatureLabel("Repeat", systemImage: "repeat") }
+                    Toggle(isOn: $record.braceletVibration) {
+                        FeatureLabel("Bracelet vibration", systemImage: "applewatch")
                     }
-                    Toggle("Bracelet vibration", isOn: $record.braceletVibration)
                 } footer: {
-                    if record.braceletVibration { Text("Requires Smartify open and bracelet connected.") }
+                    if record.braceletVibration { Text("Keep Smartify open and your bracelet connected.") }
                 }.listRowBackground(SmartifyStyle.surface)
                 if alarms.records.contains(where: { $0.id == record.id }) {
                     Section {
-                        Button("Delete alarm", role: .destructive) {
+                        Button("Delete alarm", systemImage: "trash", role: .destructive) {
                             alarms.remove(record)
                             if alarms.error == nil { dismiss() }
                         }.accessibilityIdentifier("delete-alarm")
@@ -179,16 +181,16 @@ private struct AlarmEditor: View {
             }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
                 .navigationTitle("Alarm").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly).accessibilityLabel("Cancel") }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") {
+                        Button("Save", systemImage: "checkmark") {
                             let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
                             record.hour = parts.hour!; record.minute = parts.minute!
                             record.label = record.label.trimmingCharacters(in: .whitespacesAndNewlines)
                             if record.label.isEmpty { record.label = "Alarm" }
                             record.fixedDate = nil; record.enabled = true
                             Task { if await alarms.save(record) { dismiss() } }
-                        }.accessibilityIdentifier("save-alarm")
+                        }.labelStyle(.iconOnly).accessibilityLabel("Save").accessibilityIdentifier("save-alarm")
                     }
                 }.disabled(alarms.busy).interactiveDismissDisabled(alarms.busy)
                 .alert("Alarm", isPresented: Binding(get: { alarms.error != nil }, set: { if !$0 { alarms.error = nil } })) {

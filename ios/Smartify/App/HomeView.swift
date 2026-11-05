@@ -23,6 +23,7 @@ struct HomeView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Button(action:showDevices) {
                             HStack(spacing:12) {
+                                Image(systemName: "applewatch").accessibilityHidden(true)
                                 Text(bracelet.isReady ? "Bracelet" : bracelet.phase == .firmwareUpdate ? "Update instructions" : "Connect bracelet")
                                     .font(.body.weight(.medium))
                                 Spacer(minLength:12)

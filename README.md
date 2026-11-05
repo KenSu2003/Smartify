@@ -2,7 +2,7 @@
 
 ## Android app
 
-Download [Smartify-Android.apk](android/downloads/Smartify-Android.apk) from this branch and open it on an Android 8.0+ phone. It starts in Demo mode. The native app includes Bluetooth connection, event history, local alarms, notification choices and the bracelet explorer.
+Download [Smartify-Android.apk](android/downloads/Smartify-Android.apk) from this branch and open it on an Android 8.0+ phone. It starts with real Bluetooth connection. The native app includes event history, local alarms and notification choices. Simulation and the bracelet explorer are available through the development entry.
 
 [Install and run](android/README.md) · [Android validation](docs/Android-Validation.md)
 

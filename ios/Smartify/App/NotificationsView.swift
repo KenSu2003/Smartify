@@ -7,9 +7,9 @@ struct NotificationsView: View {
     var body: some View {
         List {
             Section {
-                Toggle("Synced events", isOn: Binding(get: { notifications.enabled }, set: { enabled in
+                Toggle(isOn: Binding(get: { notifications.enabled }, set: { enabled in
                     Task { await notifications.setEnabled(enabled) }
-                })).disabled(notifications.busy).accessibilityIdentifier("event-notifications")
+                })) { FeatureLabel("Bracelet events", systemImage: "bell.badge.fill") }.disabled(notifications.busy).accessibilityIdentifier("event-notifications")
                 if notifications.authorization == .denied {
                     Button("Allow in iPhone Settings",systemImage:"gear") { openAppSettings() }
                 }
@@ -18,7 +18,7 @@ struct NotificationsView: View {
             } header: { Text("On iPhone") }.listRowBackground(SmartifyStyle.surface)
             Section {
                 NavigationLink { BraceletAlertsView() } label: {
-                    Text("Bracelet alerts")
+                    FeatureLabel("Bracelet alerts", systemImage: "applewatch.radiowaves.left.and.right")
                 }.accessibilityIdentifier("phone-notifications")
             } header: { Text("On bracelet") }.listRowBackground(SmartifyStyle.surface)
             if let message = notifications.message {
@@ -57,18 +57,33 @@ struct BraceletAlertsView: View {
         }
     }
     private func sourceToggle(_ source:BraceletAlertSource)->some View {
-        Toggle(source.title,isOn:Binding(get:{ bracelet.alertPreferences.allowed(source) },set:{ bracelet.setAlertSource(source,allowed:$0) }))
+        Toggle(isOn:Binding(get:{ bracelet.alertPreferences.allowed(source) },set:{ bracelet.setAlertSource(source,allowed:$0) })) {
+            FeatureLabel(source.title, systemImage: sourceIcon(source))
+        }
             .disabled(!bracelet.canEditAlertSettings).accessibilityIdentifier("source-alert-"+String(source.rawValue))
+    }
+    private func sourceIcon(_ source: BraceletAlertSource) -> String {
+        switch source {
+        case .doorbell: "door.left.hand.closed"
+        case .sound: "waveform"
+        case .fire: "flame.fill"
+        case .alarm: "alarm.fill"
+        }
+    }
+    private func appIcon(_ id: String) -> String {
+        if id == "com.apple.MobileSMS" || id.lowercased().contains("whatsapp") { return "message.fill" }
+        if id.lowercased().contains("mail") { return "envelope.fill" }
+        return "app.fill"
     }
     var body: some View {
         List {
             Section {
-                Toggle("Phone alerts",isOn:Binding(get:{ bracelet.phoneNotifications?.enabled ?? false },set:{ bracelet.setPhoneNotifications($0) }))
+                Toggle(isOn:Binding(get:{ bracelet.phoneNotifications?.enabled ?? false },set:{ bracelet.setPhoneNotifications($0) })) { FeatureLabel("Phone alerts", systemImage: "iphone.radiowaves.left.and.right") }
                     .disabled(!bracelet.canSetPhoneNotifications).accessibilityIdentifier("phone-alerts-toggle")
                 Text(status).foregroundStyle(SmartifyStyle.silver).accessibilityIdentifier("phone-alerts-status")
             } footer: { if let guidance { Text(guidance) } }.listRowBackground(SmartifyStyle.surface)
             Section {
-                Toggle("Incoming calls",isOn:Binding(get:{ bracelet.alertPreferences.callsAllowed },set:{ bracelet.setIncomingCalls($0) }))
+                Toggle(isOn:Binding(get:{ bracelet.alertPreferences.callsAllowed },set:{ bracelet.setIncomingCalls($0) })) { FeatureLabel("Incoming calls", systemImage: "phone.fill") }
                     .disabled(!bracelet.canEditAlertSettings).accessibilityIdentifier("incoming-calls-toggle")
             }.listRowBackground(SmartifyStyle.surface)
             Section("Home alerts") {
@@ -82,12 +97,12 @@ struct BraceletAlertsView: View {
                 .listRowBackground(SmartifyStyle.surface)
             Section {
                 if bracelet.alertPreferences.apps.isEmpty {
-                    Text("Apps appear when they send a notification.").foregroundStyle(SmartifyStyle.silver)
+                    Text("Apps appear after their first notification.").foregroundStyle(SmartifyStyle.silver)
                 } else if apps.isEmpty {
                     Text("No matching apps").foregroundStyle(SmartifyStyle.silver)
                 } else {
                     ForEach(apps,id:\.id) { app in
-                        Toggle(app.name,isOn:Binding(get:{ bracelet.alertPreferences.allowed(app.id) },set:{ bracelet.setAppAlert(app.id,allowed:$0) }))
+                        Toggle(isOn:Binding(get:{ bracelet.alertPreferences.allowed(app.id) },set:{ bracelet.setAppAlert(app.id,allowed:$0) })) { FeatureLabel(app.name, systemImage: appIcon(app.id)) }
                             .disabled(!bracelet.canEditAlertSettings).accessibilityIdentifier("app-alert-"+app.id)
                     }
                 }

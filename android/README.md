@@ -1,6 +1,6 @@
 # Smartify for Android
 
-Smartify is a native Android app for bracelet connection, saved event history, alert preferences and phone alarms. It starts in **Demo mode**, which works without a bracelet. The interface is English and uses the same smoked-black, platinum and moon-white palette as the iPhone app.
+Smartify is a native Android app for bracelet connection, saved event history, alert preferences and phone alarms. It starts with real Bluetooth connection. Simulation is available through the development entry. The interface is English and uses the same smoked-black, platinum and moon-white palette as the iPhone app.
 
 ## Install the APK
 
@@ -14,21 +14,39 @@ adb install -r android/downloads/Smartify-Android.apk
 
 If Android reports a signing-key mismatch with a previous development build, uninstall that build before installing. Uninstalling clears its local history, settings and alarms.
 
-## Try Demo mode
+## Development simulation
 
-1. Launch Smartify. Welcome shows the developer credits and opens automatically after about 1.5 seconds. It appears again when returning from the background.
+Launch the Debug app with the development entry:
+
+```sh
+adb shell am force-stop edu.duke.smartify
+adb shell am start -n edu.duke.smartify/.MainActivity --ez developer_tools true --ez simulate_bracelet true
+```
+
+Simulation ends when the app process closes. A normal cold launch uses real Bluetooth. Older saved Demo preferences are ignored.
+
+1. Welcome shows the developer credits for about 2.5 seconds, then returns to the app. It appears again when returning from the background.
 2. Open **Bracelet → Scan for bracelet**, then select **Smartify Demo Bracelet**. The simulated device ID is `12345678` in hexadecimal.
-3. Open **History** to see three sample events. **Refresh information** merges the same events without duplicates. Disconnect or reopen the app to view the saved history offline.
+3. Open **History** to see three sample events. **Sync now** merges the same events without duplicates. Disconnect or reopen the app to view the saved history offline.
 4. Try **Test vibration**. Demo mode reports a simulated result; it does not vibrate a physical bracelet.
 5. Open **Bracelet alerts**. Change Doorbell, Sound detected, Fire alarm and Smartify alarms independently. Calls have a separate switch; app switches filter ordinary notifications. Changes made while disconnected wait for the next connection. Demo and real-device preferences and histories are stored separately.
 6. Enable **Phone alerts** and try **Preview a call** or **Preview a message**. These explicit Demo actions display simulated results. Actual phone notifications are not forwarded in Demo mode.
-7. Open **Inside your bracelet** for the local 3D model, prototype photo and wiring view. Drag the model, select a component and compare it with the photo. **Find signal** is a separate direction/distance simulation controlled by a slider.
+7. Open **Bracelet → Find signal** for the signal simulation.
+
+The 3D model is hidden from everyday navigation. To show it in a Debug build:
+
+```sh
+adb shell am force-stop edu.duke.smartify
+adb shell am start -n edu.duke.smartify/.MainActivity --ez developer_tools true --es route Settings
+```
+
+Development Settings contains **Demo mode** and **Bracelet model**. **Bracelet → Find signal** is also development-only.
 
 Alarms are scheduled on the phone even while the bracelet is in Demo mode. Use a short test alarm deliberately; do not treat the Demo switch as an alarm mute.
 
 ## Connect real hardware
 
-Turn off **Settings → Demo mode**, put the bracelet into phone setup mode, then scan and select it. Android requests Bluetooth permissions when you choose to scan. Android 8–11 also require the location permission used by BLE scanning. A foreground connection notification provides a Disconnect action while the native connection is active.
+Launch Smartify normally, put the bracelet into phone setup mode, then open **Bracelet → Scan for bracelet** and select it. Android requests Bluetooth permissions when you choose to scan. Android 8–11 also require the location permission used by BLE scanning. A foreground connection notification provides a Disconnect action while the native connection is active.
 
 | Bracelet firmware | Available behavior |
 |---|---|
@@ -77,3 +95,9 @@ The local build is `app/build/outputs/apk/debug/app-debug.apk`. The build copies
 ```
 
 Use `gradlew.bat` for that command on Windows. See [Android validation](../docs/Android-Validation.md) for the verification scope and pending physical checks. The separate [browser edition](../web/README.md) runs in Safari or Chrome and remains fully simulated.
+
+## Voice control
+
+Open **Settings → Voice control** for setup and example commands. Enable iPhone Voice Control or Android Voice Access in system accessibility settings. Controls have spoken names, including icon-only buttons.
+
+Welcome uses a slowly rotating galaxy background, developer credits and a plain **Continue** action. Reduced motion keeps the galaxy still.

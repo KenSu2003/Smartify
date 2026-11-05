@@ -7,7 +7,7 @@ struct ExplorerView: View {
         NavigationStack {
             OfflineExplorer().background(SmartifyStyle.background)
                 .navigationTitle("Explore bracelet").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark") { dismiss() }.labelStyle(.iconOnly).accessibilityLabel("Done") } }
         }
         .interactiveDismissDisabled()
     }

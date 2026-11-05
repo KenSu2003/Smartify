@@ -49,3 +49,23 @@ struct SimulationLabel: View {
             .accessibilityIdentifier("simulation-label")
     }
 }
+
+struct FeatureLabel: View {
+    let title: String
+    let systemImage: String
+    init(_ title: String, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(SmartifyStyle.moon)
+                .frame(width: 30, height: 30)
+                .background(SmartifyStyle.silver.opacity(0.12), in: RoundedRectangle(cornerRadius: 7))
+                .accessibilityHidden(true)
+            Text(title).fixedSize(horizontal: false, vertical: true)
+        }.padding(.vertical, 3)
+    }
+}

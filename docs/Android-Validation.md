@@ -41,7 +41,7 @@ On Windows, replace `./gradlew` with `.\gradlew.bat`. The second command require
 - Scan, select and connect the simulated bracelet (`12345678`). Confirm three initial history events, repeated refresh without duplicates, offline history and separation from real-device history.
 - Try vibration, phone call/message simulations, independent source switches, offline edits and reconnect. Confirm the UI distinguishes a pending setting from a confirmed save.
 - Inspect phone and tablet layouts, large text, TalkBack, keyboard focus, system bars, and dark-mode contrast. Test API 26 and a current Android version.
-- Open the local 3D explorer. Verify drag/zoom, component focus, photo selection, wiring and back navigation. Confirm Find signal is labeled as a simulation.
+- Launch with `developer_tools=true` and open the local 3D explorer. Verify drag/zoom, component focus, photo selection, wiring and back navigation. Confirm Find signal is labeled as a simulation.
 
 ## Physical acceptance — pending
 

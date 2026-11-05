@@ -20,6 +20,7 @@ public final class SmartifyApplication extends Application {
   private final Map<String, Forwarded> active = new HashMap<>();
   private final Handler handler = new Handler(Looper.getMainLooper());
   private boolean relaySession, wasReady, listenerReady;
+  private boolean simulation;
   private long alarmDeadline;
   private Integer attemptedSources;
   private Boolean attemptedCalls, attemptedRelay;
@@ -41,13 +42,14 @@ public final class SmartifyApplication extends Application {
     super.onCreate();
     instance = this;
     preferences = getSharedPreferences("smartify", MODE_PRIVATE);
+    preferences.edit().remove("demo").apply();
     policy = new NotificationPolicy(getPackageName());
     createClient();
     AlarmScheduler.channels(this);
   }
 
   public boolean demo() {
-    return preferences.getBoolean("demo", true);
+    return simulation;
   }
 
   private void createClient() {
@@ -58,6 +60,7 @@ public final class SmartifyApplication extends Application {
   }
 
   public void setDemo(boolean demo) {
+    if (demo && (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
     if (demo == demo()) return;
     client.close();
     wasReady = false;
@@ -67,7 +70,7 @@ public final class SmartifyApplication extends Application {
     relaySession = false;
     policy.endSession();
     active.clear();
-    preferences.edit().putBoolean("demo", demo).apply();
+    simulation = demo;
     createClient();
     changed();
   }

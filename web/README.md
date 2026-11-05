@@ -46,15 +46,18 @@ Native iPhone setup and Debug simulation instructions are in [the iPhone README]
 
 ## A five-minute team walkthrough
 
-1. **Welcome → Home.** Credits read the developer credits. Welcome advances after 1.5 seconds, appears again after returning from a background tab, and preserves the current screen and alarm draft. Keyboard focus pauses automatic entry; **Enter Smartify** continues immediately.
+1. **Welcome → Home.** Welcome shows Tianji Li, Ken Su and Raul Ng Tang, then advances after 2.5 seconds, appears again after returning from a background tab, and preserves the current screen and alarm draft. Keyboard focus pauses automatic entry; **Continue** continues immediately.
 2. **Bracelet → Scan → select Smartify Bracelet → Connect.** View sample device information. Try **Test vibration**, **Refresh history** and **Disconnect**. Scanning and connecting are explicit actions.
 3. **Bracelet alerts.** Independently toggle Calls, Messages, WhatsApp, Mail, Doorbell, Sound, Fire alarm and Alarm. While disconnected, changes say **Queued for connection**. Connect to see **Saving…**, then **Saved** only after simulated confirmation. Repeated or late callbacks cannot overwrite newer choices.
 4. **History.** Choose a source and select **Simulate alert** while connected. Disabled sources are suppressed after their setting is confirmed. Refresh merges events by ID, so repeated refreshes do not duplicate them. Disconnect or reload to inspect saved history offline.
 5. **Alarms.** Edit the sample wake-up time, save, and observe the simulated confirmation. Under **Home → Settings → Demo tools**, enable **Interrupt next save** to try recovery without losing the draft. Reconnect checks whether the earlier write succeeded.
-6. **Bracelet → Concept & prototype.** Drag the 3D bracelet to rotate; pinch to zoom. **View controls**, **Component** and **Show all** provide button alternatives. **Inside** focuses selected parts; **Prototype Photo** preserves selection; **Wiring** distinguishes documented signals from illustrative routes. The photograph has five identifiable parts; the conceptual shell and strap have no photo counterpart.
-7. **Bracelet → Alert guide.** Preview doorbell, fire and wake-up rhythms on screen. In **Settings**, try Reduce motion, Larger text and the wallpaper scenes. System Reduce Motion is respected.
+6. **Bracelet → Alert guide.** Preview doorbell, fire and wake-up rhythms on screen. In **Settings**, try Reduce motion, Larger text and the wallpaper scenes. System Reduce Motion is respected.
 
 State is local to this browser and origin; devices do not sync. History stores up to 100 source/time records, without notification titles or bodies. Connections always restart disconnected after a reload. **Settings → Demo tools → Reset demo** restores example data. Alarm dates use Eastern Time; the automatic wallpaper follows the viewing device's local clock. Saved history is available offline whenever the demo itself is accessible; offline app loading depends on the delivery method below.
+
+## Developer model
+
+Add `?developer=1` to the demo URL, then open **Settings → Bracelet model**. The 3D model, wiring and prototype photo are hidden in the regular demo.
 
 ## Optional installed/offline mode
 
@@ -85,3 +88,11 @@ node --test web/tests/*.test.cjs
 Node.js is required only for developer tests, not to run the demo. Tests use Node's standard library. `session.js` owns simulated connection, deduplication and alert state; `session-views.js` renders those screens. `core.js` keeps alarm draft and recovery behavior separate. The script integration harness checks route restoration, Welcome timing, saved preferences and alarm recovery without claiming browser layout coverage. The packager needs only Python's standard library and regenerates the standalone CSP hashes and atomic offline cache. The original authored v13 sources and adaptations are recorded in `source-provenance.json`; Lucide's bundled license is in `public/LUCIDE-LICENSE.txt`.
 
 See [verification and remaining manual checks](../docs/Shared-Demo-Validation.md). Manual checks include Safari and Chrome at phone and desktop widths, keyboard focus through Welcome and settings, 3D drag/focus/photo selection, touch targets, and HTTPS offline installation. These checks require a browser or physical phone; the Node harness does not cover them.
+
+## Voice control
+
+Open **Settings → Voice control** for setup and example commands. Enable iPhone Voice Control or Android Voice Access in system accessibility settings. Controls have spoken names, including icon-only buttons.
+
+Welcome uses a slowly rotating galaxy background, developer credits and a plain **Continue** action. Reduced motion keeps the galaxy still.
+
+Development tools are available at `?developer=1`: simulated event creation, save interruption, reset and the bracelet model. The browser edition uses simulated device data.

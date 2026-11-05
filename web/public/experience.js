@@ -24,13 +24,14 @@
           const scale=Math.min(before.width*.43,before.height*.36)/Math.min(box.width*.43,box.height*.36);
           animate(model,[{transformOrigin:'50% 52%',transform:`translate(${dx}px,${dy}px) scale(${scale})`},{transformOrigin:'50% 52%',transform:'none'}],{duration:420});
         }
-        for(const child of page?.children||[])if(!child.contains(model))animate(child,[{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:280});
+        for(const child of page?.children||[])if(!child.contains(model))animate(child,[{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:320});
         return;
       }
-      const tabs=['home','alarm','devices'];
+      if(from==='welcome'){animate(page,[{opacity:0},{opacity:1}],{duration:280});return;}
+      const tabs=['home','history','alarm','bracelet'];
       const backwards=to==='home'||(tabs.includes(from)&&tabs.includes(to)&&tabs.indexOf(to)<tabs.indexOf(from))||to==='editor'&&from==='guide';
       const children=Array.from(page?.children||[]).filter(child=>!child.classList?.contains('sf-tabbar'));
-      for(const target of children.length?children:[page])animate(target,[{opacity:.35,transform:`translateX(${backwards?-18:24}px)`},{opacity:1,transform:'none'}],{duration:280});
+      for(const target of children.length?children:[page])animate(target,[{opacity:.65,transform:`translateX(${backwards?-10:10}px)`},{opacity:1,transform:'none'}],{duration:320});
     }
     return {run,cancel};
   }

@@ -77,9 +77,10 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["connect-candidate"].waitForExistence(timeout:4))
         XCTAssertFalse(app.buttons["firmware-help"].exists)
     }
-    @MainActor private func launch(_ scenario: String = "normal", large: Bool = false) -> XCUIApplication {
+    @MainActor private func launch(_ scenario: String = "normal", large: Bool = false, developer: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--simulate-bracelet", "--scenario", scenario]
+        if developer { app.launchArguments += ["--developer-tools"] }
         if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
         if app.buttons["welcome-start"].waitForExistence(timeout: 1) { app.buttons["welcome-start"].tap() }
@@ -424,7 +425,7 @@ final class SmartifyUITests: XCTestCase {
         app.buttons["settings"].tap()
         XCTAssertTrue(app.buttons["replay-welcome"].waitForExistence(timeout: 3))
         app.buttons["replay-welcome"].tap()
-        XCTAssertTrue(app.staticTexts["Ken · Raul · Tianji"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Ken Su"].waitForExistence(timeout: 3))
         capture(app, "Welcome")
         app.buttons["welcome-start"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
@@ -432,7 +433,7 @@ final class SmartifyUITests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.buttons["home-connect"].waitForExistence(timeout: 4))
-        XCTAssertFalse(app.buttons["welcome-start"].exists)
+        XCTAssertTrue(app.buttons["welcome-start"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor func testWelcomeAutomaticallyDismissesOnEveryColdLaunch() {
@@ -441,9 +442,9 @@ final class SmartifyUITests: XCTestCase {
         app.launchArguments = ["--simulate-bracelet", "-welcomeSeen", "NO"]
         for _ in 0..<2 {
             app.launch()
-            // XCTest may finish launch idling after the 1.5-second presentation.
+            // XCTest may finish launch idling after the welcome presentation.
             XCTAssertTrue(app.buttons["home-connect"].waitForExistence(timeout: 4))
-            XCTAssertFalse(app.buttons["welcome-start"].exists)
+            XCTAssertTrue(app.buttons["welcome-start"].waitForNonExistence(timeout: 5))
             app.terminate()
         }
     }
@@ -476,7 +477,7 @@ final class SmartifyUITests: XCTestCase {
         app.buttons["test-notification"].tap()
         allowSystemPermission()
         XCTAssertTrue(app.staticTexts["Test notification in 5 seconds."].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["welcome-start"].exists)
+        XCTAssertTrue(app.buttons["welcome-start"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Notifications"].exists)
     }
 
@@ -495,7 +496,7 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["History"].isSelected)
         XCTAssertFalse(app.navigationBars["Notifications"].exists)
-        XCTAssertFalse(app.buttons["welcome-start"].exists)
+        XCTAssertTrue(app.buttons["welcome-start"].waitForNonExistence(timeout: 5))
     }
 
     @MainActor func testWelcomePreservesAnOpenAlarmEditor() {
@@ -518,7 +519,7 @@ final class SmartifyUITests: XCTestCase {
 
     @MainActor func testSignalDemoLeavesEventsAndConnectionUnchanged() {
         continueAfterFailure = false
-        let app = launch("events")
+        let app = launch("events", developer: true)
         connect(app)
         XCTAssertTrue(app.staticTexts["device-last-sync"].waitForExistence(timeout: 5))
         app.tabBars.buttons["History"].tap()
@@ -541,7 +542,7 @@ final class SmartifyUITests: XCTestCase {
 
     @MainActor func testSignalControlsRemainReachableWithLargeText() {
         continueAfterFailure = false
-        let app = launch(large: true)
+        let app = launch(large: true, developer: true)
         app.tabBars.buttons["Bracelet"].tap()
         app.swipeUp()
         app.buttons["find-signal"].tap()
@@ -555,7 +556,7 @@ final class SmartifyUITests: XCTestCase {
     }
     @MainActor func testSignalPlaybackPausesAndClearsLostReading() {
         continueAfterFailure = false
-        let app = launch("events")
+        let app = launch("events", developer: true)
         XCTAssertTrue(app.tabBars.buttons["Bracelet"].waitForExistence(timeout: 3))
         app.tabBars.buttons["Bracelet"].tap()
         app.buttons["find-signal"].tap()
@@ -584,12 +585,62 @@ final class SmartifyUITests: XCTestCase {
         app.navigationBars.buttons["Bracelet"].tap()
         XCTAssertTrue(app.staticTexts["Not connected"].exists)
     }
-    @MainActor func testInsideModelDragKeepsPageInPlace() {
-        continueAfterFailure = false
+    @MainActor func testVoiceControlNamesAcrossTheMainFlow() {
+        let app = launch()
+        app.buttons["settings"].tap()
+        app.buttons["voice-control-settings"].tap()
+        XCTAssertTrue(app.navigationBars["Voice control"].exists)
+        XCTAssertTrue(app.links["Voice Control setup"].exists)
+        app.navigationBars["Voice control"].buttons["Settings"].tap()
+        app.navigationBars["Settings"].buttons["Done"].tap()
+        connect(app)
+        XCTAssertEqual(app.buttons["sync-button"].label, "Sync now")
+        XCTAssertTrue(app.buttons["Test vibration"].exists)
+        app.tabBars.buttons["Alarms"].tap()
+        app.buttons["add-alarm"].tap()
+        XCTAssertTrue(app.buttons["Save"].exists)
+        XCTAssertTrue(app.buttons["Cancel"].exists)
+        XCTAssertTrue(app.textFields["alarm-label"].exists)
+        capture(app, "Alarm controls with spoken names")
+        app.buttons["Cancel"].tap()
+    }
+
+    @MainActor func testEverydayNavigationHidesDeveloperModel() {
         let app = launch()
         app.tabBars.buttons["Bracelet"].tap()
         app.buttons["device-details"].tap()
-        app.buttons["Explore bracelet in 3D"].tap()
+        XCTAssertFalse(app.buttons["Explore bracelet in 3D"].exists)
+        XCTAssertTrue(app.buttons["device-alert-settings"].exists)
+        capture(app, "Device details without model")
+        app.tabBars.buttons["Home"].tap()
+        app.buttons["settings"].tap()
+        XCTAssertFalse(app.buttons["developer-explorer"].exists)
+        capture(app, "Settings icons")
+        app.buttons["bracelet-alert-settings"].tap()
+        XCTAssertTrue(app.switches["source-alert-1"].exists)
+        capture(app, "Alert icons")
+    }
+
+    @MainActor func testNormalLaunchHidesSimulationControls() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        if app.buttons["welcome-start"].waitForExistence(timeout: 1) { app.buttons["welcome-start"].tap() }
+        app.buttons["settings"].tap()
+        XCTAssertFalse(app.switches["simulation-toggle"].exists)
+        XCTAssertFalse(app.buttons["developer-explorer"].exists)
+        app.buttons["Done"].tap()
+        app.tabBars.buttons["Bracelet"].tap()
+        XCTAssertFalse(app.buttons["find-signal"].exists)
+        XCTAssertFalse(app.buttons["test-vibration"].exists)
+        XCTAssertTrue(app.buttons["scan-button"].exists)
+    }
+
+    @MainActor func testInsideModelDragKeepsPageInPlace() {
+        continueAfterFailure = false
+        let app = launch(developer: true)
+        app.buttons["settings"].tap()
+        app.buttons["developer-explorer"].tap()
         let inside = app.webViews.switches["Inside"]
         XCTAssertTrue(inside.waitForExistence(timeout: 5), app.debugDescription)
         inside.tap()
@@ -609,16 +660,15 @@ final class SmartifyUITests: XCTestCase {
         let outside = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.88))
         outside.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.58)))
         XCTAssertLessThan(canvas.frame.minY, origin - 80, "A drag below the model must scroll the page.")
-        app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Explore bracelet in 3D"].isHittable)
+        app.navigationBars["Explore bracelet"].buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["developer-explorer"].isHittable)
     }
 
     @MainActor func testInsideZoomAndPhotoComparison() {
         continueAfterFailure = false
-        let app = launch()
-        app.tabBars.buttons["Bracelet"].tap()
-        app.buttons["device-details"].tap()
-        app.buttons["Explore bracelet in 3D"].tap()
+        let app = launch(developer: true)
+        app.buttons["settings"].tap()
+        app.buttons["developer-explorer"].tap()
         XCTAssertTrue(app.webViews.switches["Inside"].waitForExistence(timeout: 5))
         app.webViews.switches["Inside"].tap()
         let canvas = app.webViews.images.containing(NSPredicate(format: "label BEGINSWITH %@", "Smoked-black concept bracelet")).firstMatch
@@ -640,12 +690,12 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertTrue(canvas.waitForExistence(timeout: 5))
         XCTAssertFalse(app.webViews.buttons["100%"].exists, "Photo comparison must retain the model zoom.")
         capture(app, "Inside after pinch and photo comparison")
-        app.buttons["Done"].tap()
+        app.navigationBars["Explore bracelet"].buttons["Done"].tap()
     }
 
     @MainActor func testConnectionInformationVibrationAndReconnect() {
         let app = launch()
-        XCTAssertTrue(app.staticTexts["simulation-label"].exists)
+        XCTAssertFalse(app.staticTexts["simulation-label"].exists)
         capture(app, "Home")
         app.tabBars.buttons["Bracelet"].tap(); capture(app,"Bracelet scan")
         connect(app)
@@ -680,7 +730,7 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertFalse(app.buttons["connect-candidate"].exists)
     }
     @MainActor func testLargeTextAndSimulationCannotLeakIntoRealMode() {
-        let app = launch(large: true)
+        let app = launch(large: true, developer: true)
         capture(app, "Home accessibility text")
         app.buttons["settings"].tap()
         XCTAssertTrue(app.switches["simulation-toggle"].waitForExistence(timeout: 3))
@@ -695,7 +745,7 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["welcome-start"].waitForExistence(timeout: 3))
         capture(app, "Welcome accessibility text")
         app.swipeUp()
-        XCTAssertTrue(app.staticTexts["Ken · Raul · Tianji"].isHittable)
+        XCTAssertTrue(app.staticTexts["Ken Su"].isHittable)
         XCTAssertTrue(app.buttons["welcome-start"].isHittable)
         capture(app, "Welcome credits accessibility text")
         app.buttons["welcome-start"].tap()
@@ -731,7 +781,7 @@ final class SmartifyUITests: XCTestCase {
         app.buttons["event-history"].tap()
         XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Sound detected"].exists)
-        XCTAssertTrue(app.staticTexts["simulation-label"].isHittable)
+        XCTAssertFalse(app.staticTexts["simulation-label"].exists)
         capture(app,"Synced event history")
         app.tabBars.buttons["Bracelet"].tap(); app.buttons["disconnect"].tap()
         app.tabBars.buttons["Home"].tap()
@@ -755,7 +805,7 @@ final class SmartifyUITests: XCTestCase {
 
     @MainActor func testHomeConnectionShortcutReturnsToBraceletControls() {
         continueAfterFailure = false
-        let app = launch()
+        let app = launch(developer: true)
         app.tabBars.buttons["Bracelet"].tap()
         app.buttons["device-details"].tap()
         XCTAssertTrue(app.navigationBars["Device details"].waitForExistence(timeout: 3))
