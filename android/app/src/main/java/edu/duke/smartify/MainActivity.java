@@ -317,10 +317,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     LinearLayout c = card();
     info(
         c,
-        s.ready ? "Your bracelet is connected" : "Your bracelet",
+        s.ready ? "Connected" : "Your bracelet",
         s.ready
             ? (s.prototype ? "Prototype connected" : BraceletProtocol.receiverLabel(s.receiver))
-            : "Connect to keep your alerts close.");
+            : "Not connected");
     space(c, 12);
     c.addView(text(synced(), 14, MUTED));
     c.addView(action(s.ready ? "View bracelet  ›" : "Connect bracelet  ›", () -> go("Bracelet")));
@@ -329,10 +329,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     if (s.events.isEmpty())
       info(
           c,
-          "You're up to date",
+          "No events yet",
           s.lastSync == 0
-              ? "Your events will appear after syncing."
-              : "No events from your last sync.");
+              ? "Connect to sync events."
+              : "No events at last sync.");
     else {
       EventRepository.Event event = s.events.get(0);
       info(c, event.kindLabel(), date(event.occurredAt));
@@ -341,7 +341,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     c.addView(action("View history  ›", () -> go("History")));
     section("YOUR PREFERENCES");
     c = card();
-    row(c, "Bracelet alerts", "Choose what reaches your wrist", () -> go("Bracelet alerts"));
+    row(c, "Bracelet alerts", null, () -> go("Bracelet alerts"));
     row(c, "Alarms", AlarmScheduler.entries(this).size() + " saved", () -> go("Alarms"));
   }
 
@@ -400,8 +400,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         "Inside your bracelet",
         "3D model · prototype photo · wiring",
         () -> startActivity(new Intent(this, ExplorerActivity.class)));
-    row(c, "Device details", "Connection and sync information", () -> go("Device details"));
-    row(c, "Find signal", "Simulated direction and distance", () -> go("Find signal"));
+    row(c, "Device details", null, () -> go("Device details"));
+    row(c, "Find signal", "Simulation", () -> go("Find signal"));
   }
 
   private void details() {
@@ -411,7 +411,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         c,
         "Device information",
         s.deviceID == 0
-            ? "Connect a bracelet to read its information."
+            ? "Connect your bracelet."
             : String.format(Locale.ROOT, "Device ID · %08X", s.deviceID));
     if (s.info != null) {
       space(c, 12);
@@ -424,8 +424,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     if (s.prototype)
       c.addView(
           text(
-              "This prototype supports vibration testing. Install the shared firmware for event"
-                  + " sync and notification controls.",
+              "Event sync and alert settings unavailable.",
               15,
               MUTED));
   }
@@ -440,9 +439,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
           stopService(new Intent(this, BraceletService.class));
           app.setDemo(value);
         });
-    c.addView(text("Try connection, events and alerts with a simulated bracelet.", 14, MUTED));
     c = card();
-    row(c, "Bracelet alerts", "Calls, apps and home alerts", () -> go("Bracelet alerts"));
+    row(c, "Bracelet alerts", null, () -> go("Bracelet alerts"));
     row(
         c,
         "Phone notifications",
@@ -456,11 +454,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   private void alerts() {
     BraceletClient.Snapshot s = app.client.snapshot();
     LinearLayout c = card();
-    info(c, "Your wrist, your choice", app.settingsStatus());
+    info(c, "Alert settings", app.settingsStatus());
     if (s.ready && s.settingsSupported && !s.busy)
       c.addView(action("Sync choices", app::retrySettings));
     if (!app.demo() && !s.settingsSupported)
-      c.addView(text("Notification controls need the shared bracelet firmware.", 14, MUTED));
+      c.addView(text(s.ready ? "Firmware update required." : "Connect to load settings.", 14, MUTED));
     section("HOME ALERTS");
     c = card();
     String[] names = {"Doorbell", "Sound detected", "Fire alarm", "Smartify alarms"};
@@ -496,7 +494,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 ? "Simulated phone alerts"
                 : s.relayEnabled
                     ? "Phone alerts connected"
-                    : "Connect and enable phone alerts to relay new notifications.",
+                    : "Phone alerts not connected",
             14,
             MUTED));
     section("APPS");
@@ -548,7 +546,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
   private void alarms() {
     LinearLayout c = card();
-    row(c, "Add alarm", "Time, label and repeat", () -> editAlarm(null));
+    row(c, "Add alarm", null, () -> editAlarm(null));
     if (!AlarmScheduler.exactAllowed(this))
       row(
           c,
@@ -576,8 +574,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
     content.addView(
         text(
-            "Alarms alert this phone. A connected bracelet also vibrates when Smartify alarms are"
-                + " enabled in Bracelet alerts.",
+            "Bracelet vibration requires a connection and Smartify alarms enabled.",
             14,
             MUTED));
   }
@@ -679,7 +676,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
           public void onStopTrackingTouch(SeekBar s) {}
         });
     c.addView(slider);
-    c.addView(text("Move the slider to explore the direction display.", 15, MUTED));
   }
 
   private void scan() {
@@ -754,7 +750,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     name.setTypeface(null, Typeface.BOLD);
     center.addView(name);
     space(center, 12);
-    center.addView(text("Stay connected. Feel informed.", 16, MUTED));
     space(center, 60);
     center.addView(text("Developed by", 12, MUTED));
     space(center, 6);

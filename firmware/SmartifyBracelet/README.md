@@ -112,3 +112,7 @@ Run `sh scripts/test_firmware.sh` for sanitized protocol and production-adapter 
 - Test Android background forwarding and reconnect, then verify iPhone ANCS on its own paired session.
 
 Run these checks on a team bench bracelet with the matching radio profile. See [validation results](../../docs/Validation.md) for completed physical checks.
+
+## Independent wake-up alarm
+
+The iPhone app can set, read and cancel one alarm stored on the bracelet. It continues while the phone is disconnected. After bracelet power loss, reconnect and sync its clock. See [Bracelet wake-up alarm](../../docs/Bracelet-Wake-Alarm.md) for the interface and acceptance steps.

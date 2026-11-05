@@ -4,7 +4,7 @@
   const defaults=()=>Object.fromEntries(Object.keys(sources).map(key=>[key,true]));
   const rules=raw=>Object.fromEntries(Object.keys(sources).map(key=>[key,typeof raw?.[key]==='boolean'?raw[key]:true]));
   const pending=s=>Object.keys(sources).some(key=>s.desired[key]!==s.confirmed[key]);
-  const settingsStatus=s=>pending(s)?s.connection==='connected'?'Saving…':'Queued for connection':s.confirmedAt?'Saved':'Ready';
+  const settingsStatus=s=>pending(s)?s.connection==='connected'?'Saving…':'Queued for connection':s.confirmedAt?'Saved':'Not synced';
   function mergeHistory(previous,events,now){
     const items=new Map();
     for(const e of [...previous,...(Array.isArray(events)?events:[])]){
@@ -41,7 +41,7 @@
       case 'CONNECTED':
         if(event.token!==s.token||s.connection!=='connecting')return state;
         s.connection='connected';s.result='Simulated bracelet connected';break;
-      case 'DISCONNECT':s.connection='disconnected';s.token++;s.result='Disconnected · history is available offline';break;
+      case 'DISCONNECT':s.connection='disconnected';s.token++;s.result='Disconnected';break;
       case 'SET_RULE':
         if(!Object.hasOwn(sources,event.key)||typeof event.enabled!=='boolean')return state;
         s.desired={...s.desired,[event.key]:event.enabled};s.revision++;break;
@@ -50,7 +50,7 @@
         s.confirmed={...s.desired};s.confirmedAt=now;break;
       case 'SYNC':
         if(s.connection!=='connected'||event.token!==s.token)return state;
-        s.history=mergeHistory(s.history,event.events,now);s.checkedAt=now;s.result='History refreshed · no duplicate events';break;
+        s.history=mergeHistory(s.history,event.events,now);s.checkedAt=now;s.result='History refreshed';break;
       case 'DEMO_EVENT':
         if(s.connection!=='connected'||!Object.hasOwn(sources,event.kind))return state;
         if(!s.confirmed[event.kind]){s.result=sources[event.kind].name+' is off';break;}

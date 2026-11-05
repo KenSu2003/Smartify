@@ -6,6 +6,11 @@ import SmartifyCore
 @MainActor final class CoreBluetoothTransport: NSObject, BraceletTransport, @preconcurrency CBCentralManagerDelegate, @preconcurrency CBPeripheralDelegate {
     var onEvent: ((TransportEvent) -> Void)?
     private var central: CBCentralManager?
+    private var wakeControl: CBCharacteristic?
+    private var wakeStatus: CBCharacteristic?
+    private var lastWakeStatus: WakeAlarmStatus?
+    private var wakeTransaction = WakeAlarmTransaction()
+    private var wakeDeadline: Task<Void, Never>?
     private var phoneStatus: CBCharacteristic?
     private var phoneControl: CBCharacteristic?
     private var phoneSubscribed = false
@@ -72,7 +77,7 @@ import SmartifyCore
 
     private var hasSettingsCharacteristics: Bool { settingsControl != nil && settingsStatus != nil && settingsData != nil }
     private var settingsChannelIdle: Bool {
-        ready && !syncTransaction.active && desiredPhoneSetting == nil && vibrationRequestID == nil
+        ready && !wakeTransaction.active && !syncTransaction.active && desiredPhoneSetting == nil && vibrationRequestID == nil
     }
     private func completeVibrationRequest() {
         guard vibrationAcknowledged, vibrationResultReceived else { return }
@@ -159,6 +164,40 @@ import SmartifyCore
         onEvent?(.alertSettingsBusy(false)); onEvent?(.alertSettingsFailed(message))
     }
 
+    func readWakeAlarm() {
+        guard ready, !wakeTransaction.active, let p=active, let status=wakeStatus else { return }
+        p.readValue(for:status)
+    }
+    func setWakeAlarm(_ request: WakeAlarmRequest) {
+        guard settingsChannelIdle, !settingsTransaction.active, !settingsBootstrapPending,
+              let p=active, let control=wakeControl, let status=lastWakeStatus else {
+            onEvent?(.wakeAlarmRequest(false,"Bracelet busy. Try again shortly.")); return
+        }
+        do {
+            let data=try wakeTransaction.begin(request,status:status,now:ProcessInfo.processInfo.systemUptime)
+            onEvent?(.wakeAlarmRequest(true,nil))
+            wakeDeadline?.cancel()
+            wakeDeadline=Task { @MainActor [weak self] in
+                do { try await Task.sleep(for:.seconds(5)) } catch { return }
+                guard let self, !Task.isCancelled, self.wakeTransaction.active else { return }
+                self.failWakeAlarm(WakeAlarmError.timedOut.localizedDescription)
+            }
+            p.writeValue(data,for:control,type:.withResponse)
+        } catch { onEvent?(.wakeAlarmRequest(false,error.localizedDescription)) }
+    }
+    private func finishWakeAlarm(_ status: WakeAlarmStatus?) {
+        guard let status else { return }
+        wakeDeadline?.cancel(); wakeDeadline=nil; lastWakeStatus=status
+        onEvent?(.wakeAlarmStatus(status))
+        onEvent?(.wakeAlarmRequest(false,nil))
+        onEvent?(.channelIdle); startSettingsIfPossible()
+    }
+    private func failWakeAlarm(_ message: String) {
+        wakeTransaction.cancel(); wakeDeadline?.cancel(); wakeDeadline=nil
+        onEvent?(.wakeAlarmRequest(false,message))
+        fail(message)
+    }
+
     func scan() {
         guard active == nil else { return }
         pendingScan = true; manuallyPaused = false
@@ -179,7 +218,7 @@ import SmartifyCore
         setTimeout(seconds: 10) { [weak self] in
             guard let self else { return }
             self.central?.stopScan(); self.scanning = false
-            self.onEvent?(.status(.idle, self.peripherals.isEmpty ? "No bracelet found. Bring it closer and check that phone setup is enabled." : "Choose your bracelet below."))
+            self.onEvent?(.status(.idle, self.peripherals.isEmpty ? "No bracelet found. Check power and try again." : "Choose your bracelet below."))
         }
     }
 
@@ -198,7 +237,7 @@ import SmartifyCore
         central?.connect(p,options:options)
     }
     func setPhoneNotifications(_ enabled: Bool) {
-        guard ready, !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, desiredPhoneSetting == nil,
+        guard ready, !wakeTransaction.active && !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, desiredPhoneSetting == nil,
               let p=active, let control=phoneControl, phoneSubscribed else { return }
         desiredPhoneSetting=enabled; phoneWriteAcknowledged=false
         onEvent?(.phoneNotificationRequest(true,"Confirm pairing and notification sharing on your iPhone."))
@@ -227,7 +266,7 @@ import SmartifyCore
         } else { refresh() }
     }
     func refresh() {
-        guard ready, desiredPhoneSetting == nil, !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, let p = active, let c = infoCharacteristic else { return }
+        guard ready, desiredPhoneSetting == nil, !wakeTransaction.active && !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, let p = active, let c = infoCharacteristic else { return }
         settingsFailed=false; settingsRefresh.pending=true; settingsRefresh.retryBudget=1
         if !settingsSubscribed || lastSettingsStatus == nil { settingsSubscriptionRequested=false }
         ready = false; info = nil
@@ -236,7 +275,7 @@ import SmartifyCore
     }
 
     func sync() {
-        guard ready, desiredPhoneSetting == nil, !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, let info, syncControl != nil, syncSnapshot != nil, syncEvent != nil else { return }
+        guard ready, desiredPhoneSetting == nil, !wakeTransaction.active && !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, let info, syncControl != nil, syncSnapshot != nil, syncEvent != nil else { return }
         guard syncID < UInt32.max else { fail("Reconnect to start another sync."); return }
         syncID += 1; syncCapturedAt = Date()
         do {
@@ -269,7 +308,7 @@ import SmartifyCore
         }
     }
     func write(_ data: Data) {
-        guard !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, desiredPhoneSetting == nil else { return }
+        guard !wakeTransaction.active && !syncTransaction.active, !settingsTransaction.active, !settingsBootstrapPending, vibrationRequestID == nil, desiredPhoneSetting == nil else { return }
         if let c=prototypeCharacteristic, ready, let p=active, p.state == .connected {
             guard data.count == 1, let value=data.first, (1...3).contains(value), prototypeWrites.beginPreview() else { return }
             p.writeValue(data,for:c,type:.withResponse)
@@ -304,10 +343,14 @@ import SmartifyCore
         } else { finishDisconnect() }
     }
     private func finishDisconnect() {
-        cleanup(); onEvent?(.status(.idle,"Connect to sync events and try a vibration."))
+        cleanup(); onEvent?(.status(.idle,""))
     }
 
     private func clearConnectionState() {
+        wakeDeadline?.cancel(); wakeDeadline=nil; wakeTransaction=WakeAlarmTransaction()
+        wakeControl=nil; wakeStatus=nil; lastWakeStatus=nil
+        onEvent?(.wakeAlarmAvailable(false))
+
         settingsDeadline?.cancel(); settingsDeadline=nil
         settingsRefreshTask?.cancel(); settingsRefreshTask=nil
         settingsTransaction = AlertSettingsTransaction()
@@ -342,7 +385,7 @@ import SmartifyCore
         onEvent?(.status(.firmwareUpdate, "Update your bracelet to connect to Smartify."))
     }
     private func handshakeTimeout() {
-        setTimeout(seconds: 12) { [weak self] in self?.fail("The bracelet did not finish connecting. Check its firmware and try again.") }
+        setTimeout(seconds: 12) { [weak self] in self?.fail("Connection timed out. Scan again.") }
     }
     private func setTimeout(seconds: Double, action: @escaping @MainActor () -> Void) {
         timer?.cancel()
@@ -361,16 +404,19 @@ import SmartifyCore
         if let lastPhoneStatus { onEvent?(.phoneNotifications(lastPhoneStatus)) }
         onEvent?(.ready(info, p.name ?? "Smartify Bracelet", syncControl != nil))
         onEvent?(.alertSettingsAvailable(hasSettingsCharacteristics))
+        onEvent?(.wakeAlarmAvailable(wakeControl != nil && wakeStatus != nil))
+        if let lastWakeStatus { onEvent?(.wakeAlarmStatus(lastWakeStatus)) }
+
         if syncControl == nil { eventSyncCompleted = true; settingsRefresh.pending = true }
         startSettingsIfPossible()
     }
     private func publishRadioState() {
         let message: String
         switch central?.state {
-        case .poweredOff: message = "Bluetooth is off. Turn it on in Settings, then scan again."
-        case .unauthorized: message = "Bluetooth access is off for Smartify. Allow it in Settings, then scan again."
-        case .unsupported: message = "Bluetooth Low Energy is unavailable on this device."
-        default: message = "Bluetooth is starting. Try scanning again in a moment."
+        case .poweredOff: message = "Turn on Bluetooth, then scan again."
+        case .unauthorized: message = "Allow Bluetooth in iPhone Settings."
+        case .unsupported: message = "Bluetooth unavailable on this device."
+        default: message = "Bluetooth starting. Try again shortly."
         }
         onEvent?(.status(.unavailable, message))
     }
@@ -428,7 +474,7 @@ import SmartifyCore
             if !isReconnecting { connectPeripheral(p) }
         } else {
             if isReconnecting { central?.cancelPeripheralConnection(p) }
-            active=nil; fail("Your bracelet disconnected. Reconnect when you are ready.")
+            active=nil; fail("Bracelet disconnected.")
         }
     }
     func peripheral(_ p: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
@@ -442,7 +488,7 @@ import SmartifyCore
         guard let service = p.services?.first(where: { $0.uuid == serviceID }) else {
             requireFirmwareUpdate(); return
         }
-        p.discoverCharacteristics([CBUUID(string: BraceletUUID.deviceInfo), CBUUID(string: BraceletUUID.command), CBUUID(string: BraceletUUID.result), CBUUID(string: SyncUUID.control), CBUUID(string: SyncUUID.snapshot), CBUUID(string: SyncUUID.event), CBUUID(string: PhoneNotificationUUID.status), CBUUID(string: PhoneNotificationUUID.control), CBUUID(string: AlertSettingsUUID.control), CBUUID(string: AlertSettingsUUID.status), CBUUID(string: AlertSettingsUUID.data)], for: service)
+        p.discoverCharacteristics([CBUUID(string: BraceletUUID.deviceInfo), CBUUID(string: BraceletUUID.command), CBUUID(string: BraceletUUID.result), CBUUID(string: SyncUUID.control), CBUUID(string: SyncUUID.snapshot), CBUUID(string: SyncUUID.event), CBUUID(string: PhoneNotificationUUID.status), CBUUID(string: PhoneNotificationUUID.control), CBUUID(string: AlertSettingsUUID.control), CBUUID(string: AlertSettingsUUID.status), CBUUID(string: AlertSettingsUUID.data), CBUUID(string: WakeAlarmUUID.control), CBUUID(string: WakeAlarmUUID.status)], for: service)
     }
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard p === active, service.uuid == serviceID else { return }
@@ -478,6 +524,12 @@ import SmartifyCore
            ad?.properties.contains(.read) == true {
             settingsControl=ac; settingsStatus=ast; settingsData=ad
         }
+        let wc=chars.first { $0.uuid == CBUUID(string:WakeAlarmUUID.control) }
+        let ws=chars.first { $0.uuid == CBUUID(string:WakeAlarmUUID.status) }
+        if wc?.properties.contains(.write) == true, ws?.properties.contains([.read,.notify]) == true {
+            wakeControl=wc; wakeStatus=ws
+            if let ws { p.setNotifyValue(true,for:ws) }
+        }
         phoneStatus=ps; phoneControl=pc
         if let ps { p.setNotifyValue(true,for:ps); p.readValue(for:ps) }
         syncControl=sc; syncSnapshot=ss; syncEvent=se
@@ -486,6 +538,12 @@ import SmartifyCore
     }
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?) {
         guard p === active else { return }
+        if c === wakeStatus {
+            guard error == nil, c.isNotifying else {
+                wakeControl=nil; wakeStatus=nil; onEvent?(.wakeAlarmAvailable(false)); return
+            }
+            p.readValue(for:c); return
+        }
         if c === settingsStatus {
             guard error == nil, c.isNotifying else { failSettings("Could not read bracelet alert settings. Reconnect to try again."); return }
             settingsSubscribed=true
@@ -502,6 +560,15 @@ import SmartifyCore
     }
     func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
         guard p === active else { return }
+        if c === wakeStatus {
+            guard error == nil, let data=c.value else { failWakeAlarm("Couldn’t read the bracelet alarm. Reconnect."); return }
+            do {
+                let status=try WakeAlarmStatus.decode(data)
+                if wakeTransaction.active { finishWakeAlarm(try wakeTransaction.receive(data,now:ProcessInfo.processInfo.systemUptime)) }
+                else { lastWakeStatus=status; if ready { onEvent?(.wakeAlarmStatus(status)) } }
+            } catch { failWakeAlarm(error.localizedDescription) }
+            return
+        }
         if c === settingsStatus || c === settingsData {
             guard error == nil, let data=c.value else { failSettings("Could not read bracelet alert settings. Reconnect to try again."); return }
             do {
@@ -561,6 +628,14 @@ import SmartifyCore
     }
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
         guard p === active else { return }
+        if c === wakeControl {
+            guard error == nil else { failWakeAlarm("Alarm not confirmed. Reconnect to check."); return }
+            do {
+                finishWakeAlarm(try wakeTransaction.acknowledged(now:ProcessInfo.processInfo.systemUptime))
+                if wakeTransaction.active, let status=wakeStatus { p.readValue(for:status) }
+            } catch { failWakeAlarm(error.localizedDescription) }
+            return
+        }
         if c === prototypeCharacteristic {
             switch prototypeWrites.acknowledge() {
             case .sendStop: p.writeValue(Data([0]),for:c,type:.withResponse)

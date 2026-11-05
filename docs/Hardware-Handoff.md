@@ -33,11 +33,11 @@ Sync remains available during a preview. A fresh board returns an empty snapshot
 
 ## Integration order
 
-Run the phone-link and household bench matrices. Measure and agree the vibration patterns before updating the teaching animation. Bracelet time synchronization, independent alarm scheduling and daily reminder configuration remain planned after those steps.
+Run the phone-link and household bench matrices. Measure and agree the vibration patterns before updating the teaching animation. Bracelet time synchronization and one independent alarm are implemented. Run the [alarm hardware checks](Bracelet-Wake-Alarm.md#hardware-acceptance) for battery operation, cancellation, restart and clock drift. Repeating bracelet reminders remain future work.
 
 ## iPhone alarms and phone notifications
 
-The phone team has implemented system iPhone alarms on iOS 26+ while retaining the app's iOS 17 minimum. When enabled for an alarm, bracelet vibration requires Smartify in the foreground and a connected, ready bracelet. With the settings interface it uses alarm command 7 and requires the Smartify alarms switch to be enabled. Older firmware uses preview command 4. Both use the medium five-second pattern on version 2. Phone-alert mode retains the connection in the background; ordinary setup sessions disconnect. iPhone alarms continue through AlarmKit. Independent bracelet scheduling still needs firmware support.
+The phone team has implemented system iPhone alarms on iOS 26+ while retaining the app's iOS 17 minimum. When enabled for an alarm, bracelet vibration requires Smartify in the foreground and a connected, ready bracelet. With the settings interface it uses alarm command 7 and requires the Smartify alarms switch to be enabled. Older firmware uses preview command 4. Both use the medium five-second pattern on version 2. Phone-alert mode retains the connection in the background; ordinary setup sessions disconnect. iPhone alarms continue through AlarmKit. The separate Bracelet alarm saves one one-time schedule in firmware and runs while the phone is disconnected.
 
 Event notifications are delivered after a completed sync is saved, when enabled and authorized. Only new event IDs with an age from zero through 30 seconds qualify. Household events reach the bracelet directly. The phone reads them after connection or Sync now.
 

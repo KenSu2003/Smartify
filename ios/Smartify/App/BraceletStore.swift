@@ -4,7 +4,7 @@ import SmartifyCore
 
 @MainActor final class BraceletStore: ObservableObject {
     @Published private(set) var phase: ConnectionPhase = .idle
-    @Published private(set) var message = "Connect to sync events and try a vibration."
+    @Published private(set) var message = ""
     @Published private(set) var candidates: [BraceletCandidate] = []
     @Published private(set) var device: DeviceInfo?
     @Published private(set) var deviceName = "Your bracelet"
@@ -15,7 +15,7 @@ import SmartifyCore
     @Published private(set) var syncAvailable = false
     @Published private(set) var syncedThisConnection = false
     @Published private(set) var syncFailure: String?
-    @Published private(set) var syncMessage = "Connect to sync your bracelet."
+    @Published private(set) var syncMessage = "Connect to sync events."
     @Published private(set) var history = EventHistory()
     @Published private(set) var historySource: UInt32?
     @Published private(set) var storageMessage: String?
@@ -26,6 +26,39 @@ import SmartifyCore
     @Published private(set) var alertSettingsBusy = false
     @Published private(set) var alertPreferences = AlertPreferences()
     @Published private(set) var alertSettingsError: String?
+    @Published private(set) var wakeAlarmAvailable = false
+    @Published private(set) var wakeAlarmStatus: WakeAlarmStatus?
+    @Published private(set) var wakeAlarmBusy = false
+    @Published private(set) var wakeAlarmError: String?
+    @Published private(set) var wakeAlarmMessage: String?
+    @Published private(set) var wakeAlarmSaveCount = 0
+    private var queuedWakeDate: Date?
+    private var wakeAction: WakeAlarmRequest?
+    var canEditWakeAlarm: Bool {
+        isReady && wakeAlarmAvailable && wakeAlarmStatus != nil && !wakeAlarmBusy &&
+        !syncing && !pending && !phoneNotificationBusy && !alertSettingsBusy
+    }
+    func readWakeAlarm() { if isReady { transport.readWakeAlarm() } }
+    func saveWakeAlarm(_ date: Date) {
+        guard canEditWakeAlarm else { return }
+        guard date > Date(), date.timeIntervalSinceNow <= 604_800 else {
+            wakeAlarmError="Choose a time within the next seven days."; return
+        }
+        queuedWakeDate=date
+        startWakeAlarm(.sync(Date()))
+    }
+    func syncWakeTime() {
+        guard canEditWakeAlarm else { return }
+        queuedWakeDate=nil; startWakeAlarm(.sync(Date()))
+    }
+    func cancelWakeAlarm() {
+        guard canEditWakeAlarm else { return }
+        queuedWakeDate=nil; startWakeAlarm(.cancel)
+    }
+    private func startWakeAlarm(_ request: WakeAlarmRequest) {
+        wakeAction=request; wakeAlarmBusy=true; wakeAlarmError=nil; wakeAlarmMessage=nil
+        transport.setWakeAlarm(request)
+    }
     private var alertArchive = AlertPreferencesArchive()
     private var alertArchiveReadable = true
     private var alertSettingsConfirmed = false
@@ -85,16 +118,16 @@ import SmartifyCore
         if saveAlertPreferences(preferences) { alertSettingsError=nil; flushAlertPreferences() }
     }
     func retryAlertSettings() {
-        guard isReady, alertSettingsAvailable, !alertSettingsBusy, !syncing, !pending, !phoneNotificationBusy else { return }
+        guard isReady, alertSettingsAvailable, !alertSettingsBusy, !syncing, !pending, !phoneNotificationBusy, !wakeAlarmBusy else { return }
         alertSettingsError=nil; transport.setAlertSettings(.snapshot)
     }
     private func flushAlertPreferences() {
         guard isReady, alertSettingsAvailable, alertSettingsConfirmed, !alertSettingsBusy,
-              !syncing, !pending, !phoneNotificationBusy, alertSettingsError == nil,
+              !syncing, !pending, !phoneNotificationBusy, !wakeAlarmBusy, alertSettingsError == nil,
               let request=alertPreferences.nextEdit else { return }
         transport.setAlertSettings(request)
     }
-    var canSetPhoneNotifications: Bool { isReady && device?.supportsPhoneNotifications == true && phoneNotifications != nil && (device?.canPreview == true || phoneNotifications?.enabled == true) && !pending && !syncing && !phoneNotificationBusy && !alertSettingsBusy }
+    var canSetPhoneNotifications: Bool { isReady && device?.supportsPhoneNotifications == true && phoneNotifications != nil && (device?.canPreview == true || phoneNotifications?.enabled == true) && !pending && !syncing && !phoneNotificationBusy && !alertSettingsBusy && !wakeAlarmBusy }
     func setPhoneNotifications(_ enabled: Bool) {
         guard canSetPhoneNotifications else { return }
         transport.setPhoneNotifications(enabled)
@@ -127,7 +160,7 @@ import SmartifyCore
     private var requestID: UInt32 = 0
     var isReady: Bool { phase == .ready && (device != nil || isPrototype) }
     var pending: Bool { outcome == .waiting }
-    var canPreview: Bool { isReady && (isPrototype || device?.canPreview == true) && !pending && !syncing && !phoneNotificationBusy && !alertSettingsBusy }
+    var canPreview: Bool { isReady && (isPrototype || device?.canPreview == true) && !pending && !syncing && !phoneNotificationBusy && !alertSettingsBusy && !wakeAlarmBusy }
     var working: Bool { phase == .scanning || phase == .connecting }
     var statusTitle: String {
         switch phase {
@@ -143,7 +176,7 @@ import SmartifyCore
         isReady && device?.mode == .setup ? "Connected for setup" : statusTitle
     }
     var previewMessage: String {
-        if simulated, outcome == .accepted { return "Demo complete" }
+        if simulated, outcome == .accepted { return "Demo request accepted" }
         return outcome.message
     }
     init() {
@@ -162,7 +195,7 @@ import SmartifyCore
         guard !isReady, phase != .connecting else { return }
         transaction = PreviewTransaction(); outcome = .idle; transport.connect(candidate.id)
     }
-    func refresh() { guard isReady, !pending, !syncing, !alertSettingsBusy, !phoneNotificationBusy else { return }; transport.refresh() }
+    func refresh() { guard isReady, !pending, !syncing, !alertSettingsBusy, !phoneNotificationBusy, !wakeAlarmBusy else { return }; transport.refresh() }
     func disconnect() { transport.disconnect() }
     func background() { if !transport.keepsBackgroundConnection && (isReady || working || !candidates.isEmpty) { disconnect() } }
     func preview(alarm:Bool=false) {
@@ -201,7 +234,7 @@ import SmartifyCore
     }
     func requestAlarmVibration() -> String {
         guard isReady else { return "Bracelet not connected." }
-        guard canPreview else { return "Bracelet busy. The iPhone alarm is active." }
+        guard canPreview else { return "Bracelet vibration unavailable." }
         if device != nil, !alertPreferences.allowed(.alarm) { return "Bracelet alarm vibration is off." }
         preview(alarm:true)
         return simulated ? "Demo vibration requested." : "Bracelet vibration requested."
@@ -213,8 +246,10 @@ import SmartifyCore
             if phase != .ready {
                 if isPrototype { prototype.disconnect(); outcome=prototype.outcome }
                 isPrototype=false
+                wakeAlarmAvailable=false; wakeAlarmStatus=nil; wakeAlarmBusy=false
+                queuedWakeDate=nil; wakeAction=nil; wakeAlarmMessage=nil
                 alertSettingsAvailable=false; alertSettingsBusy=false; alertSettingsConfirmed=false
-                if syncing { syncMessage="Sync interrupted. Saved events are available."; syncFailure=syncMessage }
+                if syncing { syncMessage="Sync interrupted. Reconnect."; syncFailure=syncMessage }
                 syncing=false; syncAvailable=false; syncedThisConnection=false
                 device = nil; deviceName = "Your bracelet"
                 phoneNotifications = nil; phoneNotificationBusy = false
@@ -229,9 +264,9 @@ import SmartifyCore
             do { try prototype.connect(state) }
             catch { transport.disconnect(); return }
             phase = .ready; isPrototype=true; device=nil; deviceName=name; candidates=[]
-            message="Vibration tests are available on this prototype."; outcome = .idle
+            message="Prototype connected"; outcome = .idle
             syncAvailable=false; syncedThisConnection=false; syncFailure=nil
-            syncMessage="Event history is unavailable on this prototype."
+            syncMessage="Event sync unavailable."
         case .ready(let info, let name, let supportsSync):
             isPrototype=false
             let source=String(info.sourceID)
@@ -286,6 +321,23 @@ import SmartifyCore
                 outcome=prototype.outcome; expiry?.cancel()
                 if outcome == .unconfirmed { transport.disconnect() }
             } else { transaction.writeAcknowledged() }
+        case .wakeAlarmAvailable(let available): wakeAlarmAvailable=available
+        case .wakeAlarmStatus(let status): wakeAlarmStatus=status
+        case .wakeAlarmRequest(let busy, let error):
+            wakeAlarmBusy=busy; wakeAlarmError=error
+            guard !busy else { return }
+            if error != nil { queuedWakeDate=nil; wakeAction=nil; return }
+            if let date=queuedWakeDate {
+                queuedWakeDate=nil; startWakeAlarm(.set(date)); return
+            }
+            if let action=wakeAction {
+                switch action {
+                case .sync: wakeAlarmMessage="Time synced"
+                case .set: wakeAlarmMessage="Saved on bracelet"; wakeAlarmSaveCount += 1
+                case .cancel: wakeAlarmMessage="Alarm canceled"
+                }
+            }
+            wakeAction=nil
         case .channelIdle: flushAlertPreferences()
         case .alertSettingsAvailable(let available):
             alertSettingsAvailable=available
@@ -312,11 +364,11 @@ import SmartifyCore
     func setSimulation(_ enabled: Bool) {
         transport.disconnect(); transport.onEvent = nil; expiry?.cancel()
         transaction = PreviewTransaction(); outcome = .idle; requestID = 0
-        simulated = enabled; syncing=false; syncAvailable=false; syncedThisConnection=false; syncFailure=nil; syncMessage="Connect to sync your bracelet."; loadHistory(); loadAlertPreferences(); alertSettingsConfirmed=false; alertSettingsAvailable=false; alertSettingsBusy=false; phase = .idle; device = nil; candidates = []
+        simulated = enabled; syncing=false; syncAvailable=false; syncedThisConnection=false; syncFailure=nil; syncMessage="Connect to sync events."; loadHistory(); loadAlertPreferences(); alertSettingsConfirmed=false; alertSettingsAvailable=false; alertSettingsBusy=false; phase = .idle; device = nil; candidates = []
         let args = ProcessInfo.processInfo.arguments
         let scenario = args.firstIndex(of: "--scenario").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "normal"
         transport = enabled ? MockBraceletTransport(scenario: scenario) : CoreBluetoothTransport()
-        message = "Connect to sync events and try a vibration."; bind()
+        message = ""; bind()
     }
     #endif
 }

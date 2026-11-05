@@ -40,6 +40,10 @@ The integration code is organized under `ios`, `android`, `firmware`, `web` and 
 
 The native iPhone app now syncs receiver status and the last 32 bracelet events after connection. It stores complete batches, shows three recent events on Home and keeps saved history available offline. See [event sync and hardware acceptance](docs/Event-Sync.md). The firmware receives numbered sensor broadcasts, schedules household vibrations and records their outcomes. See [household firmware, build steps and hardware checks](docs/Household-Alerts.md).
 
+## Bracelet wake-up alarm
+
+Open **Alarms → Set bracelet alarm** on iPhone to save one one-time alarm on the bracelet. It runs while the phone is disconnected. After bracelet power loss, reconnect and sync its clock. See [setup and hardware checks](docs/Bracelet-Wake-Alarm.md).
+
 ## Calls and app notifications
 
 Enable **Phone alerts** in **Home → Settings → Bracelet alerts**. The paired bracelet receives incoming calls and shared iPhone notifications through ANCS. Control incoming calls separately and choose which discovered apps can vibrate the bracelet. Doorbell, sound, fire and Smartify alarms have their own vibration switches. Settings sync after reconnect. See [setup, vibration rules and hardware checks](docs/Phone-Alerts.md).
@@ -50,9 +54,9 @@ Android uses its notification listener after the user enables notification acces
 
 **iPhone:** service-filtered discovery, explicit device selection, DeviceInfo read, Result subscription, automatic event sync, persistent history, one serialized vibration command, timeout/disconnect cleanup, opt-in ANCS connections in the background, and a Debug simulation mode. Release uses the real BLE transport. All interface text is English.
 
-**Bracelet firmware:** bounded setup, twelve phone-service characteristics, household reception, three vibration patterns, event sync and paired phone notifications through iPhone ANCS or the encrypted Android relay. Calls preempt ordinary phone alerts. The firmware filters repeated UIDs, coalesces bursts, stores one phone bond and stops phone playback on disconnect. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted sensor event, preview command or eligible shared notification. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
+**Bracelet firmware:** bounded setup, fourteen phone-service characteristics, household reception, three vibration patterns, event sync and paired phone notifications through iPhone ANCS or the encrypted Android relay. Calls preempt ordinary phone alerts. The firmware filters repeated UIDs, coalesces bursts, stores one phone bond and stops phone playback on disconnect. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted sensor event, preview command or eligible shared notification. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
 
-**Next hardware work:** assemble the nodes, measure radio concurrency, classifier accuracy, motor output and power. Independent bracelet alarms and the physical setup gesture remain planned. Use the bench guide to measure motor output and radio behavior.
+**Next hardware work:** assemble the nodes, measure radio concurrency, classifier accuracy, motor output and power. One independent bracelet alarm is implemented; battery operation and overnight timing still need hardware checks. The physical setup gesture remains planned. Use the bench guide to measure motor output and radio behavior.
 
 ## Reproduce checks
 

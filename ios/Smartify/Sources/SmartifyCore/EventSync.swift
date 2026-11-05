@@ -9,9 +9,9 @@ public enum SyncError: Error, LocalizedError, Equatable {
     case invalidData, outOfOrder, timedOut, invalidHistory
     public var errorDescription: String? {
         switch self {
-        case .invalidData: "The bracelet returned invalid sync data. Reconnect to try again."
-        case .outOfOrder: "The sync response did not match the request. Reconnect to try again."
-        case .timedOut: "Sync timed out. Your saved events are available. Reconnect to try again."
+        case .invalidData: "Couldn’t read events. Reconnect."
+        case .outOfOrder: "Sync failed. Reconnect."
+        case .timedOut: "Sync timed out. Reconnect."
         case .invalidHistory: "Saved history could not be read."
         }
     }
@@ -21,9 +21,9 @@ public enum ReceiverState: UInt8, Codable, Sendable {
     public var label: String {
         switch self {
         case .unavailable: "Sensor receiver unavailable"
-        case .recovering: "Restoring sensor connection"
+        case .recovering: "Restarting receiver"
         case .ready: "Listening for alerts"
-        case .offline: "Sensor connection lost"
+        case .offline: "Receiver offline"
         }
     }
 }

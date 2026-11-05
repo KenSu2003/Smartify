@@ -15,7 +15,7 @@ The app accepts pattern versions 1 and 2. **Test vibration** sends value 2: medi
 
 The standalone prototype appears as **Prototype bracelet**. The app reads its vibration-code characteristic, then sends the one-byte medium command. **Command sent** means the Bluetooth write was acknowledged; check the motor for vibration. Disconnect sends code 0 to stop. Device information, event sync and phone notifications require the unified firmware. Saved history is retained and returns after the prototype disconnects.
 
-Home shows connection status and recent events. History contains the complete saved record. Alarms manages iPhone alarm schedules. Bracelet contains connection, sync and vibration controls.
+Home shows connection status and recent events. History contains the complete saved record. Alarms manages iPhone schedules and one independent bracelet alarm. Bracelet contains connection, sync and vibration controls.
 
 Open **Bracelet → Device details → Explore in 3D** for rotation, component focus, wiring, Inside and prototype-photo comparison. The explorer is bundled offline; Bluetooth commands run through the native Bracelet screen.
 
@@ -29,7 +29,7 @@ Drag the model to rotate it and pinch to zoom. A gesture that starts on the mode
 
 - Implemented: service-filtered discovery; explicit selection; connection/discovery timeout; characteristic validation; standalone prototype vibration commands; notification subscription; DeviceInfo read/refresh; one serialized PREVIEW write; correlated Result; timeout/disconnect/radio cleanup; paired ANCS opt-in, background connection and restoration; explicit development simulation.
 - Matching bench firmware supplied: phone service, bounded setup, finite trigger scheduler, duplicate suppression and cancellation. Pending: physical motor measurement, real-radio validation, physical setup gesture and household sensor recovery. Measure motor output during the joint bench test.
-- Receiver status snapshots and retained events sync after connection and on **Sync now**. Firmware without event sync shows **Refresh** for device information. Home shows the last sync and three recent events; saved history remains available offline. Real sensor reception and independent bracelet alarm scheduling remain planned. See [event sync](../../docs/Event-Sync.md).
+- Receiver status snapshots and retained events sync after connection and on **Sync now**. Firmware without event sync shows **Refresh** for device information. Home shows the last sync and three recent events; saved history remains available offline. The unified firmware receives sensor broadcasts and stores one independent bracelet alarm. Battery operation and overnight timing need hardware checks. See [bracelet alarm setup](../../docs/Bracelet-Wake-Alarm.md). See [event sync](../../docs/Event-Sync.md).
 - English interface, native Dynamic Type, VoiceOver labels, system Reduce Motion and restrained SF Symbols. Next: physical-device and assistive-technology testing.
 
 ## Structure
@@ -73,6 +73,6 @@ See [all-branch GitHub audit](Docs/GitHub-Branch-Audit.md), [hardware handoff](D
 
 ## Alarms and notifications
 
-Use **Alarms** to schedule, edit, disable or delete a system iPhone alarm on iOS 26 or later. The app still supports iOS 17; earlier versions show the alarm version requirement. Bracelet vibration requires Smartify to remain in the foreground with the bracelet connected and ready. Independent bracelet scheduling remains planned.
+Use **Alarms** to schedule, edit, disable or delete a system iPhone alarm on iOS 26 or later. The app still supports iOS 17; earlier versions show the alarm version requirement. Bracelet vibration requires Smartify to remain in the foreground with the bracelet connected and ready. The separate Bracelet alarm runs from a saved schedule on the bracelet. See [setup and clock reset behavior](../../docs/Bracelet-Wake-Alarm.md).
 
 **Home → Settings → Notifications** controls event notifications and includes a notification test. New events notify only after a completed sync is saved and only when they are no more than 30 seconds old. Open **Home → Settings → Bracelet alerts** for phone alerts, incoming calls, discovered apps, doorbell, sound, fire and Smartify alarm vibration switches. Offline choices stay with their bracelet and apply after reconnect. **Saved** means the bracelet confirmed persistence. Demo mode includes Messages, WhatsApp and Mail. Calls and app notifications are handled directly by the bracelet. See [Phone alerts](../../docs/Phone-Alerts.md) for pairing and hardware tests. See the [alarm and notification guide](../../docs/Alarms-Notifications.md).

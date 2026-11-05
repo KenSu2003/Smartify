@@ -29,7 +29,7 @@
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Smartify schedules the alarms you create.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Smartify uses Bluetooth to connect to your bracelet, read its information and send a vibration test.</string>
+	<string>Smartify uses Bluetooth to connect your bracelet, sync alerts and send vibration requests.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

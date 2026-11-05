@@ -7,6 +7,13 @@ import SmartifyCore
     var onEvent: ((TransportEvent) -> Void)?
     private let id = UUID()
     private var work: Task<Void, Never>?
+    private var wakeWork: Task<Void, Never>?
+    private var wakeBusy = false
+    private var wakeClockValid = false
+    private var wakeUTC: UInt32 = 0
+    private var wakeRevision: UInt32 = 0
+    private var wakeID: UInt32 = 0
+    private var wakeOperation: UInt8 = 0
     private var settingsWork: Task<Void, Never>?
     private var settingsBusy = false
     private var settingsFailed = false
@@ -50,7 +57,7 @@ import SmartifyCore
     }
     func scan() {
         connected = false; cancelSettings()
-        if scenario == "radio-off" { onEvent?(.status(.unavailable, "Bluetooth is off. Turn it on in Settings, then scan again.")); return }
+        if scenario == "radio-off" { onEvent?(.status(.unavailable, "Turn on Bluetooth, then scan again.")); return }
         onEvent?(.status(.scanning, "Looking for your bracelet…"))
         later {
             self.onEvent?(.found(.init(id: self.id, name: "Smartify Bracelet", signal: -42)))
@@ -80,6 +87,8 @@ import SmartifyCore
         do { onEvent?(.ready(try DeviceInfo.decode(Data(bytes)), "Smartify Bracelet", scenario != "legacy")) }
         catch { onEvent?(.status(.idle, error.localizedDescription)) }
         onEvent?(.alertSettingsAvailable(supportsSettings))
+        onEvent?(.wakeAlarmAvailable(supportsSettings))
+        if supportsSettings { readWakeAlarm() }
     }
     private func publishPhoneStatus() {
         guard scenario != "legacy" else { return }
@@ -87,7 +96,7 @@ import SmartifyCore
         if let status = try? PhoneNotificationStatus.decode(Data(bytes)) { onEvent?(.phoneNotifications(status)) }
     }
     func setPhoneNotifications(_ enabled: Bool) {
-        guard connected, supportsSettings, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy else { return }
+        guard connected, supportsSettings, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy, !wakeBusy else { return }
         masterBusy=true
         onEvent?(.phoneNotificationRequest(true, "Updating phone alerts…"))
         later {
@@ -99,7 +108,7 @@ import SmartifyCore
         }
     }
     func sync() {
-        guard connected, supportsSettings, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy else { return }
+        guard connected, supportsSettings, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy, !wakeBusy else { return }
         syncBusy=true
         syncCount += 1
         let round = syncCount
@@ -125,7 +134,7 @@ import SmartifyCore
         }
     }
     func refresh() {
-        guard connected, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy else { return }
+        guard connected, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy, !wakeBusy else { return }
         settingsFailed=false; settingsSnapshotPending=true
         publishInfo()
     }
@@ -135,7 +144,7 @@ import SmartifyCore
             later { self.onEvent?(.writeAcknowledged) }
             return
         }
-        guard connected, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy else { return }
+        guard connected, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy, !wakeBusy else { return }
         vibrationBusy=true
         onEvent?(.writeAcknowledged)
         if scenario == "timeout" {
@@ -158,10 +167,51 @@ import SmartifyCore
             self.startSettingsSnapshot()
         }
     }
+    func readWakeAlarm() {
+        guard connected, supportsSettings else { return }
+        var b=[UInt8](repeating:0,count:20)
+        b[0]=1; b[2]=wakeOperation
+        b[3]=(wakeClockValid ? 1:0) | (wakeUTC != 0 ? 2:0) | (sourceMask & 8)
+        let values:[(Int,UInt32)]=[(4,wakeID),(8,wakeRevision),(12,wakeClockValid ? UInt32(Date().timeIntervalSince1970):0),(16,wakeUTC)]
+        for (offset,value) in values { for i in 0..<4 { b[offset+i]=UInt8(truncatingIfNeeded:value>>(8*i)) } }
+        if let status=try? WakeAlarmStatus.decode(Data(b)) { onEvent?(.wakeAlarmStatus(status)) }
+    }
+    func setWakeAlarm(_ request: WakeAlarmRequest) {
+        guard connected, supportsSettings, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy, !wakeBusy else {
+            onEvent?(.wakeAlarmRequest(false,WakeAlarmError.busy.localizedDescription)); return
+        }
+        wakeBusy=true; onEvent?(.wakeAlarmRequest(true,nil))
+        wakeWork=Task { @MainActor [weak self] in
+            do { try await Task.sleep(for:.milliseconds(250)) } catch { return }
+            guard let self, !Task.isCancelled, self.connected else { return }
+            if self.scenario == "wake-storage" {
+                self.wakeBusy=false
+                self.onEvent?(.wakeAlarmRequest(false,"Couldn’t save the bracelet alarm. Try again.")); return
+            }
+            self.wakeID += 1
+            switch request {
+            case .sync:
+                self.wakeOperation=1; self.wakeClockValid=true
+                if self.wakeUTC != 0 && self.wakeUTC <= UInt32(Date().timeIntervalSince1970) {
+                    self.wakeUTC=0; self.wakeRevision += 1
+                }
+            case .set(let date):
+                self.wakeOperation=2; self.wakeUTC=UInt32(date.timeIntervalSince1970); self.wakeRevision += 1
+            case .cancel:
+                self.wakeOperation=3
+                if self.wakeUTC != 0 { self.wakeRevision += 1; self.wakeUTC=0 }
+            }
+            self.wakeBusy=false; self.readWakeAlarm()
+            self.onEvent?(.wakeAlarmRequest(false,nil)); self.onEvent?(.channelIdle)
+            self.startSettingsSnapshot()
+        }
+    }
     func disconnect() {
+        wakeWork?.cancel(); wakeBusy=false
+
         work?.cancel(); connected = false; cancelSettings()
         syncBusy=false; masterBusy=false; vibrationBusy=false; synced=false
-        onEvent?(.status(.idle, "Connect to sync events and try a vibration."))
+        onEvent?(.status(.idle, ""))
     }
     private var supportsSettings: Bool { !["legacy","prototype","incompatible"].contains(scenario) }
     private func cancelSettings() {
@@ -170,12 +220,12 @@ import SmartifyCore
     }
     private func startSettingsSnapshot() {
         guard settingsSnapshotPending, synced, connected, supportsSettings,
-              !settingsBusy, !settingsFailed, !syncBusy, !masterBusy, !vibrationBusy else { return }
+              !settingsBusy, !settingsFailed, !syncBusy, !masterBusy, !vibrationBusy, !wakeBusy else { return }
         settingsSnapshotPending=false
         setAlertSettings(.snapshot)
     }
     func setAlertSettings(_ request: AlertSettingsRequest) {
-        guard connected, supportsSettings, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy else {
+        guard connected, supportsSettings, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy, !wakeBusy else {
             onEvent?(.alertSettingsFailed(AlertSettingsError.busy.localizedDescription)); return
         }
         if request == .snapshot { settingsSnapshotPending=false }

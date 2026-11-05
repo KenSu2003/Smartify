@@ -49,7 +49,7 @@ public class BraceletClient {
   }
 
   public static class Snapshot {
-    public String connection = "Disconnected", message = "Connect a bracelet or explore Demo mode.";
+    public String connection = "Disconnected", message = "";
     public long deviceID, lastSync;
     public BraceletProtocol.DeviceInfo info;
     public List<EventRepository.Event> events = Collections.emptyList();
@@ -182,7 +182,7 @@ public class BraceletClient {
             nearby.clear();
             state.nearby = Collections.emptyList();
             state.connection = "Scanning";
-            state.message = "Put your bracelet in phone setup mode.";
+            state.message = "Searching for bracelet…";
             changed();
             final long token = ++generation;
             scanCallback =
@@ -235,7 +235,7 @@ public class BraceletClient {
                   stopScan();
                   message(
                       nearby.isEmpty()
-                          ? "No bracelet found. Start phone setup on the bracelet, then scan again."
+                          ? "No bracelet found. Check power and try again."
                           : "Choose your bracelet.");
                 };
             main.postDelayed(scanTimer, 10000);
@@ -284,8 +284,7 @@ public class BraceletClient {
                 () -> {
                   if (token == generation && !state.ready)
                     fail(
-                        "Connection timed out. Put the bracelet in phone setup mode and try"
-                            + " again.");
+                        "Connection timed out. Scan again.");
                 };
             main.postDelayed(handshakeTimer, 12000);
             gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE);
@@ -452,14 +451,14 @@ public class BraceletClient {
     op.timeout =
         () -> {
           if (current == op)
-            fail("Bluetooth request timed out. The result is unconfirmed. Reconnect to try again.");
+            fail("No response. Reconnect.");
         };
     main.postDelayed(op.timeout, op.deadline);
     try {
       boolean started;
       BluetoothGattCharacteristic c = chars.get(op.uuid);
       if (c == null) {
-        fail("The bracelet interface is incomplete. Check its firmware.");
+        fail("Incompatible bracelet firmware.");
         return;
       }
       if (op.kind == 1) started = gatt.readCharacteristic(c);
@@ -532,7 +531,7 @@ public class BraceletClient {
     if (!has(BraceletProtocol.INFO, read)
         || !has(BraceletProtocol.COMMAND, write)
         || !has(BraceletProtocol.RESULT, read | notify)) {
-      fail("The bracelet interface is incomplete. Update its firmware.");
+      fail("Update bracelet firmware.");
       return;
     }
     int syncCount =
@@ -544,7 +543,7 @@ public class BraceletClient {
             && has(BraceletProtocol.SYNC_SNAPSHOT, read)
             && has(BraceletProtocol.SYNC_EVENT, read);
     if (syncCount > 0 && !syncSupported) {
-      fail("The bracelet event-sync interface is incomplete.");
+      fail("Event sync unavailable.");
       return;
     }
     int settingsCount =
@@ -556,12 +555,12 @@ public class BraceletClient {
             && has(BraceletProtocol.SETTINGS_STATUS, read | notify)
             && has(BraceletProtocol.SETTINGS_DATA, read);
     if (settingsCount > 0 && !state.settingsSupported) {
-      fail("The bracelet settings interface is incomplete.");
+      fail("Alert settings unavailable.");
       return;
     }
     state.relaySupported = has(BraceletProtocol.RELAY, read | write | notify);
     if (chars.containsKey(BraceletProtocol.RELAY) && !state.relaySupported) {
-      fail("The bracelet Android relay interface is incomplete.");
+      fail("Phone alerts unavailable.");
       return;
     }
     subscribe(
@@ -593,7 +592,7 @@ public class BraceletClient {
     state.busy = false;
     state.message =
         state.prototype
-            ? "Prototype connected. Vibration writes have no firmware confirmation."
+            ? "Prototype connected"
             : "Bracelet connected.";
     changed();
     if (syncSupported) refresh();
@@ -667,7 +666,7 @@ public class BraceletClient {
       try {
         restoreHistory(repository.merge(state.deviceID, syncSnapshot, syncEvents, syncCapturedAt));
         syncSnapshot = null;
-        finish("Sync complete. Saved history is up to date.");
+        finish("Sync complete");
       } catch (IllegalStateException error) {
         syncSnapshot = null;
         finish(error.getMessage());
@@ -715,11 +714,11 @@ public class BraceletClient {
                 BraceletProtocol.INFO,
                 new byte[] {2},
                 3000,
-                ignored -> finish("Command sent. Feel your bracelet to check the vibration."));
+                ignored -> finish("Request sent"));
             return;
           }
           if (state.info == null || !state.info.canPreview()) {
-            message("Vibration testing is unavailable in the bracelet’s current mode.");
+            message("Vibration test unavailable.");
             return;
           }
           if (alarm && !state.settingsSupported) {
@@ -763,10 +762,10 @@ public class BraceletClient {
           if (pending != p) return;
           pending = null;
           if (current != null) {
-            fail("Request timed out. The result is unconfirmed. Reconnect to try again.");
+            fail("No response. Reconnect.");
             return;
           }
-          finish("Request timed out. The result is unconfirmed.");
+          finish("No response.");
         };
     main.postDelayed(pendingTimer, timeout);
   }
@@ -1060,8 +1059,7 @@ public class BraceletClient {
                 if (status != BluetoothGatt.GATT_SUCCESS
                     || connection == BluetoothProfile.STATE_DISCONNECTED) {
                   fail(
-                      "Your bracelet disconnected. Reconnect when you are ready. Pending results"
-                          + " are unconfirmed.");
+                      "Bracelet disconnected.");
                   return;
                 }
                 if (connection == BluetoothProfile.STATE_CONNECTED)

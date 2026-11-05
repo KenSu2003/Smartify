@@ -14,6 +14,7 @@
 #include "EventJournal.h"
 #include "HouseholdAlerts.h"
 #include "SensorInbox.h"
+#include "WakeAlarmStore.h"
 
 #if !defined(ARDUINO_SAMD_NANO_33_IOT)
 #error "This adapter is for Arduino Nano 33 IoT only. Verify board, motor, and wiring before porting."
@@ -37,6 +38,10 @@ BLECharacteristic syncStatusCharacteristic("19B20005-E8F2-537E-4F6C-D104768A1214
 BLECharacteristic syncEventCharacteristic("19B20006-E8F2-537E-4F6C-D104768A1214",BLERead,20,true);
 BLECharacteristic phoneStatusCharacteristic("19B20007-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify,20,true);
 BLECharacteristic phoneControlCharacteristic("19B20008-E8F2-537E-4F6C-D104768A1214",BLEWrite|BLEEncryption,21,false);
+BLECharacteristic wakeControlCharacteristic("19B2000D-E8F2-537E-4F6C-D104768A1214",BLEWrite,21,false);
+BLECharacteristic wakeStatusCharacteristic("19B2000E-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify,20,true);
+smartify::WakeAlarmStore wakeStore;
+smartify::WakeAlarm<smartify::WakeAlarmStore> wakeAlarm(wakeStore);
 smartify::PhoneBondStore phoneBond;
 smartify::AndroidRelay androidRelay(phoneBond);
 smartify::AncsClient ancs;
@@ -120,15 +125,32 @@ void applyMotor() {
   if(ancs.discovering()) return;
   const auto& notifications=androidRelay.ownsSession()?androidRelay.notifications:ancs.notifications;
   const bool phoneAlert=notifications.active();
-  const uint8_t owner=household.active()?2:phoneAlert?1:0;
-  const bool on=motorReady && (owner==2?household.motorOn():phoneAlert?notifications.motorOn():phone.motorOn());
-  const uint32_t trigger=owner==2?household.motorTrigger():phoneAlert?notifications.motorTrigger():phone.motorTrigger();
+  const uint8_t owner=household.active()?2:wakeAlarm.active()?3:phoneAlert?1:0;
+  const bool on=motorReady && (owner==2?household.motorOn():owner==3?wakeAlarm.motorOn():phoneAlert?notifications.motorOn():phone.motorOn());
+  const uint32_t trigger=owner==2?household.motorTrigger():owner==3?wakeAlarm.motorTrigger():phoneAlert?notifications.motorTrigger():phone.motorTrigger();
   if (on==motorWasOn && (!on || (trigger==motorWasTrigger && owner==motorOwner))) return;
   if (motorWasOn) haptic.stop();
   if (on) haptic.go();
   motorWasOn=on;
   motorWasTrigger=trigger; motorOwner=owner;
   logLine(on?"MOTOR trigger":"MOTOR stop");
+}
+
+void refreshWakeStatus(bool requested=false) {
+  // ArduinoBLE notifications can wait for radio credits. Keep motor timing free of them.
+  if(household.active() || wakeAlarm.active() || phone.previewActive() || phoneAlertActive() || ancs.discovering())return;
+  const auto bytes=wakeAlarm.status(eventClock.update(millis()));
+  const auto previous=wakeStatusCharacteristic.value();
+  const bool changed=wakeStatusCharacteristic.valueLength()!=20 ||
+    std::memcmp(previous,bytes.data(),12) || std::memcmp(previous+16,bytes.data()+16,4);
+  if(requested || changed)wakeStatusCharacteristic.writeValue(bytes.data(),20);
+}
+void onWakeRead(BLEDevice, BLECharacteristic) {refreshWakeStatus(true);}
+void onWakeControl(BLEDevice, BLECharacteristic characteristic) {
+  updateHousehold();
+  const bool blocked=household.active() || wakeAlarm.active() || phone.previewActive() || phoneAlertActive() || ancs.discovering();
+  if(phone.connected())wakeAlarm.control(characteristic.value(),size_t(characteristic.valueLength()),eventClock.update(millis()),blocked);
+  refreshWakeStatus();applyMotor();
 }
 
 void refreshInfo() {
@@ -160,6 +182,7 @@ void onSyncControl(BLEDevice, BLECharacteristic characteristic) {
 void onConnect(BLEDevice peer) {
   clearSyncSnapshot();
   if (!phone.connect(millis())) { shutdownPending=true; return; }
+  wakeAlarm.connect();refreshWakeStatus();
   ancs.connected(peer);
   androidRelay.connected();refreshAndroidRelay();
   logLine("PHONE connected");
@@ -169,7 +192,7 @@ void onDisconnect(BLEDevice) {
   clearSyncSnapshot();
   // A pending relay setting can become durable after this callback returns.
   phoneMode=phoneMode || androidRelay.ownsSession();
-  phone.disconnect(); ancs.disconnected(); androidRelay.disconnected();refreshAndroidRelay(); phoneBond.disconnected(); applyMotor(); shutdownPending=true;
+  wakeAlarm.disconnect();phone.disconnect(); ancs.disconnected(); androidRelay.disconnected();refreshAndroidRelay(); phoneBond.disconnected(); applyMotor(); shutdownPending=true;
   logLine("PHONE disconnected; preview cleared");
 }
 
@@ -177,7 +200,7 @@ void onCommand(BLEDevice, BLECharacteristic characteristic) {
   updateHousehold();
   uint8_t bytes[21];
   const int size=characteristic.readValue(bytes,sizeof(bytes));
-  phone.setExternalMotorBusy(household.active() || phoneAlertActive());
+  phone.setExternalMotorBusy(household.active() || wakeAlarm.active() || phoneAlertActive());
   auto reply=phone.command(bytes,size>0?size_t(size):0,millis());
   applyMotor();
   if (reply.available) resultCharacteristic.writeValue(reply.bytes.data(),reply.bytes.size());
@@ -195,7 +218,7 @@ void pauseSensorScanForPhoneAccess() {
 void closeSetup() {
   pauseSensorScanForPhoneAccess();
   clearSyncSnapshot();
-  phone.disconnect(); ancs.disconnected(); androidRelay.disconnected();refreshAndroidRelay(); applyMotor();
+  wakeAlarm.disconnect();phone.disconnect(); ancs.disconnected(); androidRelay.disconnected();refreshAndroidRelay(); applyMotor();
   phoneMode=false; phoneBond.allowPairing(false); BLE.setPairable(NO);
   if (radioReady) {
     BLE.stopAdvertise();
@@ -233,7 +256,7 @@ void printStatus() {
 }
 
 void pollSerial() {
-  if(household.active()) return;
+  if(household.active() || wakeAlarm.active()) return;
   // Serial.available/read are nonblocking; Serial's bool conversion is not.
   if (!phone.previewActive() && !phoneAlertActive() && !household.active()) {
     const bool open=bool(Serial);
@@ -281,7 +304,7 @@ void onPhoneNotification(BLEDevice, BLECharacteristic characteristic) {
   if(bytes[0]==0 && !(bytes[1]&0xe5) && bytes[2]!=1 && bytes[2]<=11 && !ancs.notifications.hasSeen(uid)) {
     if(!ancs.appFilter.hasPending(uid)) {
       // Discover metadata after playback, but never replay a coalesced notification.
-      if(household.active() || phone.previewActive() || ancs.notifications.active())bytes[1]|=1;
+      if(household.active() || wakeAlarm.active() || phone.previewActive() || ancs.notifications.active())bytes[1]|=1;
       if(!ancs.appFilter.offer(bytes,millis())) {bytes[1]|=1;ancs.notifications.receive(bytes,8,millis());}
     }
   } else if(ancs.notifications.receive(bytes,8,millis())) phone.cancelPreview();
@@ -335,7 +358,7 @@ void onSensorDiscovered(BLEDevice node) {
   sensorInbox.offer(size?bytes:nullptr,size>0?size_t(size):0,name.c_str(),millis(),bootSession);
 }
 void serviceSensorScan() {
-  if(!radioReady || scanActive || household.active() || phone.previewActive() || phoneAlertActive() || ancs.discovering()) return;
+  if(!radioReady || scanActive || household.active() || wakeAlarm.active() || phone.previewActive() || phoneAlertActive() || ancs.discovering()) return;
   const uint32_t now=millis();
   if(scanAttempted && uint32_t(now-scanAttemptAt)<5000) return;
   scanAttempted=true; scanAttemptAt=now;
@@ -354,10 +377,14 @@ void serviceSensorScan() {
 void updateHousehold() {
   applySourcePolicy();
   household.tick(eventClock.update(millis()));
-  if(household.active()!=householdPriority) {
-    householdPriority=household.active(); setHouseholdPriority(householdPriority);
+  applyMotor();
+  wakeAlarm.tick(eventClock.update(millis()),household.active() || phone.previewActive() || phoneAlertActive() || ancs.discovering(),motorReady,(ancs.settings.effectiveSourcesAllowed()&8)!=0);
+  const bool priority=household.active() || wakeAlarm.active();
+  if(priority!=householdPriority) {
+    householdPriority=priority; setHouseholdPriority(householdPriority);
   }
   applyMotor();
+  refreshWakeStatus();
 }
 void receiveSensorEvent() {
   if(ancs.discovering()) return;
@@ -399,6 +426,8 @@ void initializeRadio() {
   phoneService.addCharacteristic(alertStatusCharacteristic);
   phoneService.addCharacteristic(alertDataCharacteristic);
   phoneService.addCharacteristic(androidRelayCharacteristic);
+  phoneService.addCharacteristic(wakeControlCharacteristic);
+  phoneService.addCharacteristic(wakeStatusCharacteristic);
   BLE.addService(phoneService);
   BLE.setEventHandler(BLEDiscovered,onSensorDiscovered);
   BLE.setEventHandler(BLEConnected,onConnect);
@@ -408,6 +437,9 @@ void initializeRadio() {
   phoneControlCharacteristic.setEventHandler(BLEWritten,onPhoneControl);
   alertControlCharacteristic.setEventHandler(BLEWritten,onAlertControl);
   androidRelayCharacteristic.setEventHandler(BLEWritten,onAndroidRelay);
+  wakeControlCharacteristic.setEventHandler(BLEWritten,onWakeControl);
+  wakeStatusCharacteristic.setEventHandler(BLERead,onWakeRead);
+  refreshWakeStatus();
   refreshAndroidRelay();
   refreshAlertSettings();
   clearSyncSnapshot();
@@ -429,7 +461,7 @@ void serviceStartup() {
     radioAttempted=true; radioAttemptAt=now;
     initializeRadio();
   }
-  if(!radioReady || motorReady || household.active() || phone.previewActive() || phoneAlertActive() || ancs.discovering()) return;
+  if(!radioReady || motorReady || household.active() || wakeAlarm.active() || phone.previewActive() || phoneAlertActive() || ancs.discovering()) return;
   if(motorAttempted && uint32_t(now-motorAttemptAt)<500) return;
   motorAttempted=true; motorAttemptAt=now;
   motorReady=haptic.begin();
@@ -469,7 +501,7 @@ void loop() {
   receiveSensorEvent();
   serviceSensorScan();
   phone.tick(millis()); ancs.notifications.tick(millis()); androidRelay.notifications.tick(millis()); applyMotor();
-  phoneBond.flush(household.active() || phone.previewActive() || phoneAlertActive());
+  phoneBond.flush(household.active() || wakeAlarm.active() || phone.previewActive() || phoneAlertActive());
   if(androidRelay.persisted()) {
     phoneMode=phoneBond.enabled();
     if(phoneMode) phone.enterPhone(); else phone.leavePhone(millis());
@@ -477,11 +509,11 @@ void loop() {
   }
   if(currentAlertBond()!=alertBond) {alertBond=currentAlertBond();alertStore.load(alertBond);}
   updateHousehold();applyPhonePolicy();applyMotor();
-  alertStore.flush(household.active() || phone.previewActive() || phoneAlertActive());
+  alertStore.flush(household.active() || wakeAlarm.active() || phone.previewActive() || phoneAlertActive());
   updateHousehold();refreshAlertSettings();
   const bool encrypted=ancs.encrypted() && phoneBond.authenticated();
-  ancs.tick(millis(),household.active() || phone.previewActive(),!androidRelay.ownsSession() && phoneMode && phoneBond.enabled() && phoneBond.desiredEnabled(),encrypted,phoneBond.failed());
+  ancs.tick(millis(),household.active() || wakeAlarm.active() || phone.previewActive(),!androidRelay.ownsSession() && phoneMode && phoneBond.enabled() && phoneBond.desiredEnabled(),encrypted,phoneBond.failed());
   receiveSensorEvent();
   phone.tick(millis()); ancs.notifications.tick(millis()); androidRelay.notifications.tick(millis()); applyMotor(); refreshPhoneStatus();
-  diagnostics.flushOne(household.active() || phone.previewActive() || phoneAlertActive(),Serial);
+  diagnostics.flushOne(household.active() || wakeAlarm.active() || phone.previewActive() || phoneAlertActive(),Serial);
 }

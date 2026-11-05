@@ -64,8 +64,6 @@ struct DevicesView: View {
                             .accessibilityIdentifier("preview-status")
                     }
                     Button("Disconnect") { bracelet.disconnect() }.frame(minHeight:44).accessibilityIdentifier("disconnect")
-                } footer: {
-                    Text("Vibration runs for 5 seconds. Event sync and phone notifications need updated bracelet firmware.")
                 }.listRowBackground(SmartifyStyle.surface)
             } else if let device = bracelet.device, bracelet.isReady {
                 Section {
@@ -78,7 +76,7 @@ struct DevicesView: View {
                             .frame(minHeight: 44)
                     }.disabled(!bracelet.canPreview).accessibilityIdentifier("test-vibration")
                     if bracelet.outcome != .idle || !device.canPreview {
-                        Text(device.canPreview ? bracelet.previewMessage : "To test vibration, use compatible firmware and turn on Setup mode.")
+                        Text(device.canPreview ? bracelet.previewMessage : "Vibration test unavailable.")
                             .font(.subheadline).foregroundStyle(SmartifyStyle.silver)
                             .accessibilityIdentifier("preview-status")
                     }
@@ -86,7 +84,7 @@ struct DevicesView: View {
                         .frame(minHeight: 44).accessibilityIdentifier("disconnect")
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
-                        if bracelet.syncing { Text("Syncing events…") }
+                        if bracelet.syncing { EmptyView() }
                         else if let failure = bracelet.syncFailure { Text(failure) }
                         else if bracelet.syncedThisConnection, let saved = bracelet.savedHistory {
                             LastSyncView(date: saved.syncedAt).accessibilityIdentifier("device-last-sync")
@@ -134,10 +132,9 @@ private struct FirmwareUpdateView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Install the matching Smartify firmware using a computer.")
-                    Label("Connect the bracelet to your computer with USB.",systemImage:"1.circle")
-                    Label("Follow the firmware guide to upload the update and open Setup mode.",systemImage:"2.circle")
-                    Label("Keep your bracelet nearby, then scan again.",systemImage:"3.circle")
+                    Label("Connect bracelet to computer by USB.",systemImage:"1.circle")
+                    Label("Install firmware from the guide below.",systemImage:"2.circle")
+                    Label("Scan again.",systemImage:"3.circle")
                 }.listRowBackground(SmartifyStyle.surface)
                 Section {
                     Link("Firmware guide",destination:URL(string:"https://github.com/KenSu2003/Smartify/blob/feat/shared-platform-demo/firmware/SmartifyBracelet/README.md#upload-and-connect")!)
@@ -174,17 +171,16 @@ private struct DeviceDetailsView: View {
                 if bracelet.isPrototype, bracelet.isReady {
                     LabeledContent("Name",value:bracelet.deviceName)
                     LabeledContent("Firmware",value:"Prototype")
-                    Text("Supports vibration tests. Device information and event sync require updated firmware.")
-                        .foregroundStyle(SmartifyStyle.silver)
+                    LabeledContent("Event sync", value: "Unavailable")
+                    LabeledContent("Phone alerts", value: "Unavailable")
                 } else if let device = bracelet.device, bracelet.isReady {
                     LabeledContent("Name", value: bracelet.deviceName)
                     LabeledContent("Device ID", value: device.sourceLabel).accessibilityIdentifier("device-id")
                     LabeledContent("Mode", value: device.mode.label)
                     LabeledContent("Protocol", value: "1")
                     LabeledContent("Pattern version", value: String(device.patternVersion))
-                    LabeledContent("Concurrent reception", value: device.concurrentAlerts ? "Verified" : "Needs hardware test")
                 } else {
-                    Text("Connect your bracelet to view its information.").foregroundStyle(SmartifyStyle.silver)
+                    Text("Connect your bracelet.").foregroundStyle(SmartifyStyle.silver)
                 }
             }.listRowBackground(SmartifyStyle.surface)
         }.scrollContentBackground(.hidden).background(SmartifyStyle.background)

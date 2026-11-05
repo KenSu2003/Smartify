@@ -21,14 +21,9 @@ struct HomeView: View {
                             }
                         }.font(.title3.weight(.semibold))
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(bracelet.isReady
-                             ? "Your bracelet is connected."
-                             : bracelet.phase == .firmwareUpdate ? bracelet.message : "Connect to sync your latest events.")
-                            .font(.subheadline).foregroundStyle(SmartifyStyle.silver)
-                            .fixedSize(horizontal: false, vertical: true)
                         Button(action:showDevices) {
                             HStack(spacing:12) {
-                                Text(bracelet.isReady ? "Manage bracelet" : bracelet.phase == .firmwareUpdate ? "View update instructions" : "Connect bracelet")
+                                Text(bracelet.isReady ? "Bracelet" : bracelet.phase == .firmwareUpdate ? "Update instructions" : "Connect bracelet")
                                     .font(.body.weight(.medium))
                                 Spacer(minLength:12)
                                 Image(systemName:"chevron.right").font(.footnote.weight(.semibold))

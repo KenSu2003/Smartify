@@ -21,6 +21,9 @@ enum TransportEvent {
     case syncing
     case synchronized(SyncSnapshot, [BraceletEvent], Date)
     case result(Data)
+    case wakeAlarmAvailable(Bool)
+    case wakeAlarmStatus(WakeAlarmStatus)
+    case wakeAlarmRequest(Bool, String?)
     case channelIdle
     case writeAcknowledged
 }
@@ -30,6 +33,8 @@ enum TransportEvent {
     var keepsBackgroundConnection: Bool { get }
     func setPhoneNotifications(_ enabled: Bool)
     func setAlertSettings(_ request: AlertSettingsRequest)
+    func readWakeAlarm()
+    func setWakeAlarm(_ request: WakeAlarmRequest)
     func scan()
     func connect(_ id: UUID)
     func sync()

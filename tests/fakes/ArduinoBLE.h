@@ -26,6 +26,7 @@ extern std::shared_ptr<RemoteCharacteristic> fakeSource,fakeChanged,fakeData,fak
 extern void (*duringSubscribe)();
 extern void (*duringPaired)();
 extern void (*duringDiscovery)();
+static void (*beforeLocalWrite)(const char*)=nullptr;
 struct BLECharacteristic {
  std::array<uint8_t,32> data{}; size_t length=0;
  std::string uuid; int properties=0;
@@ -35,7 +36,7 @@ struct BLECharacteristic {
  BLECharacteristic(const char* id,int flags,int,bool):uuid(id),properties(flags) {}
  explicit BLECharacteristic(std::shared_ptr<RemoteCharacteristic> r):remote(r) {}
  explicit operator bool() const { return bool(remote); }
- int writeValue(const uint8_t* p,size_t n,bool=true) { if(remote) { if(remote->onWrite) remote->onWrite(p,n); return remote->writable; } std::memcpy(data.data(),p,n); length=n; return 1; }
+ int writeValue(const uint8_t* p,size_t n,bool=true) { if(remote) { if(remote->onWrite) remote->onWrite(p,n); return remote->writable; } if(beforeLocalWrite)beforeLocalWrite(uuid.c_str()); std::memcpy(data.data(),p,n); length=n; return 1; }
  bool canWrite() { return remote && remote->writable; }
  int readValue(uint8_t* p,size_t n) { size_t size=length<n?length:n; std::memcpy(p,data.data(),size); return int(size); }
  const uint8_t* value() const { return remote?remote->data.data():data.data(); }

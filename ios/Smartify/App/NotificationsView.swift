@@ -7,25 +7,20 @@ struct NotificationsView: View {
     var body: some View {
         List {
             Section {
-                Toggle("Event alerts", isOn: Binding(get: { notifications.enabled }, set: { enabled in
+                Toggle("Synced events", isOn: Binding(get: { notifications.enabled }, set: { enabled in
                     Task { await notifications.setEnabled(enabled) }
                 })).disabled(notifications.busy).accessibilityIdentifier("event-notifications")
                 if notifications.authorization == .denied {
                     Button("Allow in iPhone Settings",systemImage:"gear") { openAppSettings() }
                 }
-                Button("Send test notification",systemImage:"bell.badge") { Task { await notifications.test() } }
+                Button("Test notification",systemImage:"bell.badge") { Task { await notifications.test() } }
                     .frame(minHeight:44).disabled(notifications.busy).accessibilityIdentifier("test-notification")
-            } header: { Text("On your iPhone") } footer: {
-                Text("Get notifications for new doorbell, sound and smoke events when they sync. Open Smartify to sync your bracelet.")
-            }.listRowBackground(SmartifyStyle.surface)
+            } header: { Text("On iPhone") }.listRowBackground(SmartifyStyle.surface)
             Section {
                 NavigationLink { BraceletAlertsView() } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Bracelet alerts")
-                        Text(bracelet.phoneNotifications?.state.label ?? "Connect your bracelet").font(.subheadline).foregroundStyle(SmartifyStyle.silver)
-                    }.padding(.vertical, 4)
+                    Text("Bracelet alerts")
                 }.accessibilityIdentifier("phone-notifications")
-            } header: { Text("On your bracelet") }.listRowBackground(SmartifyStyle.surface)
+            } header: { Text("On bracelet") }.listRowBackground(SmartifyStyle.surface)
             if let message = notifications.message {
                 Section { Text(message).font(.subheadline).foregroundStyle(SmartifyStyle.silver) }
                     .listRowBackground(Color.clear)
@@ -50,15 +45,15 @@ struct BraceletAlertsView: View {
         if bracelet.phoneNotificationBusy { return "Updating phone alerts…" }
         return bracelet.phoneNotifications?.state.label ?? "Reading phone alerts…"
     }
-    private var guidance: String {
+    private var guidance: String? {
         if let message=bracelet.phoneNotificationMessage { return message }
-        if bracelet.isReady && !bracelet.alertSettingsAvailable { return "Update bracelet firmware to choose which notifications it receives." }
-        if bracelet.simulated { return "Demo mode. Calls and app notifications are simulated." }
+        if bracelet.isReady && !bracelet.alertSettingsAvailable { return nil }
+        if bracelet.simulated { return nil }
         switch bracelet.phoneNotifications?.state {
         case .pairing,.discovering,.unavailable:
             return "Allow Share System Notifications in Settings → Bluetooth → Smartify Bracelet."
         case .storageError: return "Couldn't save phone alerts. Try again."
-        default: return "iPhone notification and Focus settings apply."
+        default: return nil
         }
     }
     private func sourceToggle(_ source:BraceletAlertSource)->some View {
@@ -71,7 +66,7 @@ struct BraceletAlertsView: View {
                 Toggle("Phone alerts",isOn:Binding(get:{ bracelet.phoneNotifications?.enabled ?? false },set:{ bracelet.setPhoneNotifications($0) }))
                     .disabled(!bracelet.canSetPhoneNotifications).accessibilityIdentifier("phone-alerts-toggle")
                 Text(status).foregroundStyle(SmartifyStyle.silver).accessibilityIdentifier("phone-alerts-status")
-            } footer: { Text(guidance) }.listRowBackground(SmartifyStyle.surface)
+            } footer: { if let guidance { Text(guidance) } }.listRowBackground(SmartifyStyle.surface)
             Section {
                 Toggle("Incoming calls",isOn:Binding(get:{ bracelet.alertPreferences.callsAllowed },set:{ bracelet.setIncomingCalls($0) }))
                     .disabled(!bracelet.canEditAlertSettings).accessibilityIdentifier("incoming-calls-toggle")
@@ -83,7 +78,7 @@ struct BraceletAlertsView: View {
             }.listRowBackground(SmartifyStyle.surface)
             Section {
                 sourceToggle(.alarm)
-            } header: { Text("Alarms") } footer: { Text("Controls bracelet vibration for Smartify alarms.") }
+            } header: { Text("Alarms") }
                 .listRowBackground(SmartifyStyle.surface)
             Section {
                 if bracelet.alertPreferences.apps.isEmpty {
@@ -98,7 +93,7 @@ struct BraceletAlertsView: View {
                 }
             } header: { Text("Apps") }.listRowBackground(SmartifyStyle.surface)
             Section {
-                Button(bracelet.simulated ? "Preview demo vibration" : "Preview bracelet vibration",systemImage:"waveform.path") { bracelet.preview() }
+                Button("Test vibration",systemImage:"waveform.path") { bracelet.preview() }
                     .frame(minHeight:44).disabled(!bracelet.canPreview).accessibilityIdentifier("notification-vibration")
                 if bracelet.outcome != .idle { Text(bracelet.previewMessage).foregroundStyle(SmartifyStyle.silver) }
             }.listRowBackground(SmartifyStyle.surface)

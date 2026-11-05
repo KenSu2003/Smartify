@@ -25,7 +25,7 @@ import SmartifyCore
                 let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
                 await refresh()
                 guard granted else { message = "Allow notifications in iPhone Settings."; return }
-            } catch { message = "Notification access could not be requested. Try again."; return }
+            } catch { message = "Couldn’t request notification access. Try again."; return }
         }
         enabled = value; deliveryGeneration += 1
         UserDefaults.standard.set(value, forKey: "eventNotifications")
@@ -68,14 +68,14 @@ import SmartifyCore
         guard allowed, enabled else { return }
         let content = UNMutableNotificationContent()
         content.title = "Smartify · Test notification"
-        content.body = "Your iPhone notifications are ready."
+        content.body = "Test notification"
         content.sound = .default
         content.userInfo = ["destination": "history"]
         do {
             try await center.add(UNNotificationRequest(identifier: "smartify-notification-test", content: content,
                                                        trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)))
             message = "Test notification in 5 seconds."
-        } catch { message = "The test notification could not be scheduled. Try again." }
+        } catch { message = "Couldn’t schedule notification. Try again." }
     }
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {

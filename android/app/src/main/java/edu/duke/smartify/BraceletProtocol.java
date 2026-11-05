@@ -334,9 +334,9 @@ public final class BraceletProtocol {
     return value >= 0 && value < 4
         ? new String[] {
               "Sensor receiver unavailable",
-              "Restoring sensor connection",
+              "Restarting receiver",
               "Listening for alerts",
-              "Sensor connection lost"
+              "Receiver offline"
             }
             [value]
         : "Status unavailable";

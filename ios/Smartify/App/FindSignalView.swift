@@ -86,8 +86,6 @@ struct FindSignalView: View {
                     }.buttonStyle(TextAction()).frame(maxWidth:.infinity).accessibilityIdentifier("signal-playback")
                         .accessibilityValue(playing ? "Playing" : "Paused")
                 }
-                Text("Sample data. Playback controls the signal.")
-                    .font(.footnote).foregroundStyle(SmartifyStyle.silver).multilineTextAlignment(.center)
             }.padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 28)
         }.background { Atmosphere() }.foregroundStyle(SmartifyStyle.text)
             .navigationTitle("Find signal").navigationBarTitleDisplayMode(.inline)

@@ -10,7 +10,7 @@ AlarmKit runs alarms on iOS 26 and later. The app keeps its iOS 17 minimum; earl
 
 A foreground alarm with **Bracelet vibration** enabled requests one vibration when an observed armed alarm starts ringing and the bracelet is connected and ready. It uses the existing preview command: medium for five seconds on pattern version 2, or the short doorbell preview on version 1. The request uses the existing result/timeout handling. A busy or disconnected bracelet is skipped; reopening an already ringing alarm does not replay its vibration.
 
-With Phone alerts enabled, Smartify keeps the paired Bluetooth connection in the background. Other setup sessions disconnect on backgrounding. iPhone alarms continue through AlarmKit. Independent bracelet scheduling remains planned and needs a clock and schedule interface in firmware.
+With Phone alerts enabled, Smartify keeps the paired Bluetooth connection in the background. Other setup sessions disconnect on backgrounding. iPhone alarms continue through AlarmKit. The separate **Bracelet alarm** section saves one one-time alarm on the bracelet. See [Bracelet-Wake-Alarm.md](Bracelet-Wake-Alarm.md) for setup, clock reset behavior and hardware checks.
 
 Saved alarms use `alarms.json`. An atomic `alarm-change.json` journal preserves an interrupted edit. On restart, an uncommitted change rolls back the system schedule; an expired fixed-time alarm is canceled instead of rescheduled. A committed change keeps the saved schedule. The list reconciles enabled state against AlarmKit.
 

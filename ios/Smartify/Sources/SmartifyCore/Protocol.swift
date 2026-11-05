@@ -11,13 +11,13 @@ public enum ProtocolError: Error, LocalizedError, Equatable, Sendable {
     case invalidPacket, unsupportedVersion, unsupportedDevice, unsupportedPattern, previewUnavailable, busy, invalidRequestID
     public var errorDescription: String? {
         switch self {
-        case .invalidPacket: "The bracelet returned invalid data. Check the firmware interface."
-        case .unsupportedVersion: "This firmware protocol is not supported."
-        case .unsupportedDevice: "This device is not a supported Smartify bracelet."
-        case .unsupportedPattern: "This vibration pattern is not supported."
-        case .previewUnavailable: "This bracelet firmware does not offer vibration testing in its current mode."
+        case .invalidPacket: "Couldn’t read bracelet data. Reconnect."
+        case .unsupportedVersion: "Incompatible bracelet firmware."
+        case .unsupportedDevice: "Unsupported bracelet."
+        case .unsupportedPattern: "Pattern unavailable."
+        case .previewUnavailable: "Vibration test unavailable."
         case .busy: "Wait for the current request to finish."
-        case .invalidRequestID: "The request identifier is invalid. Reconnect and try again."
+        case .invalidRequestID: "Request failed. Reconnect."
         }
     }
 }
@@ -55,11 +55,11 @@ public enum ResultStatus: UInt8, Equatable, Sendable {
         switch self {
         case .ok: "Vibration request accepted."
         case .invalid: "The bracelet rejected this request."
-        case .conflict: "The bracelet state changed. Reconnect to refresh it."
-        case .busy: "The bracelet is vibrating. Try again when it finishes."
+        case .conflict: "Bracelet state changed. Reconnect."
+        case .busy: "Bracelet busy. Try again shortly."
         case .clockInvalid: "The bracelet clock is not synchronized."
         case .storageError: "The bracelet reported a storage error."
-        case .unsupported: "The bracelet firmware does not support this request."
+        case .unsupported: "Request not supported by bracelet."
         }
     }
 }

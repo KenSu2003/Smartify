@@ -26,9 +26,6 @@ struct WelcomeView: View {
                     }.frame(height: 240).accessibilityHidden(true)
                     VStack(spacing: 12) {
                         Text("Smartify").font(.largeTitle.weight(.bold))
-                        Text("Every alert, within reach.")
-                            .font(.title3).foregroundStyle(SmartifyStyle.silver)
-                            .multilineTextAlignment(.center)
                     }
                     VStack(spacing: 8) {
                         Text("Developed by").font(.caption).foregroundStyle(SmartifyStyle.silver)

@@ -221,7 +221,7 @@ public enum BraceletAlertSource: UInt8, CaseIterable, Sendable, Identifiable {
     case doorbell=1, sound=2, fire=4, alarm=8
     public var id:UInt8 { rawValue }
     public var title:String {
-        switch self { case .doorbell:"Doorbell"; case .sound:"Sound alerts"; case .fire:"Fire alerts"; case .alarm:"Smartify alarms" }
+        switch self { case .doorbell:"Doorbell"; case .sound:"Sound detected"; case .fire:"Fire alarm"; case .alarm:"Smartify alarms" }
     }
 }
 

@@ -34,7 +34,7 @@ private struct OfflineExplorer: UIViewRepresentable {
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Explorer") {
             view.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         } else {
-            view.loadHTMLString("<html lang='en'><body style='background:#0c0e12;color:#f0f3fa;font:17px system-ui;padding:24px'>The bracelet explorer is unavailable in this build.</body></html>", baseURL: nil)
+            view.loadHTMLString("<html lang='en'><body style='background:#0c0e12;color:#f0f3fa;font:17px system-ui;padding:24px'>Bracelet explorer unavailable.</body></html>", baseURL: nil)
         }
         return view
     }

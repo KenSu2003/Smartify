@@ -16,10 +16,6 @@ struct EventSummaryView: View {
                 Label("Syncing events…",systemImage:"arrow.triangle.2.circlepath").font(.subheadline)
             } else if let saved=bracelet.savedHistory {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(bracelet.receiverTitle).font(.subheadline).foregroundStyle(SmartifyStyle.silver)
-                    if !bracelet.isReady {
-                        Text(saved.receiver.label).font(.caption).foregroundStyle(SmartifyStyle.silver)
-                    }
                     LastSyncView(date: saved.syncedAt).accessibilityIdentifier("last-sync")
                 }
                 if saved.events.isEmpty {
@@ -90,10 +86,6 @@ struct EventHistoryView: View {
             if let saved=bracelet.savedHistory {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(bracelet.receiverTitle).font(.subheadline)
-                        if !bracelet.isReady {
-                            Text(saved.receiver.label).font(.caption).foregroundStyle(SmartifyStyle.silver)
-                        }
                         LastSyncView(date: saved.syncedAt)
                     }
                 }.listRowBackground(SmartifyStyle.surface)
@@ -103,8 +95,6 @@ struct EventHistoryView: View {
                 } else {
                     Section {
                         ForEach(saved.events) { event in EventRow(event:event).padding(.vertical,4) }
-                    } footer: {
-                        Text("Times are approximate.")
                     }.listRowBackground(SmartifyStyle.surface)
                 }
                 if saved.historyGap {
@@ -113,7 +103,6 @@ struct EventHistoryView: View {
                 }
             } else if !bracelet.syncing && !(bracelet.isReady && !bracelet.syncAvailable) {
                 Section {
-                    Text("Event history").font(.headline)
                     Text(bracelet.isReady ? bracelet.syncMessage : "Connect your bracelet to sync events.")
                         .foregroundStyle(SmartifyStyle.silver)
                 }.listRowBackground(SmartifyStyle.surface)

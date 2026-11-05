@@ -2,11 +2,42 @@ import SwiftUI
 import SmartifyCore
 
 struct AlarmsView: View {
+    @EnvironmentObject private var bracelet: BraceletStore
     @EnvironmentObject private var alarms: AlarmStore
     @EnvironmentObject private var notifications: NotificationStore
     @State private var editing: AlarmRecord?
+    @State private var editingBracelet = false
     var body: some View {
         List {
+            Section("Bracelet alarm") {
+                if !bracelet.isReady {
+                    Text("Connect your bracelet").foregroundStyle(SmartifyStyle.silver)
+                } else if !bracelet.wakeAlarmAvailable {
+                    Text("Firmware update required").foregroundStyle(SmartifyStyle.silver)
+                } else if let status=bracelet.wakeAlarmStatus {
+                    if let date=status.alarmDate {
+                        Text(date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+                            .font(.title2).monospacedDigit().accessibilityIdentifier("bracelet-alarm-time")
+                    }
+                    if status.ringing { Text("Ringing").accessibilityIdentifier("bracelet-alarm-ringing") }
+                    if !status.clockValid {
+                        Button("Sync bracelet time", systemImage:"clock.arrow.circlepath") { bracelet.syncWakeTime() }
+                            .disabled(!bracelet.canEditWakeAlarm).accessibilityIdentifier("sync-bracelet-time")
+                    }
+                    if !status.allowed { Text("Alarm vibration off").foregroundStyle(SmartifyStyle.silver) }
+                    Button(status.scheduled ? "Edit bracelet alarm" : "Set bracelet alarm", systemImage:"alarm") {
+                        editingBracelet=true
+                    }.disabled(!bracelet.canEditWakeAlarm).accessibilityIdentifier("bracelet-alarm-edit")
+                    if status.scheduled {
+                        Button("Cancel bracelet alarm", role:.destructive) { bracelet.cancelWakeAlarm() }
+                            .disabled(!bracelet.canEditWakeAlarm).accessibilityIdentifier("cancel-bracelet-alarm")
+                    }
+                    if bracelet.wakeAlarmBusy { ProgressView("Saving…") }
+                    if let message=bracelet.wakeAlarmError ?? bracelet.wakeAlarmMessage {
+                        Text(message).font(.subheadline).foregroundStyle(SmartifyStyle.silver)
+                    }
+                } else { ProgressView("Loading…") }
+            }.listRowBackground(SmartifyStyle.surface)
             if !alarms.supported {
                 Section {
                     Text("Alarms require iOS 26 or later.").foregroundStyle(SmartifyStyle.silver)
@@ -14,8 +45,7 @@ struct AlarmsView: View {
             } else {
                 if alarms.records.isEmpty {
                     Section {
-                        ContentUnavailableView("Your time, your rhythm", systemImage: "alarm",
-                                               description: Text("Add an alarm to get started."))
+                        ContentUnavailableView("No alarms", systemImage: "alarm")
                     }.listRowBackground(Color.clear)
                 }
                 Section {
@@ -48,8 +78,6 @@ struct AlarmsView: View {
                     Button("Test alarm in 10 seconds", systemImage: "play.circle") {
                         Task { await alarms.testAlarm() }
                     }.frame(minHeight:44).accessibilityIdentifier("test-alarm")
-                } footer: {
-                    Text("Alarms ring on your iPhone. Bracelet vibration works while Smartify is open and connected.")
                 }.listRowBackground(SmartifyStyle.surface)
                 if let message = alarms.vibrationMessage {
                     Section { Text(message).font(.subheadline).foregroundStyle(SmartifyStyle.silver) }
@@ -65,9 +93,10 @@ struct AlarmsView: View {
                     }.disabled(!alarms.supported || alarms.busy).accessibilityIdentifier("add-alarm")
                 }
             }.disabled(alarms.busy)
-            .onAppear { alarms.refresh() }
+            .onAppear { alarms.refresh(); bracelet.readWakeAlarm() }
             .onChange(of: notifications.historyRequest) { _, _ in editing = nil }
             .sheet(item: $editing) { AlarmEditor(record: $0) }
+            .sheet(isPresented:$editingBracelet) { BraceletAlarmEditor(date:bracelet.wakeAlarmStatus?.alarmDate) }
             .alert("Alarm", isPresented: Binding(get: { alarms.error != nil && editing == nil }, set: { if !$0 { alarms.error = nil } })) {
                 if alarms.accessDenied { Button("Open Settings") { openAppSettings() } }
                 Button("OK") { alarms.error = nil }
@@ -76,6 +105,40 @@ struct AlarmsView: View {
     private func time(_ record: AlarmRecord) -> String {
         let date = Calendar.current.date(from: DateComponents(hour: record.hour, minute: record.minute)) ?? Date()
         return date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "en_US")))
+    }
+}
+
+private struct BraceletAlarmEditor: View {
+    @EnvironmentObject private var bracelet: BraceletStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var date: Date
+    init(date:Date?) {
+        let next=Calendar.current.nextDate(after:Date(),matching:DateComponents(hour:7,minute:0),matchingPolicy:.nextTime) ?? Date().addingTimeInterval(3600)
+        _date=State(initialValue:date ?? next)
+    }
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    DatePicker("Time",selection:$date,in:Date()...Date().addingTimeInterval(604_799),displayedComponents:[.date,.hourAndMinute])
+                        .accessibilityIdentifier("bracelet-alarm-picker")
+                } footer: { Text("One-time vibration. Works without your phone.") }
+                .listRowBackground(SmartifyStyle.surface)
+                if let error=bracelet.wakeAlarmError {
+                    Section { Text(error).foregroundStyle(SmartifyStyle.silver) }.listRowBackground(Color.clear)
+                }
+                if bracelet.wakeAlarmBusy { ProgressView("Saving…") }
+            }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
+                .navigationTitle("Bracelet alarm").navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() }.disabled(bracelet.wakeAlarmBusy) }
+                    ToolbarItem(placement:.confirmationAction) {
+                        Button("Save") { bracelet.saveWakeAlarm(date) }
+                            .disabled(!bracelet.canEditWakeAlarm).accessibilityIdentifier("save-bracelet-alarm")
+                    }
+                }.interactiveDismissDisabled(bracelet.wakeAlarmBusy)
+                .onChange(of:bracelet.wakeAlarmSaveCount) { _,_ in dismiss() }
+        }
     }
 }
 
@@ -103,7 +166,7 @@ private struct AlarmEditor: View {
                     }
                     Toggle("Bracelet vibration", isOn: $record.braceletVibration)
                 } footer: {
-                    Text("Keep Smartify open and your bracelet connected for vibration.")
+                    if record.braceletVibration { Text("Requires Smartify open and bracelet connected.") }
                 }.listRowBackground(SmartifyStyle.surface)
                 if alarms.records.contains(where: { $0.id == record.id }) {
                     Section {
