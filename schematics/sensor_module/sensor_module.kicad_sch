@@ -1396,6 +1396,16 @@
 	)
 	(wire
 		(pts
+			(xy 156.21 104.14) (xy 171.45 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "08e358c4-55b4-42ee-a1e4-77fc3a960030")
+	)
+	(wire
+		(pts
 			(xy 124.46 99.06) (xy 146.05 99.06)
 		)
 		(stroke
@@ -1403,16 +1413,6 @@
 			(type default)
 		)
 		(uuid "0ad1813c-34e6-4c04-b036-04f67453a5d4")
-	)
-	(wire
-		(pts
-			(xy 156.21 104.14) (xy 171.45 104.14)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0f97ecb3-c8a7-4213-bf0f-78e0e413beb4")
 	)
 	(wire
 		(pts
@@ -1760,7 +1760,7 @@
 			(uuid "54b9ed26-101c-4f0d-8124-db5991357b02")
 		)
 		(instances
-			(project "Untitled"
+			(project "sensor_module"
 				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
 					(reference "A1")
 					(unit 1)
@@ -1980,7 +1980,7 @@
 			(uuid "d3e80544-b03b-4ddf-9455-7b8395b995f8")
 		)
 		(instances
-			(project "Untitled"
+			(project "sensor_module"
 				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
 					(reference "U1")
 					(unit 1)
@@ -2185,7 +2185,7 @@
 			(uuid "1ab3f39e-4461-4399-953e-0e5c5b2363a1")
 		)
 		(instances
-			(project "Untitled"
+			(project "sensor_module"
 				(path "/0d35483a-0b12-46cc-b9f2-896fd6831779"
 					(reference "U2")
 					(unit 1)

@@ -497,7 +497,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "Untitled.kicad_pro",
+    "filename": "sensor_module.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -656,8 +656,8 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "Untitled.kicad_sch",
-        "name": "Untitled",
+        "filename": "sensor_module.kicad_sch",
+        "name": "sensor_module",
         "uuid": "0d35483a-0b12-46cc-b9f2-896fd6831779"
       }
     ],
@@ -667,7 +667,7 @@
   "sheets": [
     [
       "0d35483a-0b12-46cc-b9f2-896fd6831779",
-      "Untitled"
+      "sensor_module"
     ]
   ],
   "text_variables": {},
