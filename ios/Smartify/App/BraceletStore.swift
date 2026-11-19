@@ -11,6 +11,9 @@ import SmartifyCore
     @Published private(set) var outcome: PreviewOutcome = .idle
     @Published private(set) var simulated = false
     @Published private(set) var isPrototype = false
+    private var waitingAlarms: [UUID] = []
+    var isPhoneAlarmRinging: ((UUID) -> Bool)?
+    @Published private(set) var phoneAlarmVibrationMessage: String?
     @Published private(set) var syncing = false
     @Published private(set) var syncAvailable = false
     @Published private(set) var syncedThisConnection = false
@@ -64,8 +67,7 @@ import SmartifyCore
     private var alertSettingsConfirmed = false
     private var alertSource: String? { alertArchive.selectedSource }
     private var alertPreferencesFile: AlertPreferencesFile {
-        let directory=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Smartify")
-        return .init(url:directory.appendingPathComponent(simulated ? "simulated-alert-settings.json" : "bracelet-alert-settings.json"))
+        return .init(url:storageDirectory.appendingPathComponent(simulated ? "simulated-alert-settings.json" : "bracelet-alert-settings.json"))
     }
     var canEditAlertSettings: Bool {
         alertArchiveReadable && alertSource != nil && !isPrototype && (isReady ? alertSettingsAvailable && alertSettingsConfirmed : alertArchive.supportedSources.contains(alertSource!))
@@ -105,7 +107,10 @@ import SmartifyCore
     func setAlertSource(_ source:BraceletAlertSource,allowed:Bool) {
         guard canEditAlertSettings else { return }
         var preferences=alertPreferences; preferences.setSource(source,allowed:allowed)
-        if saveAlertPreferences(preferences) { alertSettingsError=nil; flushAlertPreferences() }
+        if saveAlertPreferences(preferences) {
+            if source == .alarm && !allowed { clearWaitingAlarms("Bracelet alarm vibration is off.") }
+            alertSettingsError=nil; flushAlertPreferences()
+        }
     }
     func setIncomingCalls(_ allowed:Bool) {
         guard canEditAlertSettings else { return }
@@ -135,8 +140,7 @@ import SmartifyCore
     var onSyncedEvents: (([SavedEvent], [SavedEvent], UInt32, Bool) -> Void)?
     private var historyReadable = true
     private var historyFile: EventHistoryFile {
-        let directory=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Smartify")
-        return EventHistoryFile(url:directory.appendingPathComponent(simulated ? "simulated-events.json" : "bracelet-events.json"))
+        return EventHistoryFile(url:storageDirectory.appendingPathComponent(simulated ? "simulated-events.json" : "bracelet-events.json"))
     }
     var savedHistory: DeviceHistory? { isPrototype ? nil : historySource.flatMap { history.device($0) } }
     var receiverTitle: String {
@@ -153,6 +157,7 @@ import SmartifyCore
             storageMessage="History could not be opened. Restart Smartify to try again."
         }
     }
+    private let storageDirectory: URL
     private var transport: any BraceletTransport
     private var transaction = PreviewTransaction()
     private var prototype = PrototypeLink()
@@ -160,6 +165,7 @@ import SmartifyCore
     private var requestID: UInt32 = 0
     var isReady: Bool { phase == .ready && (device != nil || isPrototype) }
     var pending: Bool { outcome == .waiting }
+    var canRefresh: Bool { isReady && !pending && !syncing && !alertSettingsBusy && !phoneNotificationBusy && !wakeAlarmBusy }
     var canPreview: Bool { isReady && (isPrototype || device?.canPreview == true) && !pending && !syncing && !phoneNotificationBusy && !alertSettingsBusy && !wakeAlarmBusy }
     var working: Bool { phase == .scanning || phase == .connecting }
     var statusTitle: String {
@@ -179,8 +185,9 @@ import SmartifyCore
         if simulated, outcome == .accepted { return "Demo request accepted" }
         return outcome.message
     }
-    init() {
-        transport = CoreBluetoothTransport()
+    init(transport: (any BraceletTransport)? = nil, storageDirectory: URL? = nil) {
+        self.storageDirectory = storageDirectory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Smartify")
+        self.transport = transport ?? CoreBluetoothTransport()
         loadHistory(); loadAlertPreferences(); bind()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--simulate-bracelet") { setSimulation(true) }
@@ -195,9 +202,15 @@ import SmartifyCore
         guard !isReady, phase != .connecting else { return }
         transaction = PreviewTransaction(); outcome = .idle; transport.connect(candidate.id)
     }
-    func refresh() { guard isReady, !pending, !syncing, !alertSettingsBusy, !phoneNotificationBusy, !wakeAlarmBusy else { return }; transport.refresh() }
-    func disconnect() { transport.disconnect() }
-    func background() { if !transport.keepsBackgroundConnection && (isReady || working || !candidates.isEmpty) { disconnect() } }
+    func refresh() { guard canRefresh else { return }; transport.refresh() }
+    func disconnect() {
+        clearWaitingAlarms("Bracelet not connected.")
+        transport.disconnect()
+    }
+    func background() {
+        clearWaitingAlarms()
+        if !transport.keepsBackgroundConnection && (isReady || working || !candidates.isEmpty) { disconnect() }
+    }
     func preview(alarm:Bool=false) {
         if isPrototype {
             guard canPreview else { return }
@@ -232,18 +245,58 @@ import SmartifyCore
             transport.write(data)
         } catch { message = error.localizedDescription }
     }
-    func requestAlarmVibration() -> String {
-        guard isReady else { return "Bracelet not connected." }
-        guard canPreview else { return "Bracelet vibration unavailable." }
-        if device != nil, !alertPreferences.allowed(.alarm) { return "Bracelet alarm vibration is off." }
-        preview(alarm:true)
-        return simulated ? "Demo vibration requested." : "Bracelet vibration requested."
+    func updatePhoneAlarms(ringing: Set<UUID>, started: [UUID]) {
+        if !waitingAlarms.isEmpty {
+            waitingAlarms.removeAll { !ringing.contains($0) }
+            if waitingAlarms.isEmpty { phoneAlarmVibrationMessage = nil }
+        }
+        for id in started where ringing.contains(id) {
+            guard isReady else { phoneAlarmVibrationMessage = "Bracelet not connected."; return }
+            guard isPrototype || device?.canPreview == true else {
+                phoneAlarmVibrationMessage = "Bracelet vibration unavailable."; return
+            }
+            guard isPrototype || alertPreferences.allowed(.alarm) else {
+                phoneAlarmVibrationMessage = "Bracelet alarm vibration is off."; return
+            }
+            guard !waitingAlarms.contains(id) else { continue }
+            waitingAlarms.append(id)
+            phoneAlarmVibrationMessage = "Waiting to vibrate…"
+        }
+        drainWaitingAlarms(observedRinging: ringing)
+    }
+
+    private func clearWaitingAlarms(_ message: String? = nil) {
+        guard !waitingAlarms.isEmpty else { return }
+        waitingAlarms.removeAll()
+        phoneAlarmVibrationMessage = message
+    }
+
+    private func drainWaitingAlarms(observedRinging: Set<UUID>? = nil) {
+        guard !waitingAlarms.isEmpty else { return }
+        guard isPrototype || alertPreferences.allowed(.alarm) else {
+            clearWaitingAlarms("Bracelet alarm vibration is off."); return
+        }
+        guard canPreview, transport.eventChannelAvailable else { return }
+        while !waitingAlarms.isEmpty {
+            let alarm = waitingAlarms.removeFirst()
+            let ringing = observedRinging?.contains(alarm) ?? (isPhoneAlarmRinging?(alarm) == true)
+            guard ringing else { continue }
+            phoneAlarmVibrationMessage = simulated ? "Demo vibration requested." : "Bracelet vibration requested."
+            preview(alarm: true)
+            return
+        }
+        phoneAlarmVibrationMessage = nil
     }
     private func receive(_ event: TransportEvent) {
+        defer { drainWaitingAlarms() }
         switch event {
+        case .refreshingInformation:
+            syncing = true
+            syncMessage = "Reading bracelet information…"
         case .status(let phase, let message):
             self.phase = phase; self.message = message
             if phase != .ready {
+                clearWaitingAlarms("Bracelet not connected.")
                 if isPrototype { prototype.disconnect(); outcome=prototype.outcome }
                 isPrototype=false
                 wakeAlarmAvailable=false; wakeAlarmStatus=nil; wakeAlarmBusy=false
@@ -261,6 +314,7 @@ import SmartifyCore
             if let index = candidates.firstIndex(where: { $0.id == candidate.id }) { candidates[index] = candidate }
             else { candidates.append(candidate) }
         case .prototypeReady(let name, let state):
+            if !isPrototype { clearWaitingAlarms() }
             do { try prototype.connect(state) }
             catch { transport.disconnect(); return }
             phase = .ready; isPrototype=true; device=nil; deviceName=name; candidates=[]
@@ -268,6 +322,8 @@ import SmartifyCore
             syncAvailable=false; syncedThisConnection=false; syncFailure=nil
             syncMessage="Event sync unavailable."
         case .ready(let info, let name, let supportsSync):
+            syncing = false
+            if device?.sourceID != info.sourceID || device?.bootSession != info.bootSession { clearWaitingAlarms() }
             isPrototype=false
             let source=String(info.sourceID)
             if alertSource != source {
@@ -362,6 +418,7 @@ import SmartifyCore
     }
     #if DEBUG
     func setSimulation(_ enabled: Bool) {
+        clearWaitingAlarms()
         transport.disconnect(); transport.onEvent = nil; expiry?.cancel()
         transaction = PreviewTransaction(); outcome = .idle; requestID = 0
         simulated = enabled; syncing=false; syncAvailable=false; syncedThisConnection=false; syncFailure=nil; syncMessage="Connect to sync events."; loadHistory(); loadAlertPreferences(); alertSettingsConfirmed=false; alertSettingsAvailable=false; alertSettingsBusy=false; phase = .idle; device = nil; candidates = []

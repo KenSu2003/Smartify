@@ -15,8 +15,14 @@ import UIKit
                 .environment(\.locale, Locale(identifier: "en_US"))
                 .onAppear {
                     let braceletStore = bracelet
+                    let alarmStore = alarms
                     let notificationStore = notifications
-                    alarms.onVibration = { [weak braceletStore] in braceletStore?.requestAlarmVibration() ?? "Bracelet not connected." }
+                    alarmStore.onBraceletAlarms = { [weak braceletStore] ringing, started in
+                        braceletStore?.updatePhoneAlarms(ringing: ringing, started: started)
+                    }
+                    braceletStore.isPhoneAlarmRinging = { [weak alarmStore] id in
+                        alarmStore?.isRingingForBracelet(id) == true
+                    }
                     bracelet.onSyncedEvents = { [weak notificationStore] previous, current, source, simulated in
                         notificationStore?.receive(previous: previous, current: current, source: source, simulated: simulated)
                     }

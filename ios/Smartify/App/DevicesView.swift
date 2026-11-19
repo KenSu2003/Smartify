@@ -71,7 +71,8 @@ struct DevicesView: View {
                         Label(bracelet.syncing ? "Syncing…" : (bracelet.syncAvailable ? "Sync now" : "Refresh"),
                               systemImage: "arrow.triangle.2.circlepath").frame(minHeight: 44)
                     }.labelStyle(.iconOnly).accessibilityLabel(bracelet.syncAvailable ? "Sync now" : "Refresh")
-                        .disabled(bracelet.pending || bracelet.syncing).accessibilityIdentifier("sync-button")
+                        .accessibilityValue(bracelet.syncing ? "In progress" : "")
+                        .disabled(!bracelet.canRefresh).accessibilityIdentifier("sync-button")
                     Button { bracelet.preview() } label: {
                         Label(bracelet.pending ? "Sending…" : "Test vibration", systemImage: "waveform.path")
                             .frame(minHeight: 44)

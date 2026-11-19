@@ -164,6 +164,27 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Alarms"].waitForExistence(timeout: 3))
         XCTAssertFalse(row.exists)
     }
+    @MainActor func testPhoneAlarmWaitsForEventSync() {
+        continueAfterFailure = false
+        let app = launch("alarm-during-sync")
+        connect(app)
+        let sync = app.buttons["sync-button"]
+        let available = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: sync)
+        wait(for: [available], timeout: 6)
+        sync.tap()
+        XCTAssertEqual(sync.value as? String, "In progress")
+        app.tabBars.buttons["Alarms"].tap()
+        let row = createTestAlarm(app)
+        XCTAssertTrue(app.staticTexts["Waiting to vibrate…"].waitForExistence(timeout: 14), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Demo vibration requested."].waitForExistence(timeout: 22), app.debugDescription)
+        if app.buttons["Stop alarm"].exists { app.buttons["Stop alarm"].tap() }
+        reveal(row, in: app)
+        row.tap()
+        app.swipeUp()
+        app.buttons["delete-alarm"].tap()
+        XCTAssertFalse(row.exists)
+    }
+
     @MainActor func testScheduledAlarmRequestsVibrationAndStops() {
         continueAfterFailure = false
         let app = launch()

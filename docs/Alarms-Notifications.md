@@ -8,7 +8,9 @@ AlarmKit runs alarms on iOS 26 and later. The app keeps its iOS 17 minimum; earl
 
 **Test alarm in 10 seconds** creates a one-time system alarm after authorization. Stop it with the system controls or **Stop alarm** in Smartify. Delete the test row afterward.
 
-A foreground alarm with **Bracelet vibration** enabled requests one vibration when an observed armed alarm starts ringing and the bracelet is connected and ready. It uses the existing preview command: medium for five seconds on pattern version 2, or the short doorbell preview on version 1. The request uses the existing result/timeout handling. A busy or disconnected bracelet is skipped; reopening an already ringing alarm does not replay its vibration.
+With Smartify open and the bracelet connected, a Smartify iPhone alarm with **Bracelet vibration** enabled sends one vibration request when it starts ringing. If a sync or another Bluetooth operation is in progress, Smartify waits for the channel to become available. It sends the request only while the alarm is still ringing. Stopping the alarm, turning off its bracelet vibration, disconnecting the bracelet, or leaving the app clears the pending request.
+
+Bracelets with the alert settings interface receive alarm command 7. Older bracelets use the vibration preview command.
 
 With Phone alerts enabled, Smartify keeps the paired Bluetooth connection in the background. Other setup sessions disconnect on backgrounding. iPhone alarms continue through AlarmKit. The separate **Bracelet alarm** section saves one one-time alarm on the bracelet. See [Bracelet-Wake-Alarm.md](Bracelet-Wake-Alarm.md) for setup, clock reset behavior and hardware checks.
 
@@ -27,6 +29,10 @@ Current sync runs while Smartify is open. Continuous background household alerts
 Enable **Phone alerts** in **Calls & app notifications**. The paired bracelet receives ANCS notifications directly from the iPhone. Incoming calls use medium pulses; other shared notifications use short slow pulses. The firmware filters duplicates, coalesces bursts and gives household alerts priority.
 
 See [Phone-Alerts.md](Phone-Alerts.md) for setup, packet layouts and dependency support.
+
+## Alarm regression tests
+
+Run `sh scripts/test_phone_alarm_sync.sh` on macOS to check vibration requests during sync, cancellation, and repeat delivery. In Xcode, run `testPhoneAlarmWaitsForEventSync` on an iOS 26 or later simulator with alarm access enabled for Smartify. The test schedules a system alarm during a simulated bracelet sync.
 
 ## Hardware acceptance
 

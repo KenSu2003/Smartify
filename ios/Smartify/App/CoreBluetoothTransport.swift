@@ -270,8 +270,12 @@ import SmartifyCore
         settingsFailed=false; settingsRefresh.pending=true; settingsRefresh.retryBudget=1
         if !settingsSubscribed || lastSettingsStatus == nil { settingsSubscriptionRequested=false }
         ready = false; info = nil
-        onEvent?(.status(.connecting, "Reading bracelet information…"))
+        onEvent?(.refreshingInformation)
         handshakeTimeout(); p.readValue(for: c)
+    }
+
+    var eventChannelAvailable: Bool {
+        settingsChannelIdle && !settingsTransaction.active && !settingsBootstrapPending
     }
 
     func sync() {

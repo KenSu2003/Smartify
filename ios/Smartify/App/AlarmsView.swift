@@ -79,7 +79,7 @@ struct AlarmsView: View {
                         Task { await alarms.testAlarm() }
                     }.frame(minHeight:44).accessibilityIdentifier("test-alarm")
                 }.listRowBackground(SmartifyStyle.surface)
-                if let message = alarms.vibrationMessage {
+                if let message = bracelet.phoneAlarmVibrationMessage {
                     Section { Text(message).font(.subheadline).foregroundStyle(SmartifyStyle.silver) }
                         .listRowBackground(Color.clear)
                 }

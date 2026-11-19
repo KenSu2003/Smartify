@@ -11,8 +11,7 @@ private struct SmartifyAlarmMetadata: AlarmMetadata {}
     @Published var error: String?
     @Published private(set) var accessDenied = false
     @Published private(set) var ringing: Set<UUID> = []
-    @Published private(set) var vibrationMessage: String?
-    var onVibration: (() -> String)?
+    var onBraceletAlarms: ((_ ringing: Set<UUID>, _ started: [UUID]) -> Void)?
     private var updates: Task<Void, Never>?
     private var gate = AlarmVibrationGate()
     private var active = false
@@ -60,7 +59,13 @@ private struct SmartifyAlarmMetadata: AlarmMetadata {}
     func setActive(_ value: Bool) {
         if value != active { gate.reset() }
         active = value
+        if !value { onBraceletAlarms?([], []) }
         if value { refresh() }
+    }
+    func isRingingForBracelet(_ id: UUID) -> Bool {
+        guard active, #available(iOS 26.0, *),
+              records.contains(where: { $0.id == id && $0.enabled && $0.braceletVibration }) else { return false }
+        return (try? AlarmManager.shared.alarms.contains { $0.id == id && $0.state == .alerting }) == true
     }
     func refresh() {
         guard !busy else { return }
@@ -75,12 +80,13 @@ private struct SmartifyAlarmMetadata: AlarmMetadata {}
         guard !busy, readable else { return }
         let scheduled = Set(alarms.map(\.id))
         ringing = Set(alarms.filter { $0.state == .alerting }.map(\.id))
-        for alarm in alarms {
-            let send = gate.shouldVibrate(id: alarm.id, alerting: alarm.state == .alerting, active: active)
-            if send, records.first(where: { $0.id == alarm.id })?.braceletVibration == true {
-                vibrationMessage = onVibration?()
-            }
+        let optedIn = records.filter { $0.enabled && $0.braceletVibration }.map(\.id)
+        let eligible: Set<UUID> = active ? ringing.intersection(optedIn) : []
+        let started = alarms.compactMap { alarm -> UUID? in
+            let fresh = gate.shouldVibrate(id: alarm.id, alerting: alarm.state == .alerting, active: active)
+            return fresh && eligible.contains(alarm.id) ? alarm.id : nil
         }
+        onBraceletAlarms?(eligible, started)
         var updated = records
         for index in updated.indices { updated[index].enabled = scheduled.contains(updated[index].id) }
         if updated != records {

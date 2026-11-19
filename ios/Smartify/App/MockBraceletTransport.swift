@@ -35,6 +35,7 @@ import SmartifyCore
     private var connected = false
     private var syncCount = 0
     private var phoneEnabled = false
+    var eventChannelAvailable: Bool { connected && !syncBusy && !settingsBusy && !masterBusy && !vibrationBusy && !wakeBusy }
     var keepsBackgroundConnection: Bool { connected && phoneEnabled }
     private let scenario: String
     private struct StoredPolicy: Codable {
@@ -113,7 +114,8 @@ import SmartifyCore
         syncCount += 1
         let round = syncCount
         onEvent?(.syncing)
-        later {
+        let duration: Duration = scenario == "alarm-during-sync" && round == 2 ? .seconds(24) : .milliseconds(450)
+        later(after: duration) {
             if self.scenario == "sync-failure" { self.disconnect(); return }
             do {
                 let hasEvents = true
@@ -277,10 +279,10 @@ import SmartifyCore
             }
         }
     }
-    private func later(_ action: @escaping @MainActor () -> Void) {
+    private func later(after delay: Duration = .milliseconds(450), _ action: @escaping @MainActor () -> Void) {
         work?.cancel()
         work = Task { @MainActor in
-            do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
+            do { try await Task.sleep(for: delay) } catch { return }
             guard !Task.isCancelled else { return }; action()
         }
     }
