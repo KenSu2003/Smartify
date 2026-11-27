@@ -1,14 +1,14 @@
 #!/bin/sh
 set -eu
 task_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-task_apk="$task_root/android/app/build/outputs/apk/debug/app-debug.apk"
+task_apk="$task_root/apps/android/app/build/outputs/apk/debug/app-debug.apk"
 test -f "$task_apk"
-mkdir -p "$task_root/android/downloads"
-cp "$task_apk" "$task_root/android/downloads/Smartify-Android.apk"
+mkdir -p "$task_root/apps/android/downloads"
+cp "$task_apk" "$task_root/apps/android/downloads/Smartify-Android.apk"
 python3 - "$task_root" <<'PY'
 import hashlib, json, pathlib, subprocess, sys
 root = pathlib.Path(sys.argv[1])
-out = root / 'android/downloads'
+out = root / 'apps/android/downloads'
 apk = out / 'Smartify-Android.apk'
 sha = hashlib.sha256(apk.read_bytes()).hexdigest()
 (out / 'SHA256SUMS').write_text(f'{sha}  Smartify-Android.apk\n', encoding='utf-8')

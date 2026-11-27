@@ -9,7 +9,7 @@ Download [Smartify-Android.apk](downloads/Smartify-Android.apk) from this reposi
 With Android platform tools and USB debugging enabled, install from the repository root:
 
 ```sh
-adb install -r android/downloads/Smartify-Android.apk
+adb install -r apps/android/downloads/Smartify-Android.apk
 ```
 
 If Android reports a signing-key mismatch with a previous development build, uninstall that build before installing. Uninstalling clears its local history, settings and alarms.
@@ -74,9 +74,9 @@ An alarm posts a phone alert. If a compatible bracelet is connected and **Smarti
 
 Use **JDK 17**, **Android SDK 36**, Android Gradle Plugin **8.13.0**, and the checked-in **Gradle 8.13** wrapper. The app targets API 36 and supports API 26+. It uses native Android views rather than Compose. The first build downloads dependencies.
 
-Open the repository's `android` folder in Android Studio, select JDK 17 for Gradle, install SDK Platform 36 through SDK Manager, and run the `app` configuration. For a terminal build, set the SDK location with Android Studio's `local.properties` or `ANDROID_HOME`.
+Open `apps/android` in Android Studio, select JDK 17 for Gradle, install SDK Platform 36 through SDK Manager, and run the `app` configuration. For a terminal build, set the SDK location with Android Studio's `local.properties` or `ANDROID_HOME`.
 
-From the `android` folder on macOS or Linux:
+From `apps/android` on macOS or Linux:
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
@@ -94,7 +94,7 @@ The local build is `app/build/outputs/apk/debug/app-debug.apk`. The build copies
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Use `gradlew.bat` for that command on Windows. See [Android validation](../docs/Android-Validation.md) for the verification scope and pending physical checks. The separate [browser edition](../web/README.md) runs in Safari or Chrome and remains fully simulated.
+Use `gradlew.bat` for that command on Windows. See [Android validation](../../docs/Android-Validation.md) for the verification scope and pending physical checks. The separate [browser edition](../../web/README.md) runs in Safari or Chrome and remains fully simulated.
 
 ## Voice control
 

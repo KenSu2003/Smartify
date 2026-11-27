@@ -19,8 +19,8 @@ This is the integrated phone, doorbell, and bracelet work, now at the repository
 | `bracelet/` | Bracelet firmware |
 | `doorbell/` | Doorbell firmware |
 | `libraries/SmartifySensors/` | Packet library for the doorbell and the bracelet. Not a fifth board |
-| `ios/Smartify/` | Native iPhone app, tests, and BLE contract |
-| `android/` | Native Android app and `android/downloads/Smartify-Android.apk` |
+| `apps/ios/Smartify/` | Native iPhone app, tests, and BLE contract |
+| `apps/android/` | Native Android app and `apps/android/downloads/Smartify-Android.apk` |
 | `web/` | Browser demo. `web/Smartify-Demo.html` is the file to open |
 | `scripts/` | Firmware build, protocol checks, and demo server |
 | `tests/` | Host-side C++ and Swift checks for the firmware logic |

@@ -61,15 +61,15 @@ For bracelet `52DECF4D`, build and upload with profile `nano33iot-nina3`. Other 
 
 ## 4. iPhone
 
-Open `ios/Smartify/Smartify.xcodeproj`, sign for your team, and run on an iPhone. Follow `docs/Bench-Guide.md`: connect, read device information, sync, test vibration, disconnect, and confirm the motor stops. Leave the connection idle for at least two minutes and confirm sync still works.
+Open `apps/ios/Smartify/Smartify.xcodeproj`, sign for your team, and run on an iPhone. Follow `docs/Bench-Guide.md`: connect, read device information, sync, test vibration, disconnect, and confirm the motor stops. Leave the connection idle for at least two minutes and confirm sync still works.
 
 ## 5. Android
 
 ```sh
-adb install -r android/downloads/Smartify-Android.apk
+adb install -r apps/android/downloads/Smartify-Android.apk
 ```
 
-Or rebuild with `./gradlew :app:assembleDebug` from `android/`. Scan, connect, and run the same vibration and history checks.
+Or rebuild with `./gradlew :app:assembleDebug` from `apps/android/`. Scan, connect, and run the same vibration and history checks.
 
 ## 6. Browser
 

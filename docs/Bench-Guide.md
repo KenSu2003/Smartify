@@ -10,7 +10,7 @@ Prepare an iPhone with iOS 17+, a Mac with Xcode, and a USB connection to the bo
 
 1. Run the three checks in the root README. `sh scripts/build_firmware.sh` compiles the unified sketch.
 2. Follow the [upload commands](../bracelet/README.md#upload-and-connect) using the bracelet's serial port and matching radio profile. Bracelet `52DECF4D` uses `nano33iot-nina3`.
-3. Open `ios/Smartify/Smartify.xcodeproj`, select the Smartify scheme, select your development team under Signing & Capabilities, and select the connected iPhone. Complete the trust and Developer Mode prompts on the iPhone. Run the app. Device installation requires a signed build.
+3. Open `apps/ios/Smartify/Smartify.xcodeproj`, select the Smartify scheme, select your development team under Signing & Capabilities, and select the connected iPhone. Complete the trust and Developer Mode prompts on the iPhone. Run the app. Device installation requires a signed build.
 4. Open a serial monitor at 115200 baud, with newline line endings. The firmware prints its bench status. `status` repeats the information. If the motor is unavailable, connection and information reading remain possible but testing is disabled. A radio/identity failure prevents advertising.
 5. In the app open **Bracelet → Scan for bracelet → Smartify Bracelet**. Open **Device details** and verify Device ID against the serial source ID.
 6. Let the initial sync finish. A fresh board reports its scan state and zero events. Tap **Test vibration** once: version 2 plays medium for five seconds. During playback, tap **Sync now**; it should finish with the same event count while playback continues. Record the COMMAND, matching RESULT and physical waveform. Serial diagnostics flush after playback; a full 12-record queue reports dropped diagnostics later.
@@ -22,7 +22,7 @@ For calls and other app notifications, continue with [Phone alerts setup and acc
 
 ## Test all three rhythms
 
-The app's test button uses medium. To test slow and fast, disconnect the app and connect a BLE client with a hex write editor. Read DeviceInfo at `19B20001` and check byte 16 is `02`. Subscribe to Result at `19B20003`, then write each packet below to Command at `19B20002` with response. Append the shared UUID suffix from the [BLE contract](../ios/Smartify/Docs/Bracelet-BLE-Interface.md).
+The app's test button uses medium. To test slow and fast, disconnect the app and connect a BLE client with a hex write editor. Read DeviceInfo at `19B20001` and check byte 16 is `02`. Subscribe to Result at `19B20003`, then write each packet below to Command at `19B20002` with response. Append the shared UUID suffix from the [BLE contract](../apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md).
 
 | Rhythm | Request ID | 20-byte hex packet |
 |---|---:|---|

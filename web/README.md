@@ -40,9 +40,9 @@ For computer-only use, run `python3 scripts/run_demo.py` without `--lan`; it bin
 | iPhone browser demo | Safari, using the computer's phone URL | Simulated |
 | Android browser demo | Chrome, using the computer's phone URL | Simulated browser edition |
 | Desktop web demo | Open the HTML file or the local URL | Simulated |
-| Native iPhone app | Open `ios/Smartify/Smartify.xcodeproj` in Xcode | BLE connection, device-info read and finite vibration command; physical testing next |
+| Native iPhone app | Open `apps/ios/Smartify/Smartify.xcodeproj` in Xcode | BLE connection, device-info read and finite vibration command; physical testing next |
 
-Native iPhone setup and Debug simulation instructions are in [the iPhone README](../ios/Smartify/README.md). Every browser connection, scan, vibration, alert and alarm confirmation is simulated. The browser never requests Bluetooth or system notification access. Use a native app for hardware integration.
+Native iPhone setup and Debug simulation instructions are in [the iPhone README](../apps/ios/Smartify/README.md). Every browser connection, scan, vibration, alert and alarm confirmation is simulated. The browser never requests Bluetooth or system notification access. Use a native app for hardware integration.
 
 ## A five-minute team walkthrough
 

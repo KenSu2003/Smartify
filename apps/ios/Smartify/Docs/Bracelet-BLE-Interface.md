@@ -6,7 +6,7 @@ This contract covers discovery, DeviceInfo, three vibration rhythms and command 
 
 The iPhone discovers the explicitly advertised bracelet service, the user selects a bracelet, the app subscribes to Result and reads DeviceInfo, then enables **Test vibration** only when supported. One tap writes one PREVIEW command. The app shows acceptance only after the matching application Result. The team then verifies the motor physically.
 
-The firmware team owns peripheral advertising, characteristics, validation, application Result, the finite motor scheduler and recovery to sensor reception. The phone project owns discovery/selection, subscription/read validation, request correlation, timeout, foreground lifecycle and English UI. The matching bench implementation is in `bracelet`. The hardware team handles hardware confirmation, the physical setup gesture, motor measurement and sensor recovery. See [current handoff](../../../docs/Hardware-Handoff.md).
+The firmware team owns peripheral advertising, characteristics, validation, application Result, the finite motor scheduler and recovery to sensor reception. The phone project owns discovery/selection, subscription/read validation, request correlation, timeout, foreground lifecycle and English UI. The matching bench implementation is in `bracelet`. The hardware team handles hardware confirmation, the physical setup gesture, motor measurement and sensor recovery. See [current handoff](../../../../docs/Hardware-Handoff.md).
 
 ## GATT interface
 
@@ -24,9 +24,9 @@ Full suffix: `-E8F2-537E-4F6C-D104768A1214`. All values below are **20 bytes**, 
 | `19B20007-E8F2-537E-4F6C-D104768A1214` | Phone-alert status | Read + Notify |
 | `19B20008-E8F2-537E-4F6C-D104768A1214` | Phone-alert control | Encrypted write with response |
 
-See the [event packet layouts](../../../docs/Event-Sync.md). The unified image also exposes three encrypted [settings characteristics](../../../docs/Bracelet-Alert-Settings.md). The app also accepts older firmware without the three sync characteristics.
+See the [event packet layouts](../../../../docs/Event-Sync.md). The unified image also exposes three encrypted [settings characteristics](../../../../docs/Bracelet-Alert-Settings.md). The app also accepts older firmware without the three sync characteristics.
 
-The app scans the `19B20000` phone service and validates the DeviceInfo role and fields. The device name helps the user select a bracelet. UUIDs and source IDs identify devices; phone-alert control requires the saved phone bond. See [phone-alert packets and pairing](../../../docs/Phone-Alerts.md).
+The app scans the `19B20000` phone service and validates the DeviceInfo role and fields. The device name helps the user select a bracelet. UUIDs and source IDs identify devices; phone-alert control requires the saved phone bond. See [phone-alert packets and pairing](../../../../docs/Phone-Alerts.md).
 
 ## DeviceInfo
 
@@ -128,7 +128,7 @@ OK means **accepted by firmware**. After receiving the matching Result, the phon
 
 ## Hardware integration checklist
 
-The service, codec, validation and scheduler are implemented. Use the [current handoff](../../../docs/Hardware-Handoff.md) for ownership and integration order.
+The service, codec, validation and scheduler are implemented. Use the [current handoff](../../../../docs/Hardware-Handoff.md) for ownership and integration order.
 
 1. Confirm installed Nano 33 IoT, NINA firmware, ArduinoBLE version and driver wiring. Record the exact versions.
 2. Flash the supplied firmware and verify DeviceInfo before testing the motor.

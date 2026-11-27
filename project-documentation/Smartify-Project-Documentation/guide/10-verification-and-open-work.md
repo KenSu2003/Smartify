@@ -21,7 +21,7 @@ From the repository root:
 | `python3 scripts/check_event_protocol.py` | Event-sync packets |
 | `sh scripts/build_firmware.sh` | Unified bracelet sketch against the pinned core and libraries |
 | `sh scripts/build_sensor_nodes.sh` | Doorbell sketch |
-| `swift test` in `ios/Smartify` | SmartifyCore byte vectors and transactions |
+| `swift test` in `apps/ios/Smartify` | SmartifyCore byte vectors and transactions |
 | `xcodebuild ... build-for-testing` | Debug simulator build of the iPhone app |
 | `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` | Android unit tests, lint, and a debug APK |
 | `python3 -m unittest discover -s web/tests` and `node --test web/tests/*.test.cjs` | Browser session logic. They do not open Safari or Chrome |

@@ -1,6 +1,6 @@
 # iPhone foundation milestones — October 18, 2026
 
-This record covers the iPhone app before the matching firmware was added. Current results are in [integration validation](../../../docs/Validation.md).
+This record covers the iPhone app before the matching firmware was added. Current results are in [integration validation](../../../../docs/Validation.md).
 
 1. Implemented packet validation and preview transactions. Seven initial Swift tests passed.
 2. Added Core Bluetooth transport, app state, SwiftUI views and the local explorer. Simulator and Release device-SDK builds passed.

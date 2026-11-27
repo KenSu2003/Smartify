@@ -26,7 +26,7 @@ Welcome persists completion when **Get started** is tapped. Later launches open 
 
 The screens reuse `Theme.swift` colors, `Atmosphere`, `PrimaryAction`, system text styles and SF Symbols. Alarms and Notifications use native lists and forms with the same dark surfaces and system typography. The signal dial and welcome rings use the existing silver and moon colors. Large text switches the scenario control to a menu; Reduce Motion disables the welcome transition and signal-dial animation.
 
-The phone team owns these screens, iPhone schedules, local notifications and local playback. The firmware and hardware teams own sensor integration and physical acceptance. Independent bracelet alarm scheduling and live household sensor status remain planned. See the [BLE contract](Bracelet-BLE-Interface.md), [current validation](../../../docs/Validation.md) and [hardware handoff](../../../docs/Hardware-Handoff.md).
+The phone team owns these screens, iPhone schedules, local notifications and local playback. The firmware and hardware teams own sensor integration and physical acceptance. Independent bracelet alarm scheduling and live household sensor status remain planned. See the [BLE contract](Bracelet-BLE-Interface.md), [current validation](../../../../docs/Validation.md) and [hardware handoff](../../../../docs/Hardware-Handoff.md).
 
 ## Alarm and notification services
 
@@ -34,4 +34,4 @@ The phone team owns these screens, iPhone schedules, local notifications and loc
 
 `NotificationStore` handles local notification permission, fresh-event delivery and History navigation. `BraceletStore` calls it only after saving a completed sync. The policy selects event IDs absent from that device's saved history with an age from zero through 30 seconds. Event alerts must be enabled and notification access allowed. Demo notifications are labeled.
 
-`AlertPolicy` keeps date, deduplication and vibration-transition rules in the testable core module. Calls and other apps' notifications still need ANCS firmware integration. The [feature guide](../../../docs/Alarms-Notifications.md) describes lifecycle behavior and the hardware work.
+`AlertPolicy` keeps date, deduplication and vibration-transition rules in the testable core module. Calls and other apps' notifications still need ANCS firmware integration. The [feature guide](../../../../docs/Alarms-Notifications.md) describes lifecycle behavior and the hardware work.

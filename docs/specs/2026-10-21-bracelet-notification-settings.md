@@ -68,7 +68,7 @@ Home Connect, Bracelet Scan and nearby-device Connect use compact native text an
 
 - [Apple ANCS specification](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleNotificationCenterServiceSpecification/Specification/Specification.html): app identifiers, display-name requests, fragmented responses and session lifetime.
 - [ANCS categories](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleNotificationCenterServiceSpecification/Appendix/Appendix.html): IncomingCall and app attributes.
-- Existing implementation: `ios/Smartify/App/NotificationsView.swift`, `bracelet/AncsAppFilter.h`, `AncsClient.h`, `PhoneNotifications.h` and `PhoneBondStore.h`.
+- Existing implementation: `apps/ios/Smartify/App/NotificationsView.swift`, `bracelet/AncsAppFilter.h`, `AncsClient.h`, `PhoneNotifications.h` and `PhoneBondStore.h`.
 
 ## Source controls
 

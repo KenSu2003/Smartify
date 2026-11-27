@@ -1,12 +1,12 @@
 # iPhone, Android, and browser
 
-All three live on `feat/shared-platform-demo` at `3d87afb`, at the repository root. The interface language is English. The colors are smoked black, platinum silver, and moon white.
+The iPhone app is `apps/ios/`. The Android app is `apps/android/`. The browser demo is `web/`. The interface language is English. The colors are smoked black, platinum silver, and moon white.
 
 The native apps talk to a bracelet. The browser never does.
 
 ## iPhone
 
-Project: `ios/Smartify/Smartify.xcodeproj`.
+Project: `apps/ios/Smartify/Smartify.xcodeproj`.
 
 The project README states deployment target iOS 17 or later, built with Xcode 27.1. Open the Smartify scheme. For a physical phone, select a development team under Signing & Capabilities and turn on Developer Mode. Welcome closes after 2.5 seconds, or sooner if the user continues.
 
@@ -43,7 +43,7 @@ System alarms need iOS 26. The app still installs on iOS 17 and shows the versio
 
 Event notifications fire only for a newly synced event whose age is 0 through 30 seconds.
 
-Checks, from `ios/Smartify/`, keeping build products out of a cloud-synced folder:
+Checks, from `apps/ios/Smartify/`, keeping build products out of a cloud-synced folder:
 
 ```sh
 swift test --scratch-path /tmp/smartify-core-build
@@ -62,12 +62,12 @@ Package id: `edu.duke.smartify`. Minimum Android 8.0, API 26. Target API 36. UI 
 Install the checked-in debug APK:
 
 ```sh
-adb install -r android/downloads/Smartify-Android.apk
+adb install -r apps/android/downloads/Smartify-Android.apk
 ```
 
 A signing-key mismatch means uninstall the older development build first. Uninstalling clears history, settings, and alarms on that phone.
 
-Build from `android/`:
+Build from `apps/android/`:
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug

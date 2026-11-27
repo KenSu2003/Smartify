@@ -9,7 +9,7 @@ The `development` branch has four firmware programs.
 | Sensor module | `sensor_module/sensor_module.ino` |
 | Bracelet | `bracelet/` |
 
-`libraries/SmartifySensors/` is the packet library shared by the doorbell and the bracelet. It is not another board. Phone apps and the browser demo are in `ios/`, `android/`, and `web/`.
+`libraries/SmartifySensors/` is the packet library shared by the doorbell and the bracelet. It is not another board. Phone apps are in `apps/ios/` and `apps/android/`. The browser demo is in `web/`.
 
 Recorded commits: fire alarm `2a0ac4a`, sensor module `ecfcbde`, doorbell and bracelet `3d87afb`. Wiring for the fire alarm is `fire_alarm/README.md`. The sensor event table and board files are `sensor_module/README.md` and `sensor_module/schematics/sensor_module/sensor_module.kicad_pro`. Bracelet upload notes are `bracelet/README.md`.
 
@@ -19,9 +19,9 @@ Wiring, radio protocols, and the build order are in [project-documentation/Smart
 
 ## Android app
 
-Download [Smartify-Android.apk](android/downloads/Smartify-Android.apk) from this branch and open it on an Android 8.0+ phone. It starts with real Bluetooth connection. The native app includes event history, local alarms and notification choices. Simulation and the bracelet explorer are available through the development entry.
+Download [Smartify-Android.apk](apps/android/downloads/Smartify-Android.apk) from this branch and open it on an Android 8.0+ phone. It starts with real Bluetooth connection. The native app includes event history, local alarms and notification choices. Simulation and the bracelet explorer are available through the development entry.
 
-[Install and run](android/README.md) · [Android validation](docs/Android-Validation.md)
+[Install and run](apps/android/README.md) · [Android validation](docs/Android-Validation.md)
 
 ## Browser edition
 
@@ -43,14 +43,14 @@ This branch contains the native English iPhone app and matching Nano 33 IoT firm
 
 The unified firmware preserves the bracelet prototype's three rhythms: slow (600 ms), medium (300 ms) and fast (150 ms), each lasting five seconds. **Test vibration** uses medium. The packet codec supports all three; the current UI keeps one test button. DeviceInfo reports pattern version 2. The app also supports version 1 firmware.
 
-The phone apps are under `ios`, `android`, and `web`. The four firmware sketches are `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`. Older prototypes remain on their historical branches.
+The phone apps are under `apps/ios` and `apps/android`. The browser demo is `web`. The four firmware sketches are `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`. Older prototypes remain on their historical branches.
 
 ## Start here
 
-- Open [`ios/Smartify/Smartify.xcodeproj`](ios/Smartify/Smartify.xcodeproj) in Xcode. Select the Smartify scheme. The existing smoked-black/platinum-silver/moon-white interface and offline screenless 3D explorer are retained.
+- Open [`apps/ios/Smartify/Smartify.xcodeproj`](apps/ios/Smartify/Smartify.xcodeproj) in Xcode. Select the Smartify scheme. The existing smoked-black/platinum-silver/moon-white interface and offline screenless 3D explorer are retained.
 - Read the [bench guide](docs/Bench-Guide.md) before using a physical board. Upload steps are listed separately from build and test commands.
 - Build and upload [`bracelet`](bracelet/README.md) for this app. It combines the three rhythms with DeviceInfo, command results, event sync and paired iPhone notifications.
-- Hardware integration: [implemented interfaces and remaining hardware work](docs/Hardware-Handoff.md), plus the [exact 20-byte BLE contract](ios/Smartify/Docs/Bracelet-BLE-Interface.md).
+- Hardware integration: [implemented interfaces and remaining hardware work](docs/Hardware-Handoff.md), plus the [exact 20-byte BLE contract](apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md).
 - [Validation and limitations](docs/Validation.md) distinguishes software tests from pending real-radio and motor measurements.
 
 ## Event and status sync
@@ -65,7 +65,7 @@ Open **Alarms → Set bracelet alarm** on iPhone to save one one-time alarm on t
 
 Enable **Phone alerts** in **Home → Settings → Bracelet alerts**. The paired bracelet receives incoming calls and shared iPhone notifications through ANCS. Control incoming calls separately and choose which discovered apps can vibrate the bracelet. Doorbell, sound, fire and Smartify alarms have their own vibration switches. Settings sync after reconnect. See [setup, vibration rules and hardware checks](docs/Phone-Alerts.md).
 
-Android uses its notification listener after the user enables notification access. Calls have a separate switch, and discovered apps have individual choices. The relay sends a category and session UID. See [Android phone alerts](android/README.md#phone-alerts-and-privacy).
+Android uses its notification listener after the user enables notification access. Calls have a separate switch, and discovered apps have individual choices. The relay sends a category and session UID. See [Android phone alerts](apps/android/README.md#phone-alerts-and-privacy).
 
 ## What works in code
 
@@ -89,4 +89,4 @@ sh scripts/build_sensor_nodes.sh
 
 Requirements: C++11 compiler with Address/UndefinedBehavior sanitizers, Python 3, Xcode/Swift, Arduino CLI. The firmware build uses `bracelet/sketch.yaml` to pin SAMD 1.8.14, ArduinoBLE 1.4.1, DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0. Optional environment variables: `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE`, `SMARTIFY_FIRMWARE_BUILD`. Build outputs default to `/tmp`.
 
-Native app checks and signing instructions are in [the iPhone README](ios/Smartify/README.md). The native project includes its tests and resources and builds directly from this repository. Optional asset-regeneration scripts use the original course-workspace inputs; the generated assets are checked in.
+Native app checks and signing instructions are in [the iPhone README](apps/ios/Smartify/README.md). The native project includes its tests and resources and builds directly from this repository. Optional asset-regeneration scripts use the original course-workspace inputs; the generated assets are checked in.

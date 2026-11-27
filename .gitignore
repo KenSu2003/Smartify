@@ -10,6 +10,6 @@ build/
 __pycache__/
 *.pyc
 
-android/.gradle/
-android/local.properties
-android/app/src/main/assets/explorer/
+apps/android/.gradle/
+apps/android/local.properties
+apps/android/app/src/main/assets/explorer/

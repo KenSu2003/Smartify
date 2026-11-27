@@ -1,6 +1,6 @@
 # Initial iPhone validation — October 18, 2026
 
-This record covers the native foundation before firmware integration. See [current integration results](../../../docs/Validation.md) for the matching phone-link firmware and eighth Swift test.
+This record covers the native foundation before firmware integration. See [current integration results](../../../../docs/Validation.md) for the matching phone-link firmware and eighth Swift test.
 
 Environment: Xcode 27.1 (27A9275), Swift 6.4, iPhoneOS/iPhoneSimulator SDK 27.1 and an iOS 27.0 iPhone 17 simulator. Deployment target: iOS 17.
 

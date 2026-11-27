@@ -24,7 +24,7 @@ The October 21 startup update incorporates the radio-first initialization, 750 m
 
 The iPhone compatibility path follows `bracelet@d834341:bracelet/src/ble_patterns.cpp`: service `19b20000`, code characteristic `19b20001`, one-byte values 1/2/3 for slow/medium/fast and 0 for stop. It validates the readable code before enabling vibration. A successful write is shown as **Command sent**. Device information, command results and event sync use the unified firmware's separate characteristics.
 
-The native iPhone project was developed in the course workspace before this integration request and copied with its tests/resources. The six audited prototype branches predate the native project; see the historical all-branch audit in ios/Smartify/Docs. The prior v13 explorer remains a bundled concept without a BLE bridge. Its included Lucide license is preserved.
+The native iPhone project was developed in the course workspace before this integration request and copied with its tests/resources. The six audited prototype branches predate the native project; see the historical all-branch audit in apps/ios/Smartify/Docs. The prior v13 explorer remains a bundled concept without a BLE bridge. Its included Lucide license is preserved.
 
 ## Dependency references
 

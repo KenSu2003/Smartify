@@ -59,7 +59,7 @@ Use the repository's Arduino CLI setup from [the firmware guide](../bracelet/REA
 scripts/test_firmware.sh
 SMARTIFY_FIRMWARE_PROFILE=nano33iot scripts/build_firmware.sh
 SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 scripts/build_firmware.sh
-cd ios/Smartify
+cd apps/ios/Smartify
 swift test
 ```
 

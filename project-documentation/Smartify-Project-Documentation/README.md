@@ -2,7 +2,7 @@
 
 Start here. This folder is the Smartify team handoff for a future team. It explains what was built, which branch holds each part, and how to rebuild it.
 
-Read the chapters in `guide/` in order. Build from branch `development`. The four firmware sketches are `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`. The phone apps are `ios/`, `android/`, and `web/`.
+Read the chapters in `guide/` in order. Build from branch `development`. The four firmware sketches are `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`. The phone apps are `apps/ios/` and `apps/android/`. The browser demo is `web/`.
 
 `development` starts from `feat/shared-platform-demo` at `3d87afb` and adds the heat-alarm and sensor-module files from the commits below.
 
@@ -49,10 +49,10 @@ The sensor module also exposes a connectable service `19b10000`. The household n
 |---|---|
 | Repository entry | `README.md` |
 | Bracelet upload and radio profiles | `bracelet/README.md` |
-| 20-byte phone BLE contract | `ios/Smartify/Docs/Bracelet-BLE-Interface.md` |
+| 20-byte phone BLE contract | `apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md` |
 | Household packet, priority, and bench matrix | `docs/Household-Alerts.md` |
 | Phone-link bench steps | `docs/Bench-Guide.md` |
-| iPhone build | `ios/Smartify/README.md` |
+| iPhone build | `apps/ios/Smartify/README.md` |
 | Android build and APK | `android/README.md` |
 | Browser demo | `web/README.md` |
 | Sensor-module sketch and event table | `sensor_module/sensor_module.ino` |

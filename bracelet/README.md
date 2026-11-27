@@ -75,13 +75,13 @@ An unsupported characteristic layout shows **Firmware update needed** with a lin
 
 Each pattern ends at five seconds. All use ERM, library 1, effect 14. The driver keeps the existing initialization values; the hardware team should measure the waveform and confirm drive voltage for the installed motor.
 
-DeviceInfo reports protocol version 1 and pattern version 2. The original eight characteristics use the existing [20-byte contracts](../../ios/Smartify/Docs/Bracelet-BLE-Interface.md). Write commands to `19B20002`, then read or subscribe to Result at `19B20003`. `19B20001` is read-only DeviceInfo. This sketch uses these packets; the standalone prototype keeps its one-byte interface. Three additional encrypted characteristics provide [bracelet alert settings](../../docs/Bracelet-Alert-Settings.md).
+DeviceInfo reports protocol version 1 and pattern version 2. The original eight characteristics use the existing [20-byte contracts](../apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md). Write commands to `19B20002`, then read or subscribe to Result at `19B20003`. `19B20001` is read-only DeviceInfo. This sketch uses these packets; the standalone prototype keeps its one-byte interface. Three additional encrypted characteristics provide [bracelet alert settings](../docs/Bracelet-Alert-Settings.md).
 
 An active pattern returns BUSY for a new preview. Identical request IDs return their cached result. Disconnect stops phone playback; household playback continues. Event sync can run during playback and does not change its duration. Manual previews do not create household events.
 
-The receiver starts scanning at boot. A fresh board reports an empty history and its scan state. Doorbell, sound and fire events use medium, slow and fast respectively. See [node builds, packet format and hardware checks](../../docs/Household-Alerts.md).
+The receiver starts scanning at boot. A fresh board reports an empty history and its scan state. Doorbell, sound and fire events use medium, slow and fast respectively. See [node builds, packet format and hardware checks](../docs/Household-Alerts.md).
 
-Use the [bench guide](../../docs/Bench-Guide.md) to test all three patterns, packet handling, event sync and disconnect timing.
+Use the [bench guide](../docs/Bench-Guide.md) to test all three patterns, packet handling, event sync and disconnect timing.
 
 ## Calls and app notifications
 
@@ -89,7 +89,7 @@ After connecting, enable **Home → Settings → Bracelet alerts → Phone alert
 
 USB `forget` clears the saved phone bond and pauses app access until `setup` or a restart. Firmware upload erases its flash storage; forget the device in iPhone Bluetooth settings and pair again after flashing.
 
-See [Phone-Alerts.md](../../docs/Phone-Alerts.md) for ANCS support, priorities, deduplication, packet layouts and hardware tests. The receiver is integrated; radio coexistence and physical output require bench measurements.
+See [Phone-Alerts.md](../docs/Phone-Alerts.md) for ANCS support, priorities, deduplication, packet layouts and hardware tests. The receiver is integrated; radio coexistence and physical output require bench measurements.
 
 ## Android notification relay
 
@@ -111,8 +111,8 @@ Run `sh scripts/test_firmware.sh` for sanitized protocol and production-adapter 
 - Disconnect during playback and during Pending enable; reconnect and verify that no event plays before enable.
 - Test Android background forwarding and reconnect, then verify iPhone ANCS on its own paired session.
 
-Run these checks on a team bench bracelet with the matching radio profile. See [validation results](../../docs/Validation.md) for completed physical checks.
+Run these checks on a team bench bracelet with the matching radio profile. See [validation results](../docs/Validation.md) for completed physical checks.
 
 ## Independent wake-up alarm
 
-The iPhone app can set, read and cancel one alarm stored on the bracelet. It continues while the phone is disconnected. After bracelet power loss, reconnect and sync its clock. See [Bracelet wake-up alarm](../../docs/Bracelet-Wake-Alarm.md) for the interface and acceptance steps.
+The iPhone app can set, read and cancel one alarm stored on the bracelet. It continues while the phone is disconnected. After bracelet power loss, reconnect and sync its clock. See [Bracelet wake-up alarm](../docs/Bracelet-Wake-Alarm.md) for the interface and acceptance steps.

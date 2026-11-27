@@ -63,7 +63,7 @@ Phone alerts, after the user opts in:
 
 The full byte layouts for those features are in the snapshot:
 
-- `ios/Smartify/Docs/Bracelet-BLE-Interface.md`
+- `apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md`
 - `docs/Phone-Alerts.md`
 - `docs/Bracelet-Alert-Settings.md`
 - `docs/Event-Sync.md`

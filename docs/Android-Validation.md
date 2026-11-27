@@ -1,6 +1,6 @@
 # Android validation
 
-The native app targets SDK 36, supports API 26+, and builds with Java 17 and Gradle 8.13. Build/test commands and installation instructions are in [the Android README](../android/README.md).
+The native app targets SDK 36, supports API 26+, and builds with Java 17 and Gradle 8.13. Build/test commands and installation instructions are in [the Android README](../apps/android/README.md).
 
 ## Software verification scope
 
@@ -20,7 +20,7 @@ Verified on October 21, 2026:
 - 8 instrumented tests passed on the Android 16 / API 36 ARM64 emulator.
 - Debug APK build passed. Lint reported 0 errors and 13 warnings; warnings cover pinned dependency versions, compatibility attributes, English text and synchronous durability checks.
 - Home was visually inspected from the instrumented screenshot. It shows status, recent events and visible bottom navigation.
-- [build.json](../android/downloads/build.json) records the packaged source commit and SHA-256. [SHA256SUMS](../android/downloads/SHA256SUMS) verifies the download.
+- [build.json](../apps/android/downloads/build.json) records the packaged source commit and SHA-256. [SHA256SUMS](../apps/android/downloads/SHA256SUMS) verifies the download.
 
 Physical checks below remain pending.
 
@@ -33,7 +33,7 @@ From `android` on macOS or Linux:
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-On Windows, replace `./gradlew` with `.\gradlew.bat`. The second command requires a connected emulator or physical device. Keep unit, lint and instrumented results separate. The team artifact is [Smartify-Android.apk](../android/downloads/Smartify-Android.apk).
+On Windows, replace `./gradlew` with `.\gradlew.bat`. The second command requires a connected emulator or physical device. Keep unit, lint and instrumented results separate. The team artifact is [Smartify-Android.apk](../apps/android/downloads/Smartify-Android.apk).
 
 ## Manual Demo acceptance
 
