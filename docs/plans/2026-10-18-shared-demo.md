@@ -12,7 +12,7 @@ Check resource references, embedded photo bytes, script hashes, deterministic ou
 
 ## 2. Team launchers
 
-Add `scripts/run_demo.py`, with loopback by default and optional `--lan`. Serve files within `web/public`, validate request paths and report startup errors. Add Mac/Windows launchers and English setup instructions.
+Add `web/run_demo.py`, with loopback by default and optional `--lan`. Serve files within `web/public`, validate request paths and report startup errors. Add Mac/Windows launchers and English setup instructions.
 
 Test the server using temporary files. Verify content types, missing paths, directory listing rejection and path confinement. Run packaging tests from a fresh repository archive.
 
@@ -23,7 +23,7 @@ Review cache updates, storage separation, file packaging, server paths and downl
 ## Check commands
 
 ```sh
-python3 scripts/package_demo.py
+python3 web/package_demo.py
 python3 -m unittest discover -s web/tests -p 'test_*.py'
 node --test web/tests/*.test.cjs
 ```

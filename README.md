@@ -28,10 +28,10 @@ Download [Smartify-Android.apk](apps/android/downloads/Smartify-Android.apk) fro
 Open **web/Smartify-Demo.html** on a computer, or run the command below and open its printed phone URL in Safari/Chrome on the same Wi-Fi:
 
 ```sh
-python3 scripts/run_demo.py --lan
+python3 web/run_demo.py --lan
 ```
 
-Windows: `py -3 scripts/run_demo.py --lan`. Convenience launchers: `Start-Demo.command` (Mac), `Start-Demo.cmd` (Windows). No front-end package installation is required. Phone access needs Python 3.9+ on the computer only.
+Windows: `py -3 web/run_demo.py --lan`. Convenience launchers: `Start-Demo.command` (Mac), `Start-Demo.cmd` (Windows). No front-end package installation is required. Phone access needs Python 3.9+ on the computer only.
 
 **[Full team walkthrough and setup](web/README.md)** · **[Browser-demo validation](docs/Shared-Demo-Validation.md)**
 
@@ -80,11 +80,12 @@ Android uses its notification listener after the user enables notification acces
 From repository root:
 
 ```sh
-sh scripts/test_firmware.sh
-python3 scripts/check_protocol.py
-python3 scripts/check_event_protocol.py
-sh scripts/build_firmware.sh
-sh scripts/build_sensor_nodes.sh
+sh bracelet/test.sh
+sh libraries/SmartifySensors/test.sh
+python3 apps/ios/check_protocol.py
+python3 apps/ios/check_event_protocol.py
+sh bracelet/build.sh
+sh doorbell/build.sh
 ```
 
 Requirements: C++11 compiler with Address/UndefinedBehavior sanitizers, Python 3, Xcode/Swift, Arduino CLI. The firmware build uses `bracelet/sketch.yaml` to pin SAMD 1.8.14, ArduinoBLE 1.4.1, DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0. Optional environment variables: `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE`, `SMARTIFY_FIRMWARE_BUILD`. Build outputs default to `/tmp`.

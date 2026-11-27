@@ -73,15 +73,15 @@ The full byte layouts for those features are in the snapshot:
 From the repository root, with Arduino CLI 1.3 or newer:
 
 ```sh
-sh scripts/test_firmware.sh
-sh scripts/build_firmware.sh
-sh scripts/build_sensor_nodes.sh
+sh bracelet/test.sh
+sh bracelet/build.sh
+sh doorbell/build.sh
 ```
 
 The default bracelet profile is `nano33iot`. For the bench bracelet `52DECF4D`:
 
 ```sh
-SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh scripts/build_firmware.sh
+SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh bracelet/build.sh
 ```
 
 Upload commands, replacing the ports:

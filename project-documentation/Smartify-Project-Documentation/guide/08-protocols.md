@@ -91,9 +91,9 @@ Wait for each five-second pattern to finish. Result byte 6 is `00` when the comm
 Every field of the 20-byte layouts, including sync and settings, is tabulated in `apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md`. Android relay offsets are tabulated in `bracelet/README.md`. Those tables are the contract. Host checks that compare C++ and Swift encodings:
 
 ```sh
-python3 scripts/check_protocol.py
-python3 scripts/check_event_protocol.py
-sh scripts/test_firmware.sh
+python3 apps/ios/check_protocol.py
+python3 apps/ios/check_event_protocol.py
+sh bracelet/test.sh
 ```
 
 Run them from the repository root.

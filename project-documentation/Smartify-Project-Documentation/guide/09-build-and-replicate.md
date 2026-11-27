@@ -16,7 +16,7 @@ Record the commit, board id, port, NINA version, and phone OS in the bench notes
 | Adafruit DRV2605 | Bracelet | 1.2.4, with BusIO 1.17.4 |
 | FlashStorage | Bracelet | 1.0.0 |
 | Arduino_SpiNINA | SPI bracelet profile only | 0.0.2, with ArduinoBLE 2.1.0 |
-| C++ compiler with ASan and UBSan | `scripts/test_firmware.sh` | C++11 |
+| C++ compiler with ASan and UBSan | `bracelet/test.sh` | C++11 |
 | Python | Protocol checks and browser demo | 3.9 or newer for the demo server. Protocol checks need Python 3 |
 | Xcode | iPhone app | Project README: Xcode 27.1, iOS 17 deployment target |
 | Android Studio or the Gradle wrapper | Android app | JDK 17, Android SDK 36, Android Gradle Plugin 8.13.0, Gradle 8.13 |
@@ -48,11 +48,11 @@ Confirm `Mic fs=` is at least 8000. With the heat-alarm buzzer running nearby, c
 From the repository root:
 
 ```sh
-sh scripts/test_firmware.sh
-python3 scripts/check_protocol.py
-python3 scripts/check_event_protocol.py
-sh scripts/build_firmware.sh
-sh scripts/build_sensor_nodes.sh
+sh bracelet/test.sh
+python3 apps/ios/check_protocol.py
+python3 apps/ios/check_event_protocol.py
+sh bracelet/build.sh
+sh doorbell/build.sh
 ```
 
 Upload the sensor module with the commands in [Sensor module](05-sensor-module.md) and the doorbell with the commands in [Bracelet and doorbell](06-bracelet-and-household.md). Play the heat-alarm buzzer at the sensor module and press the doorbell. Then upload the bracelet with the matching radio profile. The doorbell uses the household packet, so the bracelet can play medium for that press. The sensor module advertises its own pattern code.
@@ -73,7 +73,7 @@ Or rebuild with `./gradlew :app:assembleDebug` from `apps/android/`. Scan, conne
 
 ## 6. Browser
 
-Open `web/Smartify-Demo.html`, or run `python3 scripts/run_demo.py --lan` from the repository root. This checks the screens only. It does not check the radio.
+Open `web/Smartify-Demo.html`, or run `python3 web/run_demo.py --lan` from the repository root. This checks the screens only. It does not check the radio.
 
 ## 7. Board files
 
@@ -81,7 +81,7 @@ Open `sensor_module/schematics/sensor_module/sensor_module.kicad_pro` in KiCad. 
 
 ## Host checks versus a physical bench
 
-`scripts/test_firmware.sh` and the protocol scripts run on a computer. They do not prove motor current, radio range, or sample rate on a given Nano. The household acceptance table in `docs/Household-Alerts.md` is the physical checklist: ten doorbell presses, rapid double presses, a 15-second fire episode, three non-fire sounds, priority interruption, duplicate suppression, phone coexistence, sync, reboot, and a missing motor driver.
+`bracelet/test.sh` and the protocol scripts run on a computer. They do not prove motor current, radio range, or sample rate on a given Nano. The household acceptance table in `docs/Household-Alerts.md` is the physical checklist: ten doorbell presses, rapid double presses, a 15-second fire episode, three non-fire sounds, priority interruption, duplicate suppression, phone coexistence, sync, reboot, and a missing motor driver.
 
 Copy `docs/bench/power-measurements.csv` once per board before measuring current. Measure at the battery input with USB disconnected.
 

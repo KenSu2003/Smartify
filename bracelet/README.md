@@ -20,13 +20,13 @@ Install Arduino CLI and run from the repository root:
 ```sh
 arduino-cli core update-index
 arduino-cli lib update-index
-sh scripts/build_firmware.sh
+sh bracelet/build.sh
 ```
 
 The default profile is `nano33iot`. For the `52DECF4D` bracelet, build with:
 
 ```sh
-SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh scripts/build_firmware.sh
+SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh bracelet/build.sh
 ```
 
 Each profile installs its pinned dependencies on the first build. Internet access is needed for those downloads. Output goes to `/tmp/smartify-bracelet-profile-build`. Set `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE` or `SMARTIFY_FIRMWARE_BUILD` to use another executable, configuration or output folder.
@@ -103,7 +103,7 @@ Enable and disable first return Pending. OK follows a verified bond-setting save
 
 Disconnect stops relay playback, resets request IDs and requires enable on the next connection. A saved enabled bond keeps phone-mode advertising after disconnect and startup. Only the existing bonded phone can authenticate; changing phones requires `forget` and pairing again.
 
-Run `sh scripts/test_firmware.sh` for sanitized protocol and production-adapter tests. The Android relay, nested ANCS handoff, failed saves, pending-disconnect recovery and startup reconnect are host-tested. Physical checks remain:
+Run `sh bracelet/test.sh` for sanitized protocol and production-adapter tests. The Android relay, nested ANCS handoff, failed saves, pending-disconnect recovery and startup reconnect are host-tested. Physical checks remain:
 
 - Pair Android, confirm encrypted reads/writes, and reject a second phone while the first bond is saved.
 - Enable and disable, check Pending then OK, and power-cycle to check retained phone-mode advertising.

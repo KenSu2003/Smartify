@@ -56,9 +56,9 @@ Two flash records hold revisions and checksums. A write is read back before succ
 Use the repository's Arduino CLI setup from [the firmware guide](../bracelet/README.md). Build both supported profiles:
 
 ```sh
-scripts/test_firmware.sh
-SMARTIFY_FIRMWARE_PROFILE=nano33iot scripts/build_firmware.sh
-SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 scripts/build_firmware.sh
+bracelet/test.sh
+SMARTIFY_FIRMWARE_PROFILE=nano33iot bracelet/build.sh
+SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 bracelet/build.sh
 cd apps/ios/Smartify
 swift test
 ```

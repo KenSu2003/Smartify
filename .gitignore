@@ -9,6 +9,8 @@ build/
 .superpowers/
 __pycache__/
 *.pyc
+venv/
+.venv/
 
 apps/android/.gradle/
 apps/android/local.properties

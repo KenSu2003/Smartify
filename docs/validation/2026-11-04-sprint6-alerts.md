@@ -10,7 +10,7 @@
 
 | Check | Result |
 | --- | --- |
-| `scripts/test_firmware.sh` | 36 host checks passed with AddressSanitizer and UndefinedBehaviorSanitizer |
+| `bracelet/test.sh` | 36 host checks passed with AddressSanitizer and UndefinedBehaviorSanitizer |
 | `swift test --scratch-path /tmp/smartify-s6-core` | 38 XCTest cases and 16 Swift Testing tests passed |
 | Nano 33 IoT UART profile | Build passed |
 | Nano 33 IoT SPI / NINA 3 profile | Build passed |

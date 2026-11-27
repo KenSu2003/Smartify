@@ -13,13 +13,13 @@ Open **web/Smartify-Demo.html** in a desktop browser. It is a self-contained fil
 On a computer with Python 3.9 or later, open a terminal in the extracted repository:
 
 ```sh
-python3 scripts/run_demo.py --lan
+python3 web/run_demo.py --lan
 ```
 
 On Windows:
 
 ```powershell
-py -3 scripts/run_demo.py --lan
+py -3 web/run_demo.py --lan
 ```
 
 Convenience launchers are also included: **Start-Demo.command** on macOS and **Start-Demo.cmd** on Windows. They start the same LAN mode. If macOS blocks a downloaded launcher, use the terminal command above. Python is only needed on the computer; install it from [python.org](https://www.python.org/downloads/) if missing.
@@ -31,7 +31,7 @@ Convenience launchers are also included: **Start-Demo.command** on macOS and **S
 
 LAN mode makes only the demo's static files available to devices that can reach that port. The server serves `web/public` without a login. Use it on a trusted local network and keep router port forwarding off. A teammate elsewhere should download their own copy and start it on their computer.
 
-For computer-only use, run `python3 scripts/run_demo.py` without `--lan`; it binds only to loopback.
+For computer-only use, run `python3 web/run_demo.py` without `--lan`; it binds only to loopback.
 
 ## What each version does
 
@@ -80,7 +80,7 @@ After updating a server-hosted copy, open it once while online to download the n
 `web/public` is the editable, ready-to-serve source. `web/Smartify-Demo.html` and `web/public/sw.js` are generated and checked in, so teammates can run without a build step. After editing a source asset:
 
 ```sh
-python3 scripts/package_demo.py
+python3 web/package_demo.py
 python3 -m unittest discover -s web/tests -p 'test_*.py'
 node --test web/tests/*.test.cjs
 ```

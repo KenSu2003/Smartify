@@ -19,12 +19,12 @@ The journal records an event after playback ends or it is skipped. **Vibration r
 Use Arduino CLI 1.3+ and run from the repository root:
 
 ```sh
-sh scripts/test_firmware.sh
-sh scripts/build_firmware.sh
-sh scripts/build_sensor_nodes.sh
+sh bracelet/test.sh
+sh bracelet/build.sh
+sh doorbell/build.sh
 ```
 
-The sensor profiles pin SAMD 1.8.14 and ArduinoBLE 1.4.1. The bracelet has separate UART and SPI [radio profiles](../bracelet/README.md#unified-bracelet-firmware); Device ID `52DECF4D` uses `nano33iot-nina3`. Build it with `SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh scripts/build_firmware.sh` and use `--profile nano33iot-nina3` when uploading. All profiles reference the shared library under `libraries/SmartifySensors`. `ARDUINO_CLI` and `ARDUINO_CONFIG_FILE` select a different CLI or configuration.
+The sensor profiles pin SAMD 1.8.14 and ArduinoBLE 1.4.1. The bracelet has separate UART and SPI [radio profiles](../bracelet/README.md#unified-bracelet-firmware); Device ID `52DECF4D` uses `nano33iot-nina3`. Build it with `SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh bracelet/build.sh` and use `--profile nano33iot-nina3` when uploading. All profiles reference the shared library under `libraries/SmartifySensors`. `ARDUINO_CLI` and `ARDUINO_CONFIG_FILE` select a different CLI or configuration.
 
 Run `arduino-cli board list`. Upload each binary to the matching board, replacing its port below:
 

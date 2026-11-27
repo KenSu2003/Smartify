@@ -18,7 +18,7 @@ Check callback reentrancy, motor ownership across disconnect and ANCS discovery,
 Interfaces: SensorPacket, HouseholdAlerts, EventJournal; advertisement kind maps directly to journal kind.
 1. Add failing host tests for packet rejection, duplicate/reordered delivery, all three motor traces, preemption, queue bounds, expiry and clock wrap. Expected: missing implementation fails.
 2. Implement the bounded decoder and scheduler. Expected: all new tests pass under address/undefined sanitizers.
-3. Run scripts/test_firmware.sh and commit the core and tests. Expected: green firmware suite.
+3. Run bracelet/test.sh and commit the core and tests. Expected: green firmware suite.
 
 ### Task 2: Receiver and node integration
 

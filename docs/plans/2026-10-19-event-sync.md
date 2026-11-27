@@ -21,7 +21,7 @@ English UI/docs/comments; team-role wording; existing design and preview behavio
 
 ### Task 1: Firmware journal and GATT adapter
 
-Files: bracelet/EventJournal.h, SmartifyBracelet.ino, tests/event_journal.cpp, tests/adapter_timing.cpp, scripts/test_firmware.sh.
+Files: bracelet/EventJournal.h, SmartifyBracelet.ino, tests/event_journal.cpp, tests/adapter_timing.cpp, bracelet/test.sh.
 Interfaces: EventJournal::record(source, sourceBoot, eventID, kind, outcome, nowMS), setReceiver, control, snapshotBytes, eventBytes, clearSnapshot; ExtendedMillis::update.
 - [x] Write C++ behavioral cases for validation, deduplication, wrap, overflow and frozen selection; run and observe missing implementation.
 - [x] Implement journal and optional characteristics; keep preview unchanged. Test the production adapter's sync callbacks and disconnect reset.
@@ -29,7 +29,7 @@ Interfaces: EventJournal::record(source, sourceBoot, eventID, kind, outcome, now
 
 ### Task 2: Swift protocol, sync transaction and history
 
-Files: Sources/SmartifyCore/EventSync.swift, EventHistory.swift, Tests/SmartifyCoreTests/EventSyncTests.swift, tests/event_vectors.cpp, scripts/check_event_protocol.py.
+Files: Sources/SmartifyCore/EventSync.swift, EventHistory.swift, Tests/SmartifyCoreTests/EventSyncTests.swift, tests/event_vectors.cpp, apps/ios/check_event_protocol.py.
 Interfaces: SyncSnapshot, BraceletEvent, SyncTransaction actions, EventHistory merging and EventHistoryFile persistence.
 - [x] Write failing tests for malformed/foreign packets, ordering, whole deadline, interruption, duplicate merge, reboot, per-device separation and storage failures.
 - [x] Implement validated decoders, transaction state, bounded archive and atomic disk writes.

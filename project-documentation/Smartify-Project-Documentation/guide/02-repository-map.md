@@ -22,7 +22,7 @@ This is the integrated phone, doorbell, and bracelet work, now at the repository
 | `apps/ios/Smartify/` | Native iPhone app, tests, and BLE contract |
 | `apps/android/` | Native Android app and `apps/android/downloads/Smartify-Android.apk` |
 | `web/` | Browser demo. `web/Smartify-Demo.html` is the file to open |
-| `scripts/` | Firmware build, protocol checks, and demo server |
+| `bracelet/build.sh`, `bracelet/test.sh`, `doorbell/build.sh` | Build and host-test the boards that have scripts |
 | `tests/` | Host-side C++ and Swift checks for the firmware logic |
 | `docs/` | Bench guide, household alerts, phone alerts, validation, and design specs |
 

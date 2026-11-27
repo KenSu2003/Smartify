@@ -10,7 +10,7 @@ The phone BLE service is implemented in `bracelet`. The iPhone app in `apps/ios/
 | Packet and session logic | `PhoneLink.h` | Validates 20-byte packets; caches eight results; rejects old IDs; returns BUSY during an active preview |
 | Preview scheduler | `PhoneLink.h` and `applyMotor()` | Slow, medium and fast effect-14 rhythms, five seconds each; stops on exit or disconnect |
 | iPhone | `CoreBluetoothTransport.swift` and `SmartifyCore` | Connects, subscribes, reads information and matches each command to its Result |
-| Compatibility test | `scripts/check_protocol.py` | Generates C++ packets and checks them with the Swift codec |
+| Compatibility test | `apps/ios/check_protocol.py` | Generates C++ packets and checks them with the Swift codec |
 
 The UUID suffix is `-E8F2-537E-4F6C-D104768A1214`: service `19B20000`, info `19B20001`, command `19B20002`, result `19B20003`, sync control `19B20004`, snapshot `19B20005`, event `19B20006`, phone-alert status `19B20007`, encrypted master control `19B20008`, settings control `19B20009`, settings status `19B2000A` and settings data `19B2000B`. See the [BLE contract](../apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md) for byte tables and examples.
 

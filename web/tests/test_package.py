@@ -34,16 +34,16 @@ class References(HTMLParser):
 
 class DistributionTests(unittest.TestCase):
     def test_regeneration_uses_utf8_even_with_windows_legacy_text_defaults(self):
-        spec = importlib.util.spec_from_file_location("smartify_packager", ROOT / "scripts/package_demo.py")
+        spec = importlib.util.spec_from_file_location("smartify_packager", ROOT / "web/package_demo.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         with tempfile.TemporaryDirectory() as directory:
             module.ROOT = Path(directory)
-            module.PUBLIC = module.ROOT / "web/public"
+            module.PUBLIC = module.ROOT / "public"
             module.PUBLIC.mkdir(parents=True)
             (module.PUBLIC / "index.html").write_bytes(b'<meta http-equiv="Content-Security-Policy" content="default-src none"><script src="app.js" defer></script>')
             (module.PUBLIC / "app.js").write_bytes("const name = 'Café';\n".encode("utf-8"))
-            (module.ROOT / "web/sw.template.js").write_bytes(b'const version="__BUILD_HASH__"; const assets=__ASSET_LIST__;')
+            (module.ROOT / "sw.template.js").write_bytes(b'const version="__BUILD_HASH__"; const assets=__ASSET_LIST__;')
             read_text, write_text = Path.read_text, Path.write_text
             # Simulate Windows' legacy default only at the filesystem boundary.
             # Explicit encodings still win; all writes and the real packager run.
@@ -53,7 +53,7 @@ class DistributionTests(unittest.TestCase):
                 return write_text(path, data, encoding=encoding or "cp1252", errors=errors)
             with patch.object(Path, "read_text", windows_read), patch.object(Path, "write_text", windows_write):
                 module.build()
-            output = (module.ROOT / "web/Smartify-Demo.html").read_bytes().decode("utf-8")
+            output = (module.ROOT / "Smartify-Demo.html").read_bytes().decode("utf-8")
             script = re.search(r'<script>(.*?)</script>', output, re.S)[1]
             expected = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
             self.assertIn("'sha256-" + expected + "'", html.unescape(output))

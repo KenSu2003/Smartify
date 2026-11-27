@@ -31,7 +31,7 @@
 
 ### Task 1: Firmware policy and metadata
 
-Files: new focused policy/catalog headers under `bracelet`; extend `AncsAppFilter.h`, `AncsClient.h`, `PhoneNotifications.h`, `SmartifyBracelet.ino`; add host tests and update `scripts/test_firmware.sh`.
+Files: new focused policy/catalog headers under `bracelet`; extend `AncsAppFilter.h`, `AncsClient.h`, `PhoneNotifications.h`, `SmartifyBracelet.ino`; add host tests and update `bracelet/test.sh`.
 
 - [x] Write failing tests for calls/apps, bounded persistence, fragmented app names, stale controls, disconnect and active-source cancellation.
 - [x] Implement the optional three-characteristic interface and the exact shared packet contract.

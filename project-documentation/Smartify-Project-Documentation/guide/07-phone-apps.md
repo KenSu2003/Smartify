@@ -95,15 +95,15 @@ Open `web/Smartify-Demo.html` on a computer. It is self-contained. No package in
 To reach a phone on the same Wi-Fi, from the shared-platform root:
 
 ```sh
-python3 scripts/run_demo.py --lan
+python3 web/run_demo.py --lan
 ```
 
-Windows: `py -3 scripts/run_demo.py --lan`. Launchers: `Start-Demo.command` and `Start-Demo.cmd`. Python 3.9 or newer is required on the computer only. Use the printed phone URL. `localhost` on the phone points at the phone.
+Windows: `py -3 web/run_demo.py --lan`. Launchers: `Start-Demo.command` and `Start-Demo.cmd`. Python 3.9 or newer is required on the computer only. Use the printed phone URL. `localhost` on the phone points at the phone.
 
 `web/public` is the editable source. `web/Smartify-Demo.html` and `web/public/sw.js` are generated. After an edit:
 
 ```sh
-python3 scripts/package_demo.py
+python3 web/package_demo.py
 python3 -m unittest discover -s web/tests -p 'test_*.py'
 node --test web/tests/*.test.cjs
 ```

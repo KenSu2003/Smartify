@@ -32,7 +32,7 @@ See [Phone-Alerts.md](Phone-Alerts.md) for setup, packet layouts and dependency 
 
 ## Alarm regression tests
 
-Run `sh scripts/test_phone_alarm_sync.sh` on macOS to check vibration requests during sync, cancellation, and repeat delivery. In Xcode, run `testPhoneAlarmWaitsForEventSync` on an iOS 26 or later simulator with alarm access enabled for Smartify. The test schedules a system alarm during a simulated bracelet sync.
+Run `sh apps/ios/test_phone_alarm_sync.sh` on macOS to check vibration requests during sync, cancellation, and repeat delivery. In Xcode, run `testPhoneAlarmWaitsForEventSync` on an iOS 26 or later simulator with alarm access enabled for Smartify. The test schedules a system alarm during a simulated bracelet sync.
 
 ## Hardware acceptance
 

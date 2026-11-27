@@ -16,11 +16,12 @@ From the repository root:
 
 | Command | What it exercises |
 |---|---|
-| `sh scripts/test_firmware.sh` | Sanitized C++ tests for packets, household scheduling, phone alerts, the Android relay, the wake alarm, and the production adapters |
-| `python3 scripts/check_protocol.py` | C++ phone packets checked by the Swift codec |
-| `python3 scripts/check_event_protocol.py` | Event-sync packets |
-| `sh scripts/build_firmware.sh` | Unified bracelet sketch against the pinned core and libraries |
-| `sh scripts/build_sensor_nodes.sh` | Doorbell sketch |
+| `sh bracelet/test.sh` | Sanitized C++ tests for the bracelet: phone alerts, the Android relay, the wake alarm, and the production adapters |
+| `sh libraries/SmartifySensors/test.sh` | Household packet rules shared by the doorbell and the bracelet |
+| `python3 apps/ios/check_protocol.py` | C++ phone packets checked by the Swift codec |
+| `python3 apps/ios/check_event_protocol.py` | Event-sync packets |
+| `sh bracelet/build.sh` | Unified bracelet sketch against the pinned core and libraries |
+| `sh doorbell/build.sh` | Doorbell sketch |
 | `swift test` in `apps/ios/Smartify` | SmartifyCore byte vectors and transactions |
 | `xcodebuild ... build-for-testing` | Debug simulator build of the iPhone app |
 | `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` | Android unit tests, lint, and a debug APK |

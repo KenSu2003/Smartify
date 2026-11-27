@@ -105,4 +105,4 @@ Disk-write failures preserve the last saved history and report that the new batc
 | Radio timing | Read 32 records with normal interference | Duration, errors, retries by user and setup-window interaction |
 | Motor coexistence | Start household alert while preview is active | Preview cancelled; alert arbiter controls motor; outcome matches command trace |
 
-Run `sh scripts/test_firmware.sh`, `python3 scripts/check_event_protocol.py`, the existing protocol check and native UI tests before recording bench results. Flashing and physical measurements are performed on the team's hardware.
+Run `sh bracelet/test.sh`, `python3 apps/ios/check_event_protocol.py`, the existing protocol check and native UI tests before recording bench results. Flashing and physical measurements are performed on the team's hardware.

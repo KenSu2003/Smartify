@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class ServerTests(unittest.TestCase):
     def setUp(self):
-        script = ROOT / "scripts/run_demo.py"
+        script = ROOT / "web/run_demo.py"
         self.assertTrue(script.exists(), "The portable local launcher is required")
         spec = importlib.util.spec_from_file_location("smartify_server", script)
         module = importlib.util.module_from_spec(spec)
