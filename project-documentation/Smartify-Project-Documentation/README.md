@@ -10,6 +10,8 @@ Read the chapters in `guide/` in order. The documentation ZIP includes `source/`
 | `source/sensor_module/` | `sensor_module/` |
 | `source/fire-alarm/` | `fire-alarm/` |
 
+`development` at `bc0a59f` is that combined tree. It starts from `feat/shared-platform-demo` at `3d87afb` and adds the heat-alarm and sensor-module files from the commits below.
+
 The package freezes three git commits from the private repository `https://github.com/KenSu2003/Smartify.git` on 27 November 2026:
 
 | Work | Branch | Commit | Snapshot in this package |

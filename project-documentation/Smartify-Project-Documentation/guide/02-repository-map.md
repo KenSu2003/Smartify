@@ -6,7 +6,7 @@ Repository: `https://github.com/KenSu2003/Smartify.git`
 
 ## Branch `development`
 
-`development` is the combined working tree. It contains the shared-platform tree at the repository root, the sensor module at `sensor_module/`, and the heat alarm at `fire-alarm/`. Those directories match the three commits below. Use this branch when the goal is to build every part without checking out three branches. Use the `source/` snapshots in this package when the goal is a frozen copy that does not depend on git.
+`development` at `bc0a59f` is the combined working tree. It contains the shared-platform tree at the repository root, the sensor module at `sensor_module/`, and the heat alarm at `fire-alarm/`. Those directories match the three commits below. Use this branch when the goal is to build every part without checking out three branches. Use the `source/` snapshots in this package when the goal is a frozen copy that does not depend on git.
 
 ## Branches in this package
 
