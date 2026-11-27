@@ -31,14 +31,13 @@ Run `arduino-cli board list`. Upload each binary to the matching board, replacin
 ```sh
 arduino-cli upload --profile nano33iot --port BRACELET_PORT --input-dir /tmp/smartify-bracelet-profile-build firmware/SmartifyBracelet
 arduino-cli upload --profile nano33iot --port DOORBELL_PORT --input-dir /tmp/smartify-SmartifyDoorbell-build firmware/SmartifyDoorbell
-arduino-cli upload --profile nano33iot --port ACOUSTIC_PORT --input-dir /tmp/smartify-SmartifyAcoustic-build firmware/SmartifyAcoustic
 ```
 
 Use the same CLI configuration for build, upload and monitor. `SMARTIFY_FIRMWARE_BUILD` changes the bracelet output folder; `SMARTIFY_SENSOR_BUILD_ROOT` changes the parent folder for sensor outputs.
 
 Doorbell wiring follows the Sprint 3 prototype: D2 doorbell, D4 mute, D5 buzzer, D6 green LED, D7 red LED and optional D8 event timing output. Buttons use internal pull-ups. Muting affects the local chime; every accepted doorbell press still broadcasts.
 
-The acoustic node uses MAX4466 OUT on A0. It retains the existing Goertzel detector and thresholds from `acoustic_node` at `e89db8080b3fe2bed206b3c9460bf51775082322`. It adds generic sound broadcasts, bounded fire-hit counting and numbered events. The doorbell implementation carries forward the local Sprint 3 button and mute behavior. The existing fire-alarm board produces the audible cue detected by the acoustic node.
+Sound and temperature sensing is the sensor module in `sensor_module/`. The heat alarm that drives the buzzer is `fire-alarm/`. This tree builds the bracelet and the doorbell. The doorbell implementation carries forward the local Sprint 3 button and mute behavior.
 
 ## Broadcast format
 
@@ -92,7 +91,7 @@ The hardware team supplies the assembled boards, identifies their ports and reco
 
 Copy [power-measurements.csv](bench/power-measurements.csv) for each board. Measure at the battery input with USB power removed. Capture at least 30 seconds per steady state and ten events per transient state. Record average and peak current, supply voltage, duration, and the exported trace file.
 
-States: bracelet scanning; paired phone idle; each vibration rhythm; incoming call; ordinary phone notification; simultaneous household/phone activity; doorbell idle/chime; acoustic idle/fire detection. ArduinoBLE 1.4.1 uses active scanning with a 20 ms interval and a 20 ms window, so the current build prioritizes reception. Measure this baseline before reducing scan duty cycle.
+States: bracelet scanning; paired phone idle; each vibration rhythm; incoming call; ordinary phone notification; simultaneous household/phone activity; doorbell idle/chime; sensor-module idle and fire detection. ArduinoBLE 1.4.1 uses active scanning with a 20 ms interval and a 20 ms window, so the current build prioritizes reception. Measure this baseline before reducing scan duty cycle.
 
 Energy in mWh = average current in mA × voltage in V × duration in seconds ÷ 3600. Estimate runtime only after measuring a representative mix of states and the usable battery capacity.
 

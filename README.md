@@ -1,18 +1,17 @@
 # Smartify
 
-The `development` branch holds the essential source for the whole project.
+The `development` branch has four firmware programs.
 
-| Part | Path on this branch | Recorded commit |
-|---|---|---|
-| Heat alarm | `fire-alarm/` | `fire-alarm` at `2a0ac4a` |
-| Sound and temperature sensor module, including the KiCad project | `sensor_module/` | `sensor_module` at `ecfcbde` |
-| Bracelet, doorbell, iPhone, Android, and browser | repository root | `feat/shared-platform-demo` at `3d87afb` |
+| Firmware | Path |
+|---|---|
+| Fire alarm | `fire-alarm/fire-alarm/fire_alarm/fire_alarm.ino` |
+| Doorbell | `firmware/SmartifyDoorbell/` |
+| Sensor module | `sensor_module/src/sensor_module/sensor_module.ino` |
+| Bracelet | `firmware/SmartifyBracelet/` |
 
-Open these files first:
+`firmware/libraries/SmartifySensors/` is the packet library shared by the doorbell and the bracelet. It is not another board. Phone apps and the browser demo are in `ios/`, `android/`, and `web/`.
 
-- Heat alarm sketch: `fire-alarm/fire-alarm/fire_alarm/fire_alarm.ino`. Wiring note: `fire-alarm/fire-alarm/README.md`.
-- Sensor sketch: `sensor_module/src/sensor_module/sensor_module.ino`. Event table and wiring: `sensor_module/src/README.md`. Board files: `sensor_module/schematics/sensor_module/sensor_module.kicad_pro`.
-- Phone apps, bracelet, and doorbell: the sections below, then `firmware/SmartifyBracelet/README.md`.
+Recorded commits: fire alarm `2a0ac4a`, sensor module `ecfcbde`, doorbell and bracelet `3d87afb`. Wiring for the fire alarm is `fire-alarm/fire-alarm/README.md`. The sensor event table and board files are `sensor_module/src/README.md` and `sensor_module/schematics/sensor_module/sensor_module.kicad_pro`. Bracelet upload notes are `firmware/SmartifyBracelet/README.md`.
 
 The heat alarm has no radio. It holds an SFM-27 buzzer on while the MLX90614 object temperature stays at or above 60 °C. The sensor module listens for that tone and also reads its own thermometer. The doorbell and the bracelet use a separate 24-byte household packet. The last three digits of a `SMARTIFY-` name do not mean the same thing on the sensor module and on a household node.
 

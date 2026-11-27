@@ -16,9 +16,9 @@ This is the integrated product. Snapshot: `source/shared-platform/`.
 
 | Path | Contents |
 |---|---|
-| `firmware/SmartifyBracelet/` | Unified bracelet sketch and phone-link logic |
-| `firmware/SmartifyDoorbell/` | Doorbell node |
-| `firmware/libraries/SmartifySensors/` | Shared 24-byte packet, event rules, and advertiser |
+| `firmware/SmartifyBracelet/` | Bracelet firmware |
+| `firmware/SmartifyDoorbell/` | Doorbell firmware |
+| `firmware/libraries/SmartifySensors/` | Packet library for the doorbell and the bracelet. Not a fifth board |
 | `ios/Smartify/` | Native iPhone app, tests, and BLE contract |
 | `android/` | Native Android app and `android/downloads/Smartify-Android.apk` |
 | `web/` | Browser demo. `web/Smartify-Demo.html` is the file to open |
@@ -26,7 +26,7 @@ This is the integrated product. Snapshot: `source/shared-platform/`.
 | `tests/` | Host-side C++ and Swift checks for the firmware logic |
 | `docs/` | Bench guide, household alerts, phone alerts, validation, and design specs |
 
-The newest commit on this branch, `3d87afb`, is "Fix missed iPhone alarm vibrations during bracelet sync".
+The newest commit on this branch, `3d87afb`, is "Fix missed iPhone alarm vibrations during bracelet sync". The product firmware in this tree is the doorbell and the bracelet. The other two firmware programs are the fire alarm and the sensor module, listed below.
 
 ### `sensor_module` at `ecfcbde`
 

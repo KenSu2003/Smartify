@@ -20,7 +20,7 @@ From `source/shared-platform/`:
 | `python3 scripts/check_protocol.py` | C++ phone packets checked by the Swift codec |
 | `python3 scripts/check_event_protocol.py` | Event-sync packets |
 | `sh scripts/build_firmware.sh` | Unified bracelet sketch against the pinned core and libraries |
-| `sh scripts/build_sensor_nodes.sh` | Doorbell and acoustic sketches |
+| `sh scripts/build_sensor_nodes.sh` | Doorbell sketch |
 | `swift test` in `ios/Smartify` | SmartifyCore byte vectors and transactions |
 | `xcodebuild ... build-for-testing` | Debug simulator build of the iPhone app |
 | `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` | Android unit tests, lint, and a debug APK |

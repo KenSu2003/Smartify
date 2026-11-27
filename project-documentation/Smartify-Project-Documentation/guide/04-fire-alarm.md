@@ -18,7 +18,7 @@ Serial rate is 115200. After reset the sketch waits 1.5 seconds, prints the pin 
 
 Every 500 ms it reads ambient and object temperature. The alarm is on when object temperature is greater than or equal to `ALARM_TEMP_C`, which is 60.0 °C. While the alarm is on, GPIO 25 stays high. When the object cools below 60 °C, the buzzer turns off.
 
-`BEEP_ON_MS` and `BEEP_OFF_MS` are still declared as 200. The beep loop that used them is commented out. Commit `2a0ac4a` made that change because chopped beeps confused the acoustic frequency detector. Leave the buzzer continuous if the goal is still for the Nano to recognize the tone.
+`BEEP_ON_MS` and `BEEP_OFF_MS` are still declared as 200. The beep loop that used them is commented out. Commit `2a0ac4a` made that change because chopped beeps confused the sensor module's tone detector. Leave the buzzer continuous if the goal is still for the Nano to recognize the tone.
 
 A missing or unread sensor does not trip the heat threshold. The sketch keeps scanning I2C every 2 seconds and toggles the buzzer once per second so the fault is audible.
 
