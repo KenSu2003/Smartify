@@ -31,14 +31,13 @@ Run `arduino-cli board list`. Upload each binary to the matching board, replacin
 ```sh
 arduino-cli upload --profile nano33iot --port BRACELET_PORT --input-dir /tmp/smartify-bracelet-profile-build firmware/SmartifyBracelet
 arduino-cli upload --profile nano33iot --port DOORBELL_PORT --input-dir /tmp/smartify-SmartifyDoorbell-build firmware/SmartifyDoorbell
-arduino-cli upload --profile nano33iot --port ACOUSTIC_PORT --input-dir /tmp/smartify-SmartifyAcoustic-build firmware/SmartifyAcoustic
 ```
 
 Use the same CLI configuration for build, upload and monitor. `SMARTIFY_FIRMWARE_BUILD` changes the bracelet output folder; `SMARTIFY_SENSOR_BUILD_ROOT` changes the parent folder for sensor outputs.
 
 Doorbell wiring follows the Sprint 3 prototype: D2 doorbell, D4 mute, D5 buzzer, D6 green LED, D7 red LED and optional D8 event timing output. Buttons use internal pull-ups. Muting affects the local chime; every accepted doorbell press still broadcasts.
 
-The acoustic node uses MAX4466 OUT on A0. It retains the existing Goertzel detector and thresholds from `acoustic_node` at `e89db8080b3fe2bed206b3c9460bf51775082322`. It adds generic sound broadcasts, bounded fire-hit counting and numbered events. The doorbell implementation carries forward the local Sprint 3 button and mute behavior. The existing fire-alarm board produces the audible cue detected by the acoustic node.
+Sound and temperature sensing is the `sensor_module` branch. The heat alarm that drives the buzzer is the `fire-alarm` branch. This branch builds the bracelet and the doorbell.
 
 ## Broadcast format
 
