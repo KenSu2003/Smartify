@@ -1,4 +1,22 @@
-# Smartify — iPhone, Android and Web
+# Smartify
+
+The `development` branch holds the essential source for the whole project.
+
+| Part | Path on this branch | Recorded commit |
+|---|---|---|
+| Heat alarm | `fire-alarm/` | `fire-alarm` at `2a0ac4a` |
+| Sound and temperature sensor module, including the KiCad project | `sensor_module/` | `sensor_module` at `ecfcbde` |
+| Bracelet, doorbell, iPhone, Android, and browser | repository root | `feat/shared-platform-demo` at `3d87afb` |
+
+Open these files first:
+
+- Heat alarm sketch: `fire-alarm/fire-alarm/fire_alarm/fire_alarm.ino`. Wiring note: `fire-alarm/fire-alarm/README.md`.
+- Sensor sketch: `sensor_module/src/sensor_module/sensor_module.ino`. Event table and wiring: `sensor_module/src/README.md`. Board files: `sensor_module/schematics/sensor_module/sensor_module.kicad_pro`.
+- Phone apps, bracelet, and doorbell: the sections below, then `firmware/SmartifyBracelet/README.md`.
+
+The heat alarm has no radio. It holds an SFM-27 buzzer on while the MLX90614 object temperature stays at or above 60 °C. The sensor module listens for that tone and also reads its own thermometer. The doorbell and the bracelet use a separate 24-byte household packet. The last three digits of a `SMARTIFY-` name do not mean the same thing on the sensor module and on a household node.
+
+Wiring, radio protocols, and the build order are in [project-documentation/Smartify-Project-Documentation/README.md](project-documentation/Smartify-Project-Documentation/README.md). Read that file first.
 
 ## Android app
 
@@ -8,7 +26,7 @@ Download [Smartify-Android.apk](android/downloads/Smartify-Android.apk) from thi
 
 ## Browser edition
 
-Download this **feat/shared-platform-demo** branch using **Code → Download ZIP**, then extract it. Open **web/Smartify-Demo.html** on a computer, or run the command below and open its printed phone URL in Safari/Chrome on the same Wi-Fi:
+Open **web/Smartify-Demo.html** on a computer, or run the command below and open its printed phone URL in Safari/Chrome on the same Wi-Fi:
 
 ```sh
 python3 scripts/run_demo.py --lan
@@ -26,7 +44,7 @@ This branch contains the native English iPhone app and matching Nano 33 IoT firm
 
 The unified firmware preserves the bracelet prototype's three rhythms: slow (600 ms), medium (300 ms) and fast (150 ms), each lasting five seconds. **Test vibration** uses medium. The packet codec supports all three; the current UI keeps one test button. DeviceInfo reports pattern version 2. The app also supports version 1 firmware.
 
-The integration code is organized under `ios`, `android`, `firmware`, `web` and `scripts`. The team’s original prototypes remain on their respective branches.
+The phone, bracelet, and doorbell code is organized under `ios`, `android`, `firmware`, `web` and `scripts`. The heat alarm and the sensor module on this branch are the heads of `fire-alarm` and `sensor_module`. Older prototypes remain on their historical branches.
 
 ## Start here
 

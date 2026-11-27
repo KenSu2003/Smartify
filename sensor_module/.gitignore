@@ -1,0 +1,11 @@
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# KiCad local backups and editor state
+**/.history/
+*.lck
+*.kicad_prl
