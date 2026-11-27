@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/HouseholdAlerts.h"
+#include "../bracelet/HouseholdAlerts.h"
 #include <cstdio>
 #include <cstdlib>
 #include <algorithm>

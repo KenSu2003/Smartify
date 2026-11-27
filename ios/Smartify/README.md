@@ -7,7 +7,7 @@ An English SwiftUI foundation for the team's screenless bracelet. It preserves t
 1. Open `Smartify.xcodeproj` in Xcode. Select the **Smartify** scheme and an iPhone destination. Deployment target: iOS 17 or later; this project was built with Xcode 27.1.
 2. For a physical iPhone, select your development team in **Signing & Capabilities** and enable Developer Mode on the phone. Install and test the signed app on your team’s iPhone.
 3. Run. Welcome closes automatically after 2.5 seconds; tap to continue sooner. Real-device mode is the default. Open **Bracelet → Scan for bracelet**, select the bracelet, then tap **Test vibration**. Device ID, mode, protocol and pattern version are in **Bracelet → Device details**.
-4. The standalone `bracelet/src/ble_patterns.cpp` prototype connects directly while powered by battery. For device information, event sync and phone alerts, build the [unified bracelet firmware](../../firmware/SmartifyBracelet/README.md) and open its phone window with serial `setup`.
+4. Build the [bracelet firmware](../../bracelet/README.md) for device information, event sync, and phone alerts. Open its phone window with serial `setup`.
 
 For development testing, add `--developer-tools` to the Debug scheme’s launch arguments, then open **Home → Settings → Demo mode**. Use `--simulate-bracelet` to start a test directly in simulation. Return to **Bracelet**, scan, connect and test. Debug simulation uses a local mock transport. Release builds use the real BLE transport.
 

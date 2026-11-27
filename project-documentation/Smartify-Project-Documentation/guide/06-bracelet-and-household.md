@@ -6,7 +6,7 @@ The doorbell broadcasts with `firmware/libraries/SmartifySensors`. The bracelet 
 
 ## Doorbell node
 
-Files: `SmartifyDoorbell.ino` and `ButtonLogic.h` under `source/shared-platform/firmware/SmartifyDoorbell/`.
+Files: `doorbell.ino` and `ButtonLogic.h` under `doorbell/`.
 
 Each accepted press calls `wireless.press`. That always allocates a new event, muted or not. Local outputs are in the wiring chapter. `ENABLE_BUZZER` defaults to 1. Serial lines are `DOORBELL event=<count>`, `SOUND MUTED`, and `SOUND ON`.
 
@@ -33,7 +33,7 @@ The legacy name is built as `SMARTIFY-<source as 8 hex digits>-<code>` where doo
 
 ## Bracelet behavior
 
-Sketch directory: `source/shared-platform/firmware/SmartifyBracelet/`. The long upload notes are `firmware/SmartifyBracelet/README.md` inside the snapshot.
+Sketch directory: `bracelet/`. The upload notes are `bracelet/README.md`.
 
 At boot the bracelet advertises the phone service, then scans for household broadcasts. It does not vibrate during startup.
 
@@ -88,9 +88,9 @@ Upload commands, replacing the ports:
 
 ```sh
 arduino-cli upload --profile nano33iot --port BRACELET_PORT \
-  --input-dir /tmp/smartify-bracelet-profile-build firmware/SmartifyBracelet
+  --input-dir /tmp/smartify-bracelet-profile-build bracelet
 arduino-cli upload --profile nano33iot --port DOORBELL_PORT \
-  --input-dir /tmp/smartify-SmartifyDoorbell-build firmware/SmartifyDoorbell
+  --input-dir /tmp/smartify-doorbell-build doorbell
 ```
 
 Use `--profile nano33iot-nina3` for the SPI bracelet, and use that same profile for its build and its upload. `SMARTIFY_FIRMWARE_BUILD` changes the bracelet output directory. `SMARTIFY_SENSOR_BUILD_ROOT` changes the parent directory of the node outputs.

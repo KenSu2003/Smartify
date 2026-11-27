@@ -1,12 +1,12 @@
 # Hardware handoff: iPhone ↔ bracelet foundation
 
-This contract covers discovery, DeviceInfo, three vibration rhythms and command results. Build `firmware/SmartifyBracelet` for the app. It integrates the rhythms from `bracelet@6d475eb` with the phone and event-sync interfaces. Physical motor and radio tests are next.
+This contract covers discovery, DeviceInfo, three vibration rhythms and command results. Build `bracelet` for the app. It integrates the rhythms from `bracelet@6d475eb` with the phone and event-sync interfaces. Physical motor and radio tests are next.
 
 ## First integration milestone
 
 The iPhone discovers the explicitly advertised bracelet service, the user selects a bracelet, the app subscribes to Result and reads DeviceInfo, then enables **Test vibration** only when supported. One tap writes one PREVIEW command. The app shows acceptance only after the matching application Result. The team then verifies the motor physically.
 
-The firmware team owns peripheral advertising, characteristics, validation, application Result, the finite motor scheduler and recovery to sensor reception. The phone project owns discovery/selection, subscription/read validation, request correlation, timeout, foreground lifecycle and English UI. The matching bench implementation is in `firmware/SmartifyBracelet`. The hardware team handles hardware confirmation, the physical setup gesture, motor measurement and sensor recovery. See [current handoff](../../../docs/Hardware-Handoff.md).
+The firmware team owns peripheral advertising, characteristics, validation, application Result, the finite motor scheduler and recovery to sensor reception. The phone project owns discovery/selection, subscription/read validation, request correlation, timeout, foreground lifecycle and English UI. The matching bench implementation is in `bracelet`. The hardware team handles hardware confirmation, the physical setup gesture, motor measurement and sensor recovery. See [current handoff](../../../docs/Hardware-Handoff.md).
 
 ## GATT interface
 

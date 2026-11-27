@@ -1,5 +1,5 @@
-#include "../firmware/SmartifyBracelet/PhoneNotifications.h"
-#include "../firmware/SmartifyBracelet/PhoneBond.h"
+#include "../bracelet/PhoneNotifications.h"
+#include "../bracelet/PhoneBond.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

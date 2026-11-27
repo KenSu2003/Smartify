@@ -1,5 +1,5 @@
 // Exercise the production BLE adapter; the doubles replace radio, flash and I2C.
-#include "../firmware/SmartifyBracelet/SmartifyBracelet.ino"
+#include "../bracelet/bracelet.ino"
 #include <cstdio>
 #include <cstdlib>
 uint32_t testNow=0;SlowSerial Serial;FakeWire Wire;FakeBLE BLE;FakeHCI HCI;bool flashFails=false;

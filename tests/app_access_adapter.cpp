@@ -1,5 +1,5 @@
 // Exercise automatic phone access through the production firmware.
-#include "../firmware/SmartifyBracelet/SmartifyBracelet.ino"
+#include "../bracelet/bracelet.ino"
 #include <cstdio>
 #include <cstdlib>
 uint32_t testNow=0;

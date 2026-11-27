@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/SmartifyBracelet.ino"
+#include "../bracelet/bracelet.ino"
 #include <cassert>
 #include <cstdio>
 uint32_t testNow=0;SlowSerial Serial;FakeWire Wire;FakeBLE BLE;FakeHCI HCI;bool flashFails=false;

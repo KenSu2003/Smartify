@@ -6,7 +6,7 @@ Repository: `https://github.com/KenSu2003/Smartify.git`
 
 ## Branch `development`
 
-`development` at `bc0a59f` is the combined working tree. It contains the shared-platform tree at the repository root, the sensor module at `sensor_module/`, and the heat alarm at `fire-alarm/`. Those directories match the three commits below. Use this branch when the goal is to build every part without checking out three branches. Use the `source/` snapshots in this package when the goal is a frozen copy that does not depend on git.
+`development` is the combined working tree. Build the four sketches from these folders: `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`. `source/` in this package is the older export, before those sketches were moved into those folders.
 
 ## Branches in this package
 
@@ -16,9 +16,9 @@ This is the integrated product. Snapshot: `source/shared-platform/`.
 
 | Path | Contents |
 |---|---|
-| `firmware/SmartifyBracelet/` | Bracelet firmware |
-| `firmware/SmartifyDoorbell/` | Doorbell firmware |
-| `firmware/libraries/SmartifySensors/` | Packet library for the doorbell and the bracelet. Not a fifth board |
+| `bracelet/` | Bracelet firmware on `development`. The snapshot copy is `firmware/SmartifyBracelet/` |
+| `doorbell/` | Doorbell firmware on `development`. The snapshot copy is `firmware/SmartifyDoorbell/` |
+| `libraries/SmartifySensors/` | Packet library for the doorbell and the bracelet. Not a fifth board |
 | `ios/Smartify/` | Native iPhone app, tests, and BLE contract |
 | `android/` | Native Android app and `android/downloads/Smartify-Android.apk` |
 | `web/` | Browser demo. `web/Smartify-Demo.html` is the file to open |

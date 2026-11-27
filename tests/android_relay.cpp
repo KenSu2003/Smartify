@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/AndroidRelay.h"
+#include "../bracelet/AndroidRelay.h"
 #include <cstdio>
 #include <cstdlib>
 bool flashFails=false;

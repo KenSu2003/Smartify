@@ -187,7 +187,7 @@ The signed Debug app was installed over the existing iPhone app. Installation pr
 
 The new bracelet-and-home icon was built, installed and launched on iPhone 16. The saved archive was unchanged. Its 1024 × 1024 source is opaque, and the iPhone simulator Home Screen shows the complete artwork within the system mask. Running the asset script regenerated the Home hero and preserved the icon byte for byte.
 
-Build and upload the [unified sketch](../firmware/SmartifyBracelet/README.md), then run the [hardware matrix](Bench-Guide.md). Physical waveform, drive voltage, BLE timing and sensor reception remain to be verified on the bracelet.
+Build and upload the [unified sketch](../bracelet/README.md), then run the [hardware matrix](Bench-Guide.md). Physical waveform, drive voltage, BLE timing and sensor reception remain to be verified on the bracelet.
 
 ## Earlier iPhone Explorer gestures — October 19, 2026
 

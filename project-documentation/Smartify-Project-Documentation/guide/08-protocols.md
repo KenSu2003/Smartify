@@ -4,7 +4,7 @@ Read this before changing a UUID, a name suffix, or a packet offset. Two designs
 
 ## Sensor-module advertisement
 
-Used only by `source/sensor_module/src/sensor_module/sensor_module.ino`.
+Used only by `sensor_module/sensor_module.ino`.
 
 | Item | Value |
 |---|---|
@@ -88,7 +88,7 @@ Preview commands for a hex editor, written to `19B20002` with response. Subscrib
 
 Wait for each five-second pattern to finish. Result byte 6 is `00` when the command is accepted. The same request id and the same bytes return the cached result and do not vibrate again. A new request during playback returns busy. The bench guide records that busy status as byte value `03`. Use a new, larger request id to try again.
 
-Every field of the 20-byte layouts, including sync and settings, is tabulated in `source/shared-platform/ios/Smartify/Docs/Bracelet-BLE-Interface.md`. Android relay offsets are tabulated in `source/shared-platform/firmware/SmartifyBracelet/README.md`. Those tables are the contract. Host checks that compare C++ and Swift encodings:
+Every field of the 20-byte layouts, including sync and settings, is tabulated in `source/shared-platform/ios/Smartify/Docs/Bracelet-BLE-Interface.md`. Android relay offsets are tabulated in `bracelet/README.md`. Those tables are the contract. Host checks that compare C++ and Swift encodings:
 
 ```sh
 python3 scripts/check_protocol.py

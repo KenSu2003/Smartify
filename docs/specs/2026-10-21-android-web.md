@@ -45,4 +45,4 @@ Add optional encrypted characteristic `19B2000C-E8F2-537E-4F6C-D104768A1214` wit
 
 Enable and disable complete after bond-setting persistence. Android and ANCS have one active session owner. The relay uses the existing notification scheduler for call priority, duplicate filtering, burst coalescing, removal and household priority. Disconnect clears playback and session IDs; reconnect requires a new enable request. The saved phone bond and advertising policy remain in place.
 
-See [firmware integration](../../firmware/SmartifyBracelet/README.md) and [Android validation](../Android-Validation.md) for build commands and physical acceptance checks.
+See [firmware integration](../../bracelet/README.md) and [Android validation](../Android-Validation.md) for build commands and physical acceptance checks.

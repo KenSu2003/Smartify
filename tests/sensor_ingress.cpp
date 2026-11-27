@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/SensorInbox.h"
+#include "../bracelet/SensorInbox.h"
 #include <cstdio>
 #include <cstdlib>
 using namespace smartify;

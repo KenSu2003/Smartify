@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/WakeAlarm.h"
+#include "../bracelet/WakeAlarm.h"
 #include <cassert>
 #include <cstdio>
 #include <cstring>

@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/EventJournal.h"
+#include "../bracelet/EventJournal.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

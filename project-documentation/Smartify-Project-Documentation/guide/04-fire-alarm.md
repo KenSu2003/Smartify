@@ -8,9 +8,9 @@ This board is a heat alarm. It measures infrared object temperature and turns a 
 
 | File | Use |
 |---|---|
-| `source/fire-alarm/fire-alarm/README.md` | Short wiring note from the branch |
-| `source/fire-alarm/fire-alarm/fire_alarm/fire_alarm.ino` | Firmware to upload |
-| `source/fire-alarm/fire-alarm/serial_test/serial_test.ino` | Use this first if Serial Monitor stays blank |
+| `fire_alarm/README.md` | Wiring note |
+| `fire_alarm/fire_alarm.ino` | Firmware to upload |
+| `fire_alarm/serial_test/serial_test.ino` | Use this first if Serial Monitor stays blank |
 
 ## Behavior
 

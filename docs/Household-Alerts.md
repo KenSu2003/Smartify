@@ -24,20 +24,20 @@ sh scripts/build_firmware.sh
 sh scripts/build_sensor_nodes.sh
 ```
 
-The sensor profiles pin SAMD 1.8.14 and ArduinoBLE 1.4.1. The bracelet has separate UART and SPI [radio profiles](../firmware/SmartifyBracelet/README.md#unified-bracelet-firmware); Device ID `52DECF4D` uses `nano33iot-nina3`. Build it with `SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh scripts/build_firmware.sh` and use `--profile nano33iot-nina3` when uploading. All profiles reference the shared library under `firmware/libraries/SmartifySensors`. `ARDUINO_CLI` and `ARDUINO_CONFIG_FILE` select a different CLI or configuration.
+The sensor profiles pin SAMD 1.8.14 and ArduinoBLE 1.4.1. The bracelet has separate UART and SPI [radio profiles](../bracelet/README.md#unified-bracelet-firmware); Device ID `52DECF4D` uses `nano33iot-nina3`. Build it with `SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh scripts/build_firmware.sh` and use `--profile nano33iot-nina3` when uploading. All profiles reference the shared library under `libraries/SmartifySensors`. `ARDUINO_CLI` and `ARDUINO_CONFIG_FILE` select a different CLI or configuration.
 
 Run `arduino-cli board list`. Upload each binary to the matching board, replacing its port below:
 
 ```sh
-arduino-cli upload --profile nano33iot --port BRACELET_PORT --input-dir /tmp/smartify-bracelet-profile-build firmware/SmartifyBracelet
-arduino-cli upload --profile nano33iot --port DOORBELL_PORT --input-dir /tmp/smartify-SmartifyDoorbell-build firmware/SmartifyDoorbell
+arduino-cli upload --profile nano33iot --port BRACELET_PORT --input-dir /tmp/smartify-bracelet-profile-build bracelet
+arduino-cli upload --profile nano33iot --port DOORBELL_PORT --input-dir /tmp/smartify-doorbell-build doorbell
 ```
 
 Use the same CLI configuration for build, upload and monitor. `SMARTIFY_FIRMWARE_BUILD` changes the bracelet output folder; `SMARTIFY_SENSOR_BUILD_ROOT` changes the parent folder for sensor outputs.
 
 Doorbell wiring follows the Sprint 3 prototype: D2 doorbell, D4 mute, D5 buzzer, D6 green LED, D7 red LED and optional D8 event timing output. Buttons use internal pull-ups. Muting affects the local chime; every accepted doorbell press still broadcasts.
 
-Sound and temperature sensing is the sensor module in `sensor_module/`. The heat alarm that drives the buzzer is `fire-alarm/`. This tree builds the bracelet and the doorbell. The doorbell implementation carries forward the local Sprint 3 button and mute behavior.
+Sound and temperature sensing is the sensor module in `sensor_module/`. The heat alarm that drives the buzzer is `fire_alarm/`. This tree builds the bracelet and the doorbell. The doorbell implementation carries forward the local Sprint 3 button and mute behavior.
 
 ## Broadcast format
 

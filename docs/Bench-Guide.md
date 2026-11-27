@@ -9,7 +9,7 @@ Prepare an iPhone with iOS 17+, a Mac with Xcode, and a USB connection to the bo
 ## Build and install
 
 1. Run the three checks in the root README. `sh scripts/build_firmware.sh` compiles the unified sketch.
-2. Follow the [upload commands](../firmware/SmartifyBracelet/README.md#upload-and-connect) using the bracelet's serial port and matching radio profile. Bracelet `52DECF4D` uses `nano33iot-nina3`.
+2. Follow the [upload commands](../bracelet/README.md#upload-and-connect) using the bracelet's serial port and matching radio profile. Bracelet `52DECF4D` uses `nano33iot-nina3`.
 3. Open `ios/Smartify/Smartify.xcodeproj`, select the Smartify scheme, select your development team under Signing & Capabilities, and select the connected iPhone. Complete the trust and Developer Mode prompts on the iPhone. Run the app. Device installation requires a signed build.
 4. Open a serial monitor at 115200 baud, with newline line endings. The firmware prints its bench status. `status` repeats the information. If the motor is unavailable, connection and information reading remain possible but testing is disabled. A radio/identity failure prevents advertising.
 5. In the app open **Bracelet → Scan for bracelet → Smartify Bracelet**. Open **Device details** and verify Device ID against the serial source ID.

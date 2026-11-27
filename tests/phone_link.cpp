@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/PhoneLink.h"
+#include "../bracelet/PhoneLink.h"
 #include <array>
 #include <cstdio>
 #include <cstdlib>

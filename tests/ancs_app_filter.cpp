@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/AncsAppFilter.h"
+#include "../bracelet/AncsAppFilter.h"
 #include <cstdio>
 #include <cstdlib>
 #include <vector>

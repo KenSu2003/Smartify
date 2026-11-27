@@ -38,7 +38,7 @@ Each profile installs its pinned dependencies on the first build. Internet acces
 
    ```sh
    arduino-cli upload --profile nano33iot --port YOUR_BRACELET_PORT \
-     --input-dir /tmp/smartify-bracelet-profile-build firmware/SmartifyBracelet
+     --input-dir /tmp/smartify-bracelet-profile-build bracelet
    arduino-cli monitor --port YOUR_BRACELET_PORT --config baudrate=115200
    ```
 

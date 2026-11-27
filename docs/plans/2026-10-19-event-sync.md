@@ -21,7 +21,7 @@ English UI/docs/comments; team-role wording; existing design and preview behavio
 
 ### Task 1: Firmware journal and GATT adapter
 
-Files: firmware/SmartifyBracelet/EventJournal.h, SmartifyBracelet.ino, tests/event_journal.cpp, tests/adapter_timing.cpp, scripts/test_firmware.sh.
+Files: bracelet/EventJournal.h, SmartifyBracelet.ino, tests/event_journal.cpp, tests/adapter_timing.cpp, scripts/test_firmware.sh.
 Interfaces: EventJournal::record(source, sourceBoot, eventID, kind, outcome, nowMS), setReceiver, control, snapshotBytes, eventBytes, clearSnapshot; ExtendedMillis::update.
 - [x] Write C++ behavioral cases for validation, deduplication, wrap, overflow and frozen selection; run and observe missing implementation.
 - [x] Implement journal and optional characteristics; keep preview unchanged. Test the production adapter's sync callbacks and disconnect reset.

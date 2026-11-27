@@ -26,18 +26,18 @@ Record the commit, board id, port, NINA version, and phone OS in the bench notes
 ## 1. Heat alarm
 
 ```text
-source/fire-alarm/fire-alarm/fire_alarm/fire_alarm.ino
+fire_alarm/fire_alarm.ino
 ```
 
 If the serial port is silent, upload `serial_test.ino` with USB CDC On Boot disabled and confirm `hello from ESP32` at 115200. Then upload `fire_alarm.ino`. Warm a surface above 60 °C in front of the MLX90614 and confirm Serial shows `Alarm: ON` and the SFM-27 stays on without chopping.
 
 ## 2. Sensor module
 
-From `source/sensor_module/`:
+From the repository root:
 
 ```bash
-arduino-cli compile --fqbn arduino:samd:nano_33_iot src/sensor_module
-arduino-cli upload -p YOUR_PORT --fqbn arduino:samd:nano_33_iot src/sensor_module
+arduino-cli compile --fqbn arduino:samd:nano_33_iot sensor_module
+arduino-cli upload -p YOUR_PORT --fqbn arduino:samd:nano_33_iot sensor_module
 arduino-cli monitor -p YOUR_PORT -c baudrate=115200
 ```
 
@@ -77,7 +77,7 @@ Open `source/shared-platform/web/Smartify-Demo.html`, or run `python3 scripts/ru
 
 ## 7. Board files
 
-Open `source/sensor_module/schematics/sensor_module/sensor_module.kicad_pro` in KiCad. Before ordering boards, compare the nets for U1 and U2 with the pin table in [Hardware and wiring](03-hardware-and-wiring.md).
+Open `sensor_module/schematics/sensor_module/sensor_module.kicad_pro` in KiCad. Before ordering boards, compare the nets for U1 and U2 with the pin table in [Hardware and wiring](03-hardware-and-wiring.md).
 
 ## Host checks versus a physical bench
 

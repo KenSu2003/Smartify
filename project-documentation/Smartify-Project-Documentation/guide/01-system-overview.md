@@ -4,14 +4,14 @@ Smartify is a screenless wrist bracelet that vibrates when something happens in 
 
 There are four firmware programs. Two phone apps and a browser demo are the user interface.
 
-| Firmware | Path |
+| Firmware | Path on branch `development` |
 |---|---|
-| Fire alarm | `source/fire-alarm/fire-alarm/fire_alarm/fire_alarm.ino` |
-| Doorbell | `source/shared-platform/firmware/SmartifyDoorbell/` |
-| Sensor module | `source/sensor_module/src/sensor_module/sensor_module.ino` |
-| Bracelet | `source/shared-platform/firmware/SmartifyBracelet/` |
+| Fire alarm | `fire_alarm/fire_alarm.ino` |
+| Doorbell | `doorbell/doorbell.ino` |
+| Sensor module | `sensor_module/sensor_module.ino` |
+| Bracelet | `bracelet/bracelet.ino` |
 
-On branch `development` those paths are `fire-alarm/`, `firmware/SmartifyDoorbell/`, `sensor_module/`, and `firmware/SmartifyBracelet/`. `firmware/libraries/SmartifySensors/` is the packet library used by the doorbell and the bracelet.
+`libraries/SmartifySensors/` is the packet library used by the doorbell and the bracelet.
 
 ## What each part does
 

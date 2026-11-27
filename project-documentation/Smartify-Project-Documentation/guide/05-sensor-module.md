@@ -8,9 +8,9 @@ One Nano 33 IoT reads a microphone and an optional infrared thermometer, compare
 
 | File | Use |
 |---|---|
-| `source/sensor_module/src/sensor_module/sensor_module.ino` | Firmware. Edit `kEvents[]` here |
-| `source/sensor_module/src/README.md` | Branch README with the same table |
-| `source/sensor_module/schematics/sensor_module/` | KiCad schematic and board |
+| `sensor_module/sensor_module.ino` | Firmware. Edit `kEvents[]` here |
+| `sensor_module/README.md` | Event table and wiring |
+| `sensor_module/schematics/sensor_module/` | KiCad schematic and board |
 
 ## Event table
 
@@ -90,11 +90,11 @@ Characteristic UUID: `19b10001-e8f2-537e-4f6c-d104768a1214`, read and notify.
 
 Libraries, from the Arduino Library Manager: **ArduinoBLE** and **Adafruit MLX90614 Library**. Do not install or include WiFiNINA in this sketch.
 
-From the sensor-module snapshot root:
+From the repository root:
 
 ```bash
-arduino-cli compile --fqbn arduino:samd:nano_33_iot src/sensor_module
-arduino-cli upload -p /dev/cu.usbmodem* --fqbn arduino:samd:nano_33_iot src/sensor_module
+arduino-cli compile --fqbn arduino:samd:nano_33_iot sensor_module
+arduino-cli upload -p /dev/cu.usbmodem* --fqbn arduino:samd:nano_33_iot sensor_module
 ```
 
 Replace the port with the port from `arduino-cli board list`. Serial Monitor is 115200. The sketch waits up to 5 seconds for Serial to open, then continues.

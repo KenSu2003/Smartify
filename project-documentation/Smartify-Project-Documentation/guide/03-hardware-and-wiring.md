@@ -6,7 +6,7 @@ The ESP32 heat alarm is also wired at 3.3 V for the MLX90614. The buzzer is driv
 
 ## Heat alarm
 
-Board: ESP32-WROOM-32E. Sketch: `source/fire-alarm/fire-alarm/fire_alarm/fire_alarm.ino`.
+Board: ESP32-WROOM-32E. Sketch: `fire_alarm/fire_alarm.ino`.
 
 | MLX90614 | ESP32 |
 |---|---|
@@ -26,7 +26,7 @@ The MLX90614 default I2C address is the Adafruit library default. On a failed bo
 
 ## Sensor module
 
-Board: Arduino Nano 33 IoT. Sketch: `source/sensor_module/src/sensor_module/sensor_module.ino`.
+Board: Arduino Nano 33 IoT. Sketch: `sensor_module/sensor_module.ino`.
 
 | Part | Nano 33 IoT |
 |---|---|
@@ -40,7 +40,7 @@ Board: Arduino Nano 33 IoT. Sketch: `source/sensor_module/src/sensor_module/sens
 
 If the MLX90614 is absent at boot, temperature rows stay off and the microphone still runs. Serial prints `MLX90614 missing — temp events off`.
 
-KiCad project: `source/sensor_module/schematics/sensor_module/sensor_module.kicad_pro`.
+KiCad project: `sensor_module/schematics/sensor_module/sensor_module.kicad_pro`.
 
 The schematic symbols are:
 
@@ -54,7 +54,7 @@ Open the `.kicad_pro` file in KiCad and check the copper against the pin table a
 
 ## Doorbell node
 
-Board: Arduino Nano 33 IoT. Sketch: `source/shared-platform/firmware/SmartifyDoorbell/SmartifyDoorbell.ino`.
+Board: Arduino Nano 33 IoT. Sketch: `doorbell/doorbell.ino`.
 
 | Function | Pin | Electrical note |
 |---|---|---|
@@ -71,7 +71,7 @@ Local chime, measured from the press: sound for 180 ms, silence until 340 ms, so
 
 ## Bracelet
 
-Board: Arduino Nano 33 IoT, DRV2605L, ERM motor. Sketch: `source/shared-platform/firmware/SmartifyBracelet/`.
+Board: Arduino Nano 33 IoT, DRV2605L, ERM motor. Sketch: `bracelet/`.
 
 | Signal | Connection |
 |---|---|

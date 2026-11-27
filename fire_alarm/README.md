@@ -37,7 +37,7 @@ If the buzzer is too quiet or draws too much current, drive it with a transistor
 1. Install [Arduino IDE](https://www.arduino.cc/en/software) (or PlatformIO).
 2. Add ESP32 board support.
 3. Install library: **Adafruit MLX90614 Library** (Library Manager).
-4. Open `fire_alarm/fire_alarm.ino`.
+4. Open `fire_alarm.ino`.
 5. Select your ESP32 board / port and upload.
 
 ## Tuning

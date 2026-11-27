@@ -1,5 +1,5 @@
 // Execute the production .ino with fake Arduino/BLE/I2C/USB hardware.
-#include "../firmware/SmartifyBracelet/SmartifyBracelet.ino"
+#include "../bracelet/bracelet.ino"
 #include <cstdio>
 #include <cstdlib>
 uint32_t testNow=0;

@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/PhoneLink.h"
+#include "../bracelet/PhoneLink.h"
 #include <cassert>
 int main(){
  smartify::PhoneLink p(true,true); assert(p.enterSetup(0)); assert(p.connect(0));

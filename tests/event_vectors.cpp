@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/EventJournal.h"
+#include "../bracelet/EventJournal.h"
 #include <cstdio>
 static void packet(const smartify::EventJournal::Packet& bytes) {
   std::printf("["); for(size_t i=0;i<bytes.size();++i) std::printf("%s%u",i?",":"",bytes[i]); std::printf("]");

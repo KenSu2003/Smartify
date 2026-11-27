@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/DeferredDiagnostics.h"
+#include "../bracelet/DeferredDiagnostics.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>

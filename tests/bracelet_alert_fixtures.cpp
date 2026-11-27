@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/BraceletAlertSettings.h"
+#include "../bracelet/BraceletAlertSettings.h"
 #include <cassert>
 #include <cstdio>
 #include <fstream>

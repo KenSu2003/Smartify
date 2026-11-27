@@ -6,9 +6,9 @@ Read the chapters in `guide/` in order. The documentation ZIP includes `source/`
 
 | ZIP path | Path on branch `development` |
 |---|---|
-| `source/shared-platform/` | repository root |
+| `source/shared-platform/` | repository root, with the doorbell in `doorbell/` and the bracelet in `bracelet/` |
 | `source/sensor_module/` | `sensor_module/` |
-| `source/fire-alarm/` | `fire-alarm/` |
+| `source/fire-alarm/` | `fire_alarm/` |
 
 `development` at `bc0a59f` is that combined tree. It starts from `feat/shared-platform-demo` at `3d87afb` and adds the heat-alarm and sensor-module files from the commits below.
 
@@ -58,16 +58,16 @@ Shared-platform paths below are relative to `source/shared-platform/`.
 | You want | Open |
 |---|---|
 | Shared-platform entry | `source/shared-platform/README.md` |
-| Bracelet upload and radio profiles | `source/shared-platform/firmware/SmartifyBracelet/README.md` |
+| Bracelet upload and radio profiles | `bracelet/README.md` |
 | 20-byte phone BLE contract | `source/shared-platform/ios/Smartify/Docs/Bracelet-BLE-Interface.md` |
 | Household packet, priority, and bench matrix | `source/shared-platform/docs/Household-Alerts.md` |
 | Phone-link bench steps | `source/shared-platform/docs/Bench-Guide.md` |
 | iPhone build | `source/shared-platform/ios/Smartify/README.md` |
 | Android build and APK | `source/shared-platform/android/README.md` |
 | Browser demo | `source/shared-platform/web/README.md` |
-| Sensor-module sketch and event table | `source/sensor_module/src/sensor_module/sensor_module.ino` |
+| Sensor-module sketch and event table | `sensor_module/sensor_module.ino` |
 | Sensor-module KiCad project | `source/sensor_module/schematics/sensor_module/sensor_module.kicad_pro` |
-| Heat-alarm sketch | `source/fire-alarm/fire-alarm/fire_alarm/fire_alarm.ino` |
+| Heat-alarm sketch | `fire_alarm/fire_alarm.ino` |
 
 ## What this package leaves out
 

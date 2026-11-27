@@ -1,5 +1,5 @@
 // Emits the real firmware's bytes for the Swift package compatibility test.
-#include "../firmware/SmartifyBracelet/PhoneLink.h"
+#include "../bracelet/PhoneLink.h"
 #include <cstdio>
 #include <array>
 static void hex(const uint8_t* p) { for(int i=0;i<20;++i) std::printf("%02x",p[i]); }

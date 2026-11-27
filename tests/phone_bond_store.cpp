@@ -1,4 +1,4 @@
-#include "../firmware/SmartifyBracelet/PhoneBondStore.h"
+#include "../bracelet/PhoneBondStore.h"
 #include <cassert>
 #include <cstdio>
 bool flashFails=false;
