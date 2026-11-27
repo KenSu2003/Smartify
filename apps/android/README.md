@@ -94,7 +94,7 @@ The local build is `app/build/outputs/apk/debug/app-debug.apk`. The build copies
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Use `gradlew.bat` for that command on Windows. See [Android validation](../../docs/Android-Validation.md) for the verification scope and pending physical checks. The separate [browser edition](../../web/README.md) runs in Safari or Chrome and remains fully simulated.
+Use `gradlew.bat` for that command on Windows. See [Android validation](../../docs/Android-Validation.md) for the verification scope and pending physical checks.
 
 ## Voice control
 

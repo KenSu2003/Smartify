@@ -1,0 +1,3 @@
+# Python 3.9 or newer.
+# The checked-in Python tools use the standard library only.
+# pip install -r requirements.txt installs no third-party packages.

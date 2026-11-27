@@ -1,6 +1,6 @@
 # Event and status synchronization
 
-The native iPhone app reads a frozen snapshot after connecting and after **Sync now**. It saves complete snapshots locally and shows the last successful sync, receiver status and recent events. Browser demos keep their existing simulated flows.
+The native iPhone app reads a frozen snapshot after connecting and after **Sync now**. It saves complete snapshots locally and shows the last successful sync, receiver status and recent events.
 
 The firmware stores up to 32 events in RAM. The phone retains 200 events per bracelet for the eight most recently synced bracelets. A board restart clears its RAM history and changes its boot session. Previously synced phone records remain available. The app marks a history break when a boot changes, records are missed, or sequence IDs are exhausted.
 

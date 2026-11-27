@@ -9,13 +9,13 @@ The `development` branch has four firmware programs.
 | Sensor module | `sensor_module/sensor_module.ino` |
 | Bracelet | `bracelet/` |
 
-`libraries/SmartifySensors/` is the packet library shared by the doorbell and the bracelet. It is not another board. Phone apps are in `apps/ios/` and `apps/android/`. The browser demo is in `web/`.
+`libraries/SmartifySensors/` is the packet library shared by the doorbell and the bracelet. It is not another board. Phone apps are in `apps/ios/` and `apps/android/`.
 
 Recorded commits: fire alarm `2a0ac4a`, sensor module `ecfcbde`, doorbell and bracelet `3d87afb`. Wiring for the fire alarm is `fire_alarm/README.md`. The sensor event table and board files are `sensor_module/README.md` and `sensor_module/schematics/sensor_module/sensor_module.kicad_pro`. Bracelet upload notes are `bracelet/README.md`.
 
 The heat alarm has no radio. It holds an SFM-27 buzzer on while the MLX90614 object temperature stays at or above 60 °C. The sensor module listens for that tone and also reads its own thermometer. The doorbell and the bracelet use a separate 24-byte household packet. The last three digits of a `SMARTIFY-` name do not mean the same thing on the sensor module and on a household node.
 
-Wiring, radio protocols, and the build order are in [project-documentation/Smartify-Project-Documentation/README.md](project-documentation/Smartify-Project-Documentation/README.md). Read that file first.
+Wiring, radio protocols, and the build order are in `docs/`. Start with the [bench guide](docs/Bench-Guide.md), [hardware handoff](docs/Hardware-Handoff.md), and [household alerts](docs/Household-Alerts.md).
 
 ## Android app
 
@@ -23,27 +23,13 @@ Download [Smartify-Android.apk](apps/android/downloads/Smartify-Android.apk) fro
 
 [Install and run](apps/android/README.md) · [Android validation](docs/Android-Validation.md)
 
-## Browser edition
-
-Open **web/Smartify-Demo.html** on a computer, or run the command below and open its printed phone URL in Safari/Chrome on the same Wi-Fi:
-
-```sh
-python3 web/run_demo.py --lan
-```
-
-Windows: `py -3 web/run_demo.py --lan`. Convenience launchers: `Start-Demo.command` (Mac), `Start-Demo.cmd` (Windows). No front-end package installation is required. Phone access needs Python 3.9+ on the computer only.
-
-**[Full team walkthrough and setup](web/README.md)** · **[Browser-demo validation](docs/Shared-Demo-Validation.md)**
-
-The responsive browser editions retain the English v13 design, screenless interactive 3D model, part/wiring focus, prototype photo transitions, welcome credits and simulated reminder flows. They cannot connect to or vibrate a real bracelet. The native iPhone and Android projects implement BLE control. The browser edition runs a separate simulation.
-
 ## Native iPhone + bracelet phone link
 
 This branch contains the native English iPhone app and matching Nano 33 IoT firmware for bench testing. The connection flow is: connect → read device information → request one finite vibration → receive the matching Result.
 
 The unified firmware preserves the bracelet prototype's three rhythms: slow (600 ms), medium (300 ms) and fast (150 ms), each lasting five seconds. **Test vibration** uses medium. The packet codec supports all three; the current UI keeps one test button. DeviceInfo reports pattern version 2. The app also supports version 1 firmware.
 
-The phone apps are under `apps/ios` and `apps/android`. The browser demo is `web`. The four firmware sketches are `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`. Older prototypes remain on their historical branches.
+The phone apps are under `apps/ios` and `apps/android`. The four firmware sketches are `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`. Older prototypes remain on their historical branches.
 
 ## Start here
 
@@ -88,6 +74,6 @@ sh bracelet/build.sh
 sh doorbell/build.sh
 ```
 
-Requirements: C++11 compiler with Address/UndefinedBehavior sanitizers, Python 3, Xcode/Swift, Arduino CLI. The firmware build uses `bracelet/sketch.yaml` to pin SAMD 1.8.14, ArduinoBLE 1.4.1, DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0. Optional environment variables: `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE`, `SMARTIFY_FIRMWARE_BUILD`. Build outputs default to `/tmp`.
+Requirements: C++11 compiler with Address/UndefinedBehavior sanitizers, Python 3.9+ with no extra packages (`requirements.txt`), Xcode/Swift, Arduino CLI. The firmware build uses `bracelet/sketch.yaml` to pin SAMD 1.8.14, ArduinoBLE 1.4.1, DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0. Optional environment variables: `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE`, `SMARTIFY_FIRMWARE_BUILD`. Build outputs default to `/tmp`.
 
 Native app checks and signing instructions are in [the iPhone README](apps/ios/Smartify/README.md). The native project includes its tests and resources and builds directly from this repository. Optional asset-regeneration scripts use the original course-workspace inputs; the generated assets are checked in.

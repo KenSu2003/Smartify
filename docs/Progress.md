@@ -38,7 +38,7 @@ Next, run [phone-alert hardware acceptance](Phone-Alerts.md#hardware-acceptance)
 | Native app | Eight simulator UI tests and unsigned Release build pass |
 | Timing fix | Deferred USB diagnostics; production-adapter regression verifies 0/150/300/450 ms transitions |
 | Event sync | Fixed snapshots, 32-record firmware journal, atomic phone history and native status/history views implemented |
-| Shared browser demo | iPhone, Android and desktop browser package published with team launchers and instructions |
+| Phone apps | iPhone and Android apps are the phone product on this branch |
 
 Build at this milestone: 67,060 bytes flash and 9,716 bytes global RAM.
 
@@ -47,6 +47,6 @@ Build at this milestone: 67,060 bytes flash and 9,716 bytes global RAM.
 - Serial `setup` opens the phone window until the physical setup button and GPIO are selected.
 - The motor uses the prototype's ERM / library 1 / effect 14 configuration. Physical timing is a bench measurement.
 - Setup exits to Recovering mode with advertising off. The unified firmware includes the sensor receiver; physical radio coexistence is pending.
-- Real connection and vibration commands run in the native iPhone app. Browser demos use simulated state.
+- Real connection and vibration commands run in the native iPhone and Android apps.
 
 Development branches: `feat/iphone-bracelet-link` and `feat/shared-platform-demo`. See [hardware integration tasks](Hardware-Handoff.md) and [validation](Validation.md) for the next steps.
