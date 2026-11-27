@@ -2,23 +2,17 @@
 
 Start here. This folder is the Smartify team handoff for a future team. It explains what was built, which branch holds each part, and how to rebuild it.
 
-Read the chapters in `guide/` in order. The documentation ZIP includes `source/`, a frozen copy of the three commits below. Branch `development` places that same essential source in one tree and does not keep a second copy under `source/`.
+Read the chapters in `guide/` in order. Build from branch `development`. The four firmware sketches are `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`. The phone apps are `ios/`, `android/`, and `web/`.
 
-| ZIP path | Path on branch `development` |
-|---|---|
-| `source/shared-platform/` | repository root, with the doorbell in `doorbell/` and the bracelet in `bracelet/` |
-| `source/sensor_module/` | `sensor_module/` |
-| `source/fire-alarm/` | `fire_alarm/` |
+`development` starts from `feat/shared-platform-demo` at `3d87afb` and adds the heat-alarm and sensor-module files from the commits below.
 
-`development` at `bc0a59f` is that combined tree. It starts from `feat/shared-platform-demo` at `3d87afb` and adds the heat-alarm and sensor-module files from the commits below.
+The recorded commits are from `https://github.com/KenSu2003/Smartify.git`:
 
-The package freezes three git commits from the private repository `https://github.com/KenSu2003/Smartify.git` on 27 November 2026:
-
-| Work | Branch | Commit | Snapshot in this package |
+| Work | Branch | Commit | Path on `development` |
 |---|---|---|---|
-| Phone apps, bracelet, doorbell node | `feat/shared-platform-demo` | `3d87afbe9f6c3734ff331bc7c1d259ae2522a4a4` | `source/shared-platform/` |
-| Sound and temperature sensor module, including the KiCad project | `sensor_module` | `ecfcbdea3a73145b4c22440e2e9148d69a4cdb18` | `source/sensor_module/` |
-| ESP32 heat alarm that drives the buzzer | `fire-alarm` | `2a0ac4a2724c931a7be7559d3b74abe101a7fb1a` | `source/fire-alarm/` |
+| Phone apps, bracelet, doorbell node | `feat/shared-platform-demo` | `3d87afbe9f6c3734ff331bc7c1d259ae2522a4a4` | repository root, `bracelet/`, `doorbell/` |
+| Sound and temperature sensor module, including the KiCad project | `sensor_module` | `ecfcbdea3a73145b4c22440e2e9148d69a4cdb18` | `sensor_module/` |
+| ESP32 heat alarm that drives the buzzer | `fire-alarm` | `2a0ac4a2724c931a7be7559d3b74abe101a7fb1a` | `fire_alarm/` |
 
 The fire-alarm branch name uses a hyphen. The sketch folder inside it is `fire_alarm`.
 
@@ -49,26 +43,22 @@ The sensor module and the shared-platform household nodes both advertise a name 
 
 The sensor module also exposes a connectable service `19b10000`. The household nodes are non-connectable and carry a 24-byte manufacturer payload. The unified bracelet receives the household payload. It does not decode the sensor-module service. Details are in [Radio protocols](guide/08-protocols.md).
 
-## How the snapshots are laid out
-
-`source/` is a byte-for-byte export of those three commits. Build from those trees. The long protocol tables, bench matrices, and app instructions already live inside the shared-platform snapshot. This guide points at them. It does not replace them.
-
-Shared-platform paths below are relative to `source/shared-platform/`.
+## Where the code is
 
 | You want | Open |
 |---|---|
-| Shared-platform entry | `source/shared-platform/README.md` |
+| Repository entry | `README.md` |
 | Bracelet upload and radio profiles | `bracelet/README.md` |
-| 20-byte phone BLE contract | `source/shared-platform/ios/Smartify/Docs/Bracelet-BLE-Interface.md` |
-| Household packet, priority, and bench matrix | `source/shared-platform/docs/Household-Alerts.md` |
-| Phone-link bench steps | `source/shared-platform/docs/Bench-Guide.md` |
-| iPhone build | `source/shared-platform/ios/Smartify/README.md` |
-| Android build and APK | `source/shared-platform/android/README.md` |
-| Browser demo | `source/shared-platform/web/README.md` |
+| 20-byte phone BLE contract | `ios/Smartify/Docs/Bracelet-BLE-Interface.md` |
+| Household packet, priority, and bench matrix | `docs/Household-Alerts.md` |
+| Phone-link bench steps | `docs/Bench-Guide.md` |
+| iPhone build | `ios/Smartify/README.md` |
+| Android build and APK | `android/README.md` |
+| Browser demo | `web/README.md` |
 | Sensor-module sketch and event table | `sensor_module/sensor_module.ino` |
-| Sensor-module KiCad project | `source/sensor_module/schematics/sensor_module/sensor_module.kicad_pro` |
+| Sensor-module KiCad project | `sensor_module/schematics/sensor_module/sensor_module.kicad_pro` |
 | Heat-alarm sketch | `fire_alarm/fire_alarm.ino` |
 
 ## What this package leaves out
 
-Uncommitted files that were on a development machine are not part of these commits. That includes a local PlatformIO `bracelet/` tree, a `phone/sound-classifier` model file, local KiCad project-local files, and any `.env` file. Do not treat those as the recorded design. The recorded sensor schematic is the KiCad project in `source/sensor_module/schematics/`.
+A local `.env` file is not part of the recorded design. The sensor schematic to open is `sensor_module/schematics/sensor_module/sensor_module.kicad_pro`.

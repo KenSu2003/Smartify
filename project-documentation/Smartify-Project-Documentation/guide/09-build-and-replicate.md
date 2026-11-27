@@ -2,7 +2,7 @@
 
 Work from the snapshots in this package, or check out the same commits from `https://github.com/KenSu2003/Smartify.git`. The commands below assume the snapshot paths.
 
-Record the commit, board id, port, NINA version, and phone OS in the bench notes before you change firmware. The evidence block is in `source/shared-platform/docs/Bench-Guide.md`.
+Record the commit, board id, port, NINA version, and phone OS in the bench notes before you change firmware. The evidence block is in `docs/Bench-Guide.md`.
 
 ## Tools
 
@@ -45,7 +45,7 @@ Confirm `Mic fs=` is at least 8000. With the heat-alarm buzzer running nearby, c
 
 ## 3. Shared-platform firmware
 
-From `source/shared-platform/`:
+From the repository root:
 
 ```sh
 sh scripts/test_firmware.sh
@@ -61,19 +61,19 @@ For bracelet `52DECF4D`, build and upload with profile `nano33iot-nina3`. Other 
 
 ## 4. iPhone
 
-Open `source/shared-platform/ios/Smartify/Smartify.xcodeproj`, sign for your team, and run on an iPhone. Follow `docs/Bench-Guide.md` in the snapshot: connect, read device information, sync, test vibration, disconnect, and confirm the motor stops. Leave the connection idle for at least two minutes and confirm sync still works.
+Open `ios/Smartify/Smartify.xcodeproj`, sign for your team, and run on an iPhone. Follow `docs/Bench-Guide.md`: connect, read device information, sync, test vibration, disconnect, and confirm the motor stops. Leave the connection idle for at least two minutes and confirm sync still works.
 
 ## 5. Android
 
 ```sh
-adb install -r source/shared-platform/android/downloads/Smartify-Android.apk
+adb install -r android/downloads/Smartify-Android.apk
 ```
 
-Or rebuild with `./gradlew :app:assembleDebug` from `source/shared-platform/android/`. Scan, connect, and run the same vibration and history checks.
+Or rebuild with `./gradlew :app:assembleDebug` from `android/`. Scan, connect, and run the same vibration and history checks.
 
 ## 6. Browser
 
-Open `source/shared-platform/web/Smartify-Demo.html`, or run `python3 scripts/run_demo.py --lan` from the shared-platform root. This checks the screens only. It does not check the radio.
+Open `web/Smartify-Demo.html`, or run `python3 scripts/run_demo.py --lan` from the repository root. This checks the screens only. It does not check the radio.
 
 ## 7. Board files
 

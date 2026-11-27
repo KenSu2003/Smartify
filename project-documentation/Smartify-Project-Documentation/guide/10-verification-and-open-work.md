@@ -8,11 +8,11 @@ Keep three kinds of evidence separate.
 | Bench measurement | A number taken from a physical board, motor, or radio. Write it in the bench notes with the commit and the board id |
 | Planned | Named in the firmware or the docs, and not implemented in commit `3d87afb` or `ecfcbde` |
 
-The shared-platform validation write-up is `source/shared-platform/docs/Validation.md`. Android's scope is `docs/Android-Validation.md`. The browser's scope is `docs/Shared-Demo-Validation.md`. The phone-link matrix in `docs/Bench-Guide.md` still marks the physical rows as pending bench work. Do not read a passing host test as a passing motor or radio test.
+The shared-platform validation write-up is `docs/Validation.md`. Android's scope is `docs/Android-Validation.md`. The browser's scope is `docs/Shared-Demo-Validation.md`. The phone-link matrix in `docs/Bench-Guide.md` still marks the physical rows as pending bench work. Do not read a passing host test as a passing motor or radio test.
 
 ## Software checks that the tree is set up to run
 
-From `source/shared-platform/`:
+From the repository root:
 
 | Command | What it exercises |
 |---|---|

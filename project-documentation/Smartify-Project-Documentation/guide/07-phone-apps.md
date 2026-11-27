@@ -1,12 +1,12 @@
 # iPhone, Android, and browser
 
-All three live on `feat/shared-platform-demo` at `3d87afb`, under `source/shared-platform/`. The interface language is English. The colors are smoked black, platinum silver, and moon white.
+All three live on `feat/shared-platform-demo` at `3d87afb`, at the repository root. The interface language is English. The colors are smoked black, platinum silver, and moon white.
 
 The native apps talk to a bracelet. The browser never does.
 
 ## iPhone
 
-Project: `source/shared-platform/ios/Smartify/Smartify.xcodeproj`.
+Project: `ios/Smartify/Smartify.xcodeproj`.
 
 The project README states deployment target iOS 17 or later, built with Xcode 27.1. Open the Smartify scheme. For a physical phone, select a development team under Signing & Capabilities and turn on Developer Mode. Welcome closes after 2.5 seconds, or sooner if the user continues.
 
@@ -67,13 +67,13 @@ adb install -r android/downloads/Smartify-Android.apk
 
 A signing-key mismatch means uninstall the older development build first. Uninstalling clears history, settings, and alarms on that phone.
 
-Build from `source/shared-platform/android/`:
+Build from `android/`:
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-The new APK is `app/build/outputs/apk/debug/app-debug.apk`. The build copies Explorer assets from the rest of the snapshot, so keep the full `source/shared-platform` tree when compiling.
+The new APK is `app/build/outputs/apk/debug/app-debug.apk`. The build copies Explorer assets from the rest of the repository, so compile from a full checkout.
 
 A normal launch uses real Bluetooth. Android 8–11 also need the location permission that BLE scanning uses on those versions. Simulation is a separate debug start:
 
@@ -90,7 +90,7 @@ Alarms use the phone time zone. If **Smartify alarms** is on and a compatible br
 
 ## Browser
 
-Open `source/shared-platform/web/Smartify-Demo.html` on a computer. It is self-contained. No package install and no server are required for that file.
+Open `web/Smartify-Demo.html` on a computer. It is self-contained. No package install and no server are required for that file.
 
 To reach a phone on the same Wi-Fi, from the shared-platform root:
 

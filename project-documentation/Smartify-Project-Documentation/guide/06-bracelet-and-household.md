@@ -51,7 +51,7 @@ The receiver remembers the highest counter for the 16 most recent source and boo
 
 Phone connection stays up with no setup time limit. Disconnect stops phone playback. Household playback continues. USB `exit` is the command that pauses phone advertising.
 
-One bracelet alarm can be stored in firmware and can fire while the phone is disconnected. After the bracelet loses power, the phone has to connect again and sync the clock. Repeating bracelet alarms are not in this commit. The procedure is `source/shared-platform/docs/Bracelet-Wake-Alarm.md`.
+One bracelet alarm can be stored in firmware and can fire while the phone is disconnected. After the bracelet loses power, the phone has to connect again and sync the clock. Repeating bracelet alarms are not in this commit. The procedure is `docs/Bracelet-Wake-Alarm.md`.
 
 Phone alerts, after the user opts in:
 
@@ -70,7 +70,7 @@ The full byte layouts for those features are in the snapshot:
 
 ## Build order
 
-From `source/shared-platform/`, with Arduino CLI 1.3 or newer:
+From the repository root, with Arduino CLI 1.3 or newer:
 
 ```sh
 sh scripts/test_firmware.sh

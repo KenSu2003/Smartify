@@ -6,18 +6,18 @@ Repository: `https://github.com/KenSu2003/Smartify.git`
 
 ## Branch `development`
 
-`development` is the combined working tree. Build the four sketches from these folders: `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`. `source/` in this package is the older export, before those sketches were moved into those folders.
+`development` is the combined working tree. Build the four sketches from these folders: `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`.
 
 ## Branches in this package
 
 ### `feat/shared-platform-demo` at `3d87afb`
 
-This is the integrated product. Snapshot: `source/shared-platform/`.
+This is the integrated phone, doorbell, and bracelet work, now at the repository root on `development`.
 
 | Path | Contents |
 |---|---|
-| `bracelet/` | Bracelet firmware on `development`. The snapshot copy is `firmware/SmartifyBracelet/` |
-| `doorbell/` | Doorbell firmware on `development`. The snapshot copy is `firmware/SmartifyDoorbell/` |
+| `bracelet/` | Bracelet firmware |
+| `doorbell/` | Doorbell firmware |
 | `libraries/SmartifySensors/` | Packet library for the doorbell and the bracelet. Not a fifth board |
 | `ios/Smartify/` | Native iPhone app, tests, and BLE contract |
 | `android/` | Native Android app and `android/downloads/Smartify-Android.apk` |
@@ -30,13 +30,13 @@ The newest commit on this branch, `3d87afb`, is "Fix missed iPhone alarm vibrati
 
 ### `sensor_module` at `ecfcbde`
 
-Snapshot: `source/sensor_module/`.
+On `development` this code is the `sensor_module/` folder.
 
 | Path | Contents |
 |---|---|
-| `src/sensor_module/sensor_module.ino` | The sketch to upload |
-| `src/README.md` | Event table, wiring, and upload commands |
-| `schematics/sensor_module/` | KiCad schematic and PCB, project name `sensor_module` |
+| `sensor_module/sensor_module.ino` | The sketch to upload |
+| `sensor_module/README.md` | Event table, wiring, and upload commands |
+| `sensor_module/schematics/sensor_module/` | KiCad schematic and PCB, project name `sensor_module` |
 
 History on this branch, newest first:
 
@@ -56,19 +56,19 @@ History on this branch, newest first:
 
 ### `fire-alarm` at `2a0ac4a`
 
-Snapshot: `source/fire-alarm/`.
+On `development` this code is the `fire_alarm/` folder.
 
 | Path | Contents |
 |---|---|
-| `fire-alarm/README.md` | Wiring and tuning |
-| `fire-alarm/fire_alarm/fire_alarm.ino` | Heat alarm |
-| `fire-alarm/serial_test/serial_test.ino` | ESP32 serial and LED check |
+| `fire_alarm/README.md` | Wiring and tuning |
+| `fire_alarm/fire_alarm.ino` | Heat alarm |
+| `fire_alarm/serial_test/serial_test.ino` | ESP32 serial and LED check |
 
 `2ed67f0` added the sketch. `2a0ac4a` changed the buzzer from a 200 ms beep to continuous on, so the acoustic detector would see a steady tone.
 
 ## Older branches that the shared platform absorbed
 
-These heads were the inputs to the integration. They are not extra snapshots in this package. Their behavior that survived is in `source/shared-platform/`, and the provenance note is `source/shared-platform/docs/Provenance.md`.
+These heads were the inputs to the integration. Their behavior that survived is in the repository root, and the provenance note is `docs/Provenance.md`.
 
 | Branch | Commit at integration | What it contributed |
 |---|---|---|
