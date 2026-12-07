@@ -20,7 +20,7 @@ The October 20 integration incorporates the three rhythms from `bracelet/src/ble
 
 ArduinoBLE 1.4.1 and HCI.leRand usage match the team's existing doorbell prototype. The SAMD21 source word at 0x0080A00C is also used there and by the SAMD core's USB identity code. Enrollment should check the physical ID and handle collisions.
 
-The October 21 startup update incorporates the radio-first initialization, 750 ms radio startup/retry spacing and 500 ms motor retry spacing from `bracelet@d834341`. Retries run from the main loop. The unified sketch keeps its USB diagnostics and phone connection available during motor recovery, and does not play the prototype's startup buzz. The standalone NINA version-check program and PlatformIO configuration remain in the prototype branch; this sketch uses its pinned Arduino CLI profile.
+The October 21 startup update incorporates the radio-first initialization, 750 ms radio startup/retry spacing and 500 ms motor retry spacing from `bracelet@d834341`. Retries run from the main loop. The unified sketch keeps its USB diagnostics and phone connection available during motor recovery, and does not play the prototype's startup buzz. The standalone NINA version-check program and PlatformIO configuration are in `prototypes/bracelet-platformio/`; this sketch uses its pinned Arduino CLI profile.
 
 The iPhone compatibility path follows `bracelet@d834341:bracelet/src/ble_patterns.cpp`: service `19b20000`, code characteristic `19b20001`, one-byte values 1/2/3 for slow/medium/fast and 0 for stop. It validates the readable code before enabling vibration. A successful write is shown as **Command sent**. Device information, command results and event sync use the unified firmware's separate characteristics.
 

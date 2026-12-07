@@ -2,9 +2,9 @@ name: Android and Web
 on:
   workflow_dispatch:
   push:
-    paths: ['android/**', 'web/**', 'scripts/package_demo.py', 'ios/Smartify/Resources/Explorer/**', '.github/workflows/android-web.yml']
+    paths: ['apps/android/**', 'demos/web/**', 'apps/ios/Smartify/Resources/Explorer/**', '.github/workflows/android-web.yml']
   pull_request:
-    paths: ['android/**', 'web/**', 'scripts/package_demo.py', 'ios/Smartify/Resources/Explorer/**', '.github/workflows/android-web.yml']
+    paths: ['apps/android/**', 'demos/web/**', 'apps/ios/Smartify/Resources/Explorer/**', '.github/workflows/android-web.yml']
 permissions:
   contents: read
 jobs:
@@ -20,18 +20,18 @@ jobs:
         with:
           node-version: '22'
       - name: Android build and tests
-        working-directory: android
+        working-directory: apps/android
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug
       - name: Web checks
         run: |
-          node --test web/tests/*.test.cjs
-          python3 scripts/package_demo.py
-          python3 -m unittest discover -s web/tests -p 'test_*.py'
-          git diff --exit-code -- web/Smartify-Demo.html web/public/sw.js
+          node --test demos/web/tests/*.test.cjs
+          python3 demos/web/package_demo.py
+          python3 -m unittest discover -s demos/web/tests -p 'test_*.py'
+          git diff --exit-code -- demos/web/Smartify-Demo.html demos/web/public/sw.js
       - uses: actions/upload-artifact@v4
         with:
           name: Smartify-Android-and-Web
           path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            web/Smartify-Demo.html
+            apps/android/app/build/outputs/apk/debug/app-debug.apk
+            demos/web/Smartify-Demo.html
           retention-days: 30

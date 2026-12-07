@@ -4,7 +4,7 @@ The bracelet receives Apple Notification Center Service (ANCS) records directly 
 
 ## Connect
 
-1. Build and upload `bracelet` with the [profile for its NINA firmware](../bracelet/README.md#unified-bracelet-firmware). The `52DECF4D` bracelet uses `nano33iot-nina3`. Install the matching iPhone app.
+1. Build and upload `bracelet` with the [profile for its NINA firmware](../firmware/bracelet/README.md#unified-bracelet-firmware). The `52DECF4D` bracelet uses `nano33iot-nina3`. Install the matching iPhone app.
 2. Power on the bracelet. Connect from the app’s **Bracelet** tab and let sync finish.
 3. Open **Home → Settings → Bracelet alerts**. Enable **Phone alerts**.
 4. Accept Bluetooth pairing and notification sharing on the iPhone. The app reconnects once to request ANCS access.

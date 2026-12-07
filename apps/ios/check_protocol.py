@@ -10,7 +10,7 @@ fixture = root / 'apps/ios/Smartify/Tests/SmartifyCoreTests/Fixtures/phone-link-
 with tempfile.TemporaryDirectory(prefix='smartify-wire-') as temp:
     executable = Path(temp) / 'wire-vectors'
     subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++11', '-Wall', '-Wextra', '-Werror',
-                    str(root / 'bracelet/tests/wire_vectors.cpp'), '-o', str(executable)], check=True)
+                    str(root / 'firmware/bracelet/tests/wire_vectors.cpp'), '-o', str(executable)], check=True)
     actual = subprocess.check_output([str(executable)])
     if actual != fixture.read_bytes():
         raise SystemExit('FAIL: firmware wire output differs from the Swift fixture. Review both implementations before updating it.')

@@ -1,79 +1,42 @@
 # Smartify
 
-The `development` branch has four firmware programs.
+Smartify is a wearable alert system. A bracelet turns household events, phone notifications, and alarms into vibration patterns. This repository contains the device firmware, the iPhone and Android apps, and the team's bench prototypes.
 
-| Firmware | Path |
-|---|---|
-| Fire alarm | `fire_alarm/fire_alarm.ino` |
-| Doorbell | `doorbell/` |
-| Sensor module | `sensor_module/sensor_module.ino` |
-| Bracelet | `bracelet/` |
+## Run an app
 
-`libraries/SmartifySensors/` is the packet library shared by the doorbell and the bracelet. It is not another board. Phone apps are in `apps/ios/` and `apps/android/`.
+| Platform | Start here |
+| --- | --- |
+| iPhone | Open the [Xcode project](apps/ios/Smartify/Smartify.xcodeproj), select **Smartify** and an iPhone, then run the app. [Signing and Bluetooth setup](apps/ios/Smartify/README.md) |
+| Android | Open [apps/android](apps/android) in Android Studio to build this revision. An [earlier debug APK](apps/android/downloads/Smartify-Android.apk) is available for Android 8 or later. [Build and pairing](apps/android/README.md) |
+| Browser demo | Open [Smartify-Demo.html](demos/web/Smartify-Demo.html) from a downloaded copy of the repository to try the interface with simulated devices. [Run it on a phone](demos/web/README.md) |
 
-Recorded commits: fire alarm `2a0ac4a`, sensor module `ecfcbde`, doorbell and bracelet `3d87afb`. Wiring for the fire alarm is `fire_alarm/README.md`. The sensor event table and board files are `sensor_module/README.md` and `sensor_module/schematics/sensor_module/sensor_module.kicad_pro`. Bracelet upload notes are `bracelet/README.md`.
+## Choose a board
 
-The heat alarm has no radio. It holds an SFM-27 buzzer on while the MLX90614 object temperature stays at or above 60 °C. The sensor module listens for that tone and also reads its own thermometer. The doorbell and the bracelet use a separate 24-byte household packet. The last three digits of a `SMARTIFY-` name do not mean the same thing on the sensor module and on a household node.
+| Device | Firmware and hardware |
+| --- | --- |
+| Bracelet · Nano 33 IoT | [Sketch and upload guide](firmware/bracelet/README.md). Drives the vibration motor, receives household alerts, and connects to a phone over Bluetooth. Choose the radio profile for your board. |
+| Doorbell · Nano 33 IoT | [Doorbell sketch](firmware/doorbell/doorbell.ino). A button press broadcasts a numbered event so the bracelet can recognize repeated transmissions from the same press. [Packet format](docs/Household-Alerts.md) |
+| Sensor module · Nano 33 IoT | [Firmware and wiring](firmware/sensor_module/README.md). Reads a microphone and infrared thermometer, then advertises the vibration code for the highest-priority active event. [KiCad design](firmware/sensor_module/schematics/sensor_module) |
+| Heat alarm · ESP32 | [Firmware and wiring](firmware/fire_alarm/README.md). Sounds a buzzer when the infrared sensor reads an object temperature of 60 °C or higher. The sensor module can detect the tone. |
 
-Wiring, radio protocols, and the build order are in `docs/`. Start with the [bench guide](docs/Bench-Guide.md), [hardware handoff](docs/Hardware-Handoff.md), and [household alerts](docs/Household-Alerts.md).
+The doorbell and bracelet share the [household packet library](firmware/libraries/SmartifySensors). The sensor module uses a separate Bluetooth format. Its three-digit suffix identifies a vibration pattern. On household nodes, that suffix identifies an event type. See the [radio formats](docs/Radio-Formats.md) before pairing or modifying a node.
 
-## Android app
+## Build and test
 
-Download [Smartify-Android.apk](apps/android/downloads/Smartify-Android.apk) from this branch and open it on an Android 8.0+ phone. It starts with real Bluetooth connection. The native app includes event history, local alarms and notification choices. Simulation and the bracelet explorer are available through the development entry.
-
-[Install and run](apps/android/README.md) · [Android validation](docs/Android-Validation.md)
-
-## Native iPhone + bracelet phone link
-
-This branch contains the native English iPhone app and matching Nano 33 IoT firmware for bench testing. The connection flow is: connect → read device information → request one finite vibration → receive the matching Result.
-
-The unified firmware preserves the bracelet prototype's three rhythms: slow (600 ms), medium (300 ms) and fast (150 ms), each lasting five seconds. **Test vibration** uses medium. The packet codec supports all three; the current UI keeps one test button. DeviceInfo reports pattern version 2. The app also supports version 1 firmware.
-
-The phone apps are under `apps/ios` and `apps/android`. The four firmware sketches are `fire_alarm/`, `doorbell/`, `sensor_module/`, and `bracelet/`. Older prototypes remain on their historical branches.
-
-## Start here
-
-- Open [`apps/ios/Smartify/Smartify.xcodeproj`](apps/ios/Smartify/Smartify.xcodeproj) in Xcode. Select the Smartify scheme. The existing smoked-black/platinum-silver/moon-white interface and offline screenless 3D explorer are retained.
-- Read the [bench guide](docs/Bench-Guide.md) before using a physical board. Upload steps are listed separately from build and test commands.
-- Build and upload [`bracelet`](bracelet/README.md) for this app. It combines the three rhythms with DeviceInfo, command results, event sync and paired iPhone notifications.
-- Hardware integration: [implemented interfaces and remaining hardware work](docs/Hardware-Handoff.md), plus the [exact 20-byte BLE contract](apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md).
-- [Validation and limitations](docs/Validation.md) distinguishes software tests from pending real-radio and motor measurements.
-
-## Event and status sync
-
-The native iPhone app now syncs receiver status and the last 32 bracelet events after connection. It stores complete batches, shows three recent events on Home and keeps saved history available offline. See [event sync and hardware acceptance](docs/Event-Sync.md). The firmware receives numbered sensor broadcasts, schedules household vibrations and records their outcomes. See [household firmware, build steps and hardware checks](docs/Household-Alerts.md).
-
-## Bracelet wake-up alarm
-
-Open **Alarms → Set bracelet alarm** on iPhone to save one one-time alarm on the bracelet. It runs while the phone is disconnected. After bracelet power loss, reconnect and sync its clock. See [setup and hardware checks](docs/Bracelet-Wake-Alarm.md).
-
-## Calls and app notifications
-
-Enable **Phone alerts** in **Home → Settings → Bracelet alerts**. The paired bracelet receives incoming calls and shared iPhone notifications through ANCS. Control incoming calls separately and choose which discovered apps can vibrate the bracelet. Doorbell, sound, fire and Smartify alarms have their own vibration switches. Settings sync after reconnect. See [setup, vibration rules and hardware checks](docs/Phone-Alerts.md).
-
-Android uses its notification listener after the user enables notification access. Calls have a separate switch, and discovered apps have individual choices. The relay sends a category and session UID. See [Android phone alerts](apps/android/README.md#phone-alerts-and-privacy).
-
-## What works in code
-
-**iPhone:** service-filtered discovery, explicit device selection, DeviceInfo read, Result subscription, automatic event sync, persistent history, one serialized vibration command, timeout/disconnect cleanup, opt-in ANCS connections in the background, and a Debug simulation mode. Release uses the real BLE transport. All interface text is English.
-
-**Bracelet firmware:** bounded setup, fourteen phone-service characteristics, household reception, three vibration patterns, event sync and paired phone notifications through iPhone ANCS or the encrypted Android relay. Calls preempt ordinary phone alerts. The firmware filters repeated UIDs, coalesces bursts, stores one phone bond and stops phone playback on disconnect. Device information remains readable if motor initialization fails; its preview capability is then absent. Motor output starts after an accepted sensor event, preview command or eligible shared notification. Serial `setup` opens the phone connection window while the setup button and GPIO are being selected.
-
-**Next hardware work:** assemble the nodes, measure radio concurrency, classifier accuracy, motor output and power. One independent bracelet alarm is implemented; battery operation and overnight timing still need hardware checks. The physical setup gesture remains planned. Use the bench guide to measure motor output and radio behavior.
-
-## Reproduce checks
-
-From repository root:
+Run these commands from the repository root. The bracelet and doorbell build scripts require Arduino CLI. Host tests use a C++ compiler, Python 3, and Swift.
 
 ```sh
-sh bracelet/test.sh
-sh libraries/SmartifySensors/test.sh
+sh firmware/bracelet/build.sh
+sh firmware/doorbell/build.sh
+sh firmware/bracelet/test.sh
+sh firmware/libraries/SmartifySensors/test.sh
 python3 apps/ios/check_protocol.py
 python3 apps/ios/check_event_protocol.py
-sh bracelet/build.sh
-sh doorbell/build.sh
+sh apps/ios/test_phone_alarm_sync.sh
 ```
 
-Requirements: C++11 compiler with Address/UndefinedBehavior sanitizers, Python 3.9+ with no extra packages (`requirements.txt`), Xcode/Swift, Arduino CLI. The firmware build uses `bracelet/sketch.yaml` to pin SAMD 1.8.14, ArduinoBLE 1.4.1, DRV2605 1.2.4, BusIO 1.17.4 and FlashStorage 1.0.0. Optional environment variables: `ARDUINO_CLI`, `ARDUINO_CONFIG_FILE`, `SMARTIFY_FIRMWARE_BUILD`. Build outputs default to `/tmp`.
+For Android, run `./gradlew testDebugUnitTest lintDebug assembleDebug` from `apps/android`. For physical checks, use the [bench guide](docs/Bench-Guide.md), [event sync guide](docs/Event-Sync.md), and [bracelet wake-up alarm guide](docs/Bracelet-Wake-Alarm.md).
 
-Native app checks and signing instructions are in [the iPhone README](apps/ios/Smartify/README.md). The native project includes its tests and resources and builds directly from this repository. Optional asset-regeneration scripts use the original course-workspace inputs; the generated assets are checked in.
+## Prototypes and project history
+
+The [prototype index](prototypes/README.md) identifies the early button and motor tests, both acoustic radio designs, and the phone sound-classifier experiment. The [branch map](docs/Branch-Map.md) shows where each branch's work lives on `main`.

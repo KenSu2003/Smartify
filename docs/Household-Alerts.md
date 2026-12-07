@@ -19,18 +19,18 @@ The journal records an event after playback ends or it is skipped. **Vibration r
 Use Arduino CLI 1.3+ and run from the repository root:
 
 ```sh
-sh bracelet/test.sh
-sh bracelet/build.sh
-sh doorbell/build.sh
+sh firmware/bracelet/test.sh
+sh firmware/bracelet/build.sh
+sh firmware/doorbell/build.sh
 ```
 
-The sensor profiles pin SAMD 1.8.14 and ArduinoBLE 1.4.1. The bracelet has separate UART and SPI [radio profiles](../bracelet/README.md#unified-bracelet-firmware); Device ID `52DECF4D` uses `nano33iot-nina3`. Build it with `SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh bracelet/build.sh` and use `--profile nano33iot-nina3` when uploading. All profiles reference the shared library under `libraries/SmartifySensors`. `ARDUINO_CLI` and `ARDUINO_CONFIG_FILE` select a different CLI or configuration.
+The sensor profiles pin SAMD 1.8.14 and ArduinoBLE 1.4.1. The bracelet has separate UART and SPI [radio profiles](../firmware/bracelet/README.md#unified-bracelet-firmware); Device ID `52DECF4D` uses `nano33iot-nina3`. Build it with `SMARTIFY_FIRMWARE_PROFILE=nano33iot-nina3 sh firmware/bracelet/build.sh` and use `--profile nano33iot-nina3` when uploading. All profiles reference the shared library under `firmware/libraries/SmartifySensors`. `ARDUINO_CLI` and `ARDUINO_CONFIG_FILE` select a different CLI or configuration.
 
 Run `arduino-cli board list`. Upload each binary to the matching board, replacing its port below:
 
 ```sh
-arduino-cli upload --profile nano33iot --port BRACELET_PORT --input-dir /tmp/smartify-bracelet-profile-build bracelet
-arduino-cli upload --profile nano33iot --port DOORBELL_PORT --input-dir /tmp/smartify-doorbell-build doorbell
+arduino-cli upload --profile nano33iot --port BRACELET_PORT --input-dir /tmp/smartify-bracelet-profile-build firmware/bracelet
+arduino-cli upload --profile nano33iot --port DOORBELL_PORT --input-dir /tmp/smartify-doorbell-build firmware/doorbell
 ```
 
 Use the same CLI configuration for build, upload and monitor. `SMARTIFY_FIRMWARE_BUILD` changes the bracelet output folder; `SMARTIFY_SENSOR_BUILD_ROOT` changes the parent folder for sensor outputs.

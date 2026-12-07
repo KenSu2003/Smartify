@@ -1,8 +1,8 @@
 {
   "version": "0.1.0",
-  "sourceCommit": "352709ba7d696f1669a6db4e058f2ab5b95d2fb2",
-  "sha256": "99517604175e7b227c802fff032a2476a091aff934bacd0656d20fe855e1ccad",
+  "sha256": "35660b95749740f111f0ee761fe4ca913031741d0ff485bf2a2bfe1000e2a32b",
   "variant": "debug",
   "minimumAndroid": "8.0",
-  "targetAPI": 36
+  "targetAPI": 36,
+  "artifactCommit": "318ad523f856f247f73f3adbb65008231be940f4"
 }

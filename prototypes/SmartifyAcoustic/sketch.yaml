@@ -1,0 +1,8 @@
+profiles:
+  nano33iot:
+    fqbn: arduino:samd:nano_33_iot
+    platforms:
+      - platform: arduino:samd (1.8.14)
+    libraries:
+      - dir: ../../firmware/libraries/SmartifySensors
+      - ArduinoBLE (1.4.1)

@@ -20,7 +20,7 @@ Verified on October 21, 2026:
 - 8 instrumented tests passed on the Android 16 / API 36 ARM64 emulator.
 - Debug APK build passed. Lint reported 0 errors and 13 warnings; warnings cover pinned dependency versions, compatibility attributes, English text and synchronous durability checks.
 - Home was visually inspected from the instrumented screenshot. It shows status, recent events and visible bottom navigation.
-- [build.json](../apps/android/downloads/build.json) records the packaged source commit and SHA-256. [SHA256SUMS](../apps/android/downloads/SHA256SUMS) verifies the download.
+- [build.json](../apps/android/downloads/build.json) records the commit that first contained this APK and its SHA-256. [SHA256SUMS](../apps/android/downloads/SHA256SUMS) verifies the download.
 
 Physical checks below remain pending.
 

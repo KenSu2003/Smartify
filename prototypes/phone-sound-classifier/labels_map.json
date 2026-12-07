@@ -1,0 +1,23 @@
+{
+  "sample_rate_hz": 16000,
+  "cooldown_ms": 5000,
+  "default_min_score": 0.35,
+  "labels": {
+    "Fire alarm": { "code": 3, "min_score": 0.25 },
+    "Smoke detector, smoke alarm": { "code": 3, "min_score": 0.25 },
+    "Siren": { "code": 3, "min_score": 0.30 },
+    "Civil defense siren": { "code": 3, "min_score": 0.30 },
+    "Police car (siren)": { "code": 3, "min_score": 0.35 },
+    "Ambulance (siren)": { "code": 3, "min_score": 0.35 },
+    "Fire engine, fire truck (siren)": { "code": 3, "min_score": 0.35 },
+    "Alarm": { "code": 3, "min_score": 0.40 },
+    "Doorbell": { "code": 2, "min_score": 0.30 },
+    "Bell": { "code": 2, "min_score": 0.40 },
+    "Telephone bell ringing": { "code": 2, "min_score": 0.40 },
+    "Knock": { "code": 1, "min_score": 0.30 },
+    "Glass": { "code": 1, "min_score": 0.35 },
+    "Shatter": { "code": 1, "min_score": 0.30 },
+    "Crying, sobbing": { "code": 1, "min_score": 0.40 },
+    "Baby cry, infant cry": { "code": 1, "min_score": 0.35 }
+  }
+}
