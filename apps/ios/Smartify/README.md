@@ -66,7 +66,7 @@ xcodebuild -project Smartify.xcodeproj -scheme Smartify -configuration Release \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-For UI tests, select an available iPhone simulator in Xcode and use **Product → Test**. Tests cover the native simulated-bracelet flow, Explorer, signal playback, large text and welcome replay. They use Demo mode for Bluetooth. Use `xcrun simctl list devices available` to obtain a destination ID for command-line tests.
+For UI tests, select an available iPhone simulator in Xcode and use **Product → Test**. AlarmKit and notification tests need the corresponding iOS permissions. If iOS 27.2 Simulator denies alarms before displaying a prompt, open **Settings → Apps → Smartify → Alarms**, enable it and rerun the alarm cases. Tests cover the native simulated-bracelet flow, Explorer, signal playback, large text and welcome replay. They use Demo mode for Bluetooth. Use `xcrun simctl list devices available` to obtain a destination ID for command-line tests.
 
 The checked-in project and resources are ready to build. To regenerate them, use `python3 Scripts/generate_project.py` for the project, `Scripts/bundle_explorer.py` to bundle the course workspace demo, and `node Scripts/render_assets.cjs` for the bracelet hero. The hero renderer uses the bundled Explorer model and preserves the [finished app icon](Artwork/README.md). Set `SMARTIFY_NODE_MODULES` to a directory containing `lucide` and `@napi-rs/canvas` if the default runtime is unavailable. These dependencies are needed only for resource generation.
 
