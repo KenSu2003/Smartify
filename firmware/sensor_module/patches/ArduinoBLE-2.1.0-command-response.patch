@@ -1,0 +1,75 @@
+--- a/src/utility/HCI.h
++++ b/src/utility/HCI.h
+@@ -155,6 +155,7 @@
+   int _cmdCompleteStatus;
+   uint8_t _cmdResponseLen;
+   uint8_t* _cmdResponse;
++  uint8_t _cmdResponseBuffer[255];
+ 
+   uint8_t _maxPkt;
+   uint8_t _pendingPkt;
+--- a/src/utility/HCI.cpp
++++ b/src/utility/HCI.cpp
+@@ -162,9 +162,12 @@
+         digitalWrite(NINA_RTS, HIGH);
+ #endif
+         int pktLen = _recvIndex - 1;
++        // Handlers can issue HCI commands and recursively poll. Preserve this packet.
++        uint8_t packet[sizeof(_recvBuffer)];
++        memcpy(packet, _recvBuffer, _recvIndex);
+         _recvIndex = 0;
+ 
+-        handleAclDataPkt(pktLen, &_recvBuffer[1]);
++        handleAclDataPkt(pktLen, &packet[1]);
+ 
+ #ifdef ARDUINO_AVR_UNO_WIFI_REV2
+         digitalWrite(NINA_RTS, LOW);
+@@ -182,9 +185,12 @@
+ #endif
+         // received full event
+         int pktLen = _recvIndex - 1;
++        // Handlers can issue HCI commands and recursively poll. Preserve this packet.
++        uint8_t packet[sizeof(_recvBuffer)];
++        memcpy(packet, _recvBuffer, _recvIndex);
+         _recvIndex = 0;
+ 
+-        handleEventPkt(pktLen, &_recvBuffer[1]);
++        handleEventPkt(pktLen, &packet[1]);
+ 
+ #ifdef ARDUINO_AVR_UNO_WIFI_REV2
+         digitalWrite(NINA_RTS, LOW);
+@@ -997,7 +1003,9 @@
+     _cmdCompleteOpcode = cmdCompleteHeader->opcode;
+     _cmdCompleteStatus = cmdCompleteHeader->status;
+     _cmdResponseLen = pdata[1] - sizeof(CmdComplete);
+-    _cmdResponse = &pdata[sizeof(HCIEventHdr) + sizeof(CmdComplete)];
++    // SPI may deliver another event in the same poll. Keep command data stable.
++    memcpy(_cmdResponseBuffer, &pdata[sizeof(HCIEventHdr) + sizeof(CmdComplete)], _cmdResponseLen);
++    _cmdResponse = _cmdResponseBuffer;
+ 
+   }
+   else if (eventHdr->evt == EVT_CMD_STATUS)
+--- a/src/utility/btct.cpp
++++ b/src/utility/btct.cpp
+@@ -1,6 +1,7 @@
+ #include "btct.h"
+ #include <Arduino.h>
+ #include "HCI.h"
++#include <AES.h>
+ #include "ArduinoBLE.h"
+ BluetoothCryptoToolbox::BluetoothCryptoToolbox(){}
+ //    In step 1, AES-128 with key K is applied to an all-zero input block.
+@@ -125,7 +126,12 @@
+     for(i=0; i<16; i++) r_[i] = 0;
+     for(i=0; i<3; i++)  r_[i+13] = r[i];
+     uint8_t intermediate[16];
+-    AES_128(k,r_,intermediate);
++    // Resolve identity before polling can deliver a bonded central's key request.
++    // Controller-backed AES recursively polls HCI while ATT is still adding this peer.
++    AES128 cipher;
++    if (!cipher.setKey(k, 16)) return 0;
++    cipher.encryptBlock(intermediate, r_);
++    cipher.clear();
+     for(i=0; i<3; i++){
+         result[i] = intermediate[i+13];
+     }

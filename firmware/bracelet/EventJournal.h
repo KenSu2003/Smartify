@@ -4,7 +4,6 @@
 #include <cstddef>
 #include <limits>
 namespace smartify {
-// Call from the main loop at least once per millis() wrap period.
 class ExtendedMillis {
 public:
   uint64_t update(uint32_t now) { elapsed_+=uint32_t(now-last_); last_=now; return elapsed_; }
@@ -28,7 +27,6 @@ public:
   }
   void setReceiver(ReceiverState state) { receiver_=state; }
   void clearSnapshot() { header_={}; selected_={}; snapshotID_=0; snapshotBoot_=0; frozenCount_=0; }
-  // Only the connected phone may call control. The adapter enforces that boundary.
   bool control(const uint8_t* b,size_t size,uint64_t boot,uint64_t nowMS) {
     if (!b || size!=20 || b[0]!=1 || !read(b+2,4) || !boot || read(b+6,8)!=boot || b[18] || b[19]) return invalid();
     const uint32_t id=uint32_t(read(b+2,4)), sequence=uint32_t(read(b+14,4));
@@ -48,6 +46,10 @@ public:
       for(size_t i=0;i<frozenCount_;++i) if(read(frozen_[i].data()+4,4)==sequence) { selected_=frozen_[i]; return true; }
     }
     return invalid();
+  }
+  Packet revisionBytes(uint64_t boot) const {
+    Packet bytes{}; bytes[0]=1; bytes[1]=uint8_t(receiver_);
+    put(bytes,4,boot,8); put(bytes,12,sequence_,4); return bytes;
   }
   const Packet& snapshotBytes() const { return header_; }
   const Packet& eventBytes() const { return selected_; }

@@ -31,8 +31,8 @@ public struct PreviewTransaction: Sendable {
                                pattern: VibrationPattern = .medium, alarm:Bool=false) throws -> Data {
         guard !isPending else { throw ProtocolError.busy }
         guard device.canPreview else { throw ProtocolError.previewUnavailable }
-        // Version 1 supports only value 2, its original doorbell preview.
-        guard device.patternVersion == 2 || pattern == .medium else { throw ProtocolError.unsupportedPattern }
+        guard device.patternVersion == 2 || device.patternVersion == 3 ||
+              (device.patternVersion == 1 && pattern == .medium) else { throw ProtocolError.unsupportedPattern }
         guard requestID > lastID else { throw ProtocolError.invalidRequestID }
         lastID = requestID; pendingID = requestID; deadline = now + 3; outcome = .waiting
         var bytes = [UInt8](repeating: 0, count: 20)
@@ -42,7 +42,6 @@ public struct PreviewTransaction: Sendable {
         return Data(bytes)
     }
 
-    // GATT acknowledgement confirms transport only; application Result is authoritative.
     public mutating func writeAcknowledged() {}
 
     @discardableResult public mutating func receive(_ result: CommandResult, now: TimeInterval) -> Bool {

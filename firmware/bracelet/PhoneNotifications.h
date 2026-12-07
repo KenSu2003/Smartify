@@ -2,6 +2,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include "HapticPatterns.h"
 namespace smartify {
 class PhoneNotifications {
 public:
@@ -23,7 +24,6 @@ public:
     if(!enabled_ || priority_ || bytes[0]!=0 || (bytes[1]&5)) { suppress(); return false; }
     const bool call=bytes[2]==1;
     if(!call && (preview_ || active_ || (burst_ && uint32_t(now-lastOrdinary_)<5000u))) { suppress(); return false; }
-    // A call interrupts an ordinary alert; another active call is coalesced.
     if(call && active_ && call_) { suppress(); return false; }
     if(!call) { burst_=true; lastOrdinary_=now; }
     uid_=uid; call_=call; start_=now; cycle_=0; active_=motor_=true; ++trigger_;
@@ -32,12 +32,11 @@ public:
   }
   void tick(uint32_t now) {
     if(!active_) { motor_=false; return; }
-    const uint32_t elapsed=now-start_, period=call_?300u:600u;
+    const uint32_t elapsed=now-start_;
     if(elapsed>=(call_?5000u:1200u)) { stop(); return; }
-    const uint32_t cycle=elapsed/period;
-    const bool on=elapsed%period<period/2;
-    if(on && (!motor_ || cycle!=cycle_)) ++trigger_;
-    motor_=on; cycle_=cycle;
+    const auto phase=hapticPhase(call_?HapticPattern::call:HapticPattern::notification,elapsed);
+    if(phase.on && (!motor_ || phase.pulse!=cycle_)) ++trigger_;
+    motor_=phase.on; cycle_=phase.pulse;
   }
   bool hasSeen(uint32_t uid) const { for(size_t i=0;i<count_;++i) if(ids_[i]==uid) return true; return false; }
   void cancel() { stop(); }

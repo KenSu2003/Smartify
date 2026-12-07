@@ -6,20 +6,20 @@ The phone BLE service is implemented in `bracelet`. The iPhone app in `apps/ios/
 
 | Component | Location | Behavior |
 |---|---|---|
-| BLE peripheral | `SmartifyBracelet.ino` | Advertises after startup and disconnect; exposes twelve characteristics |
+| BLE peripheral | [`bracelet.ino`](../firmware/bracelet/bracelet.ino) | Advertises after startup and disconnect; exposes twelve characteristics |
 | Packet and session logic | `PhoneLink.h` | Validates 20-byte packets; caches eight results; rejects old IDs; returns BUSY during an active preview |
-| Preview scheduler | `PhoneLink.h` and `applyMotor()` | Slow, medium and fast effect-14 rhythms, five seconds each; stops on exit or disconnect |
+| Preview scheduler | `PhoneLink.h` and `applyMotor()` | Sound, doorbell and fire rhythms using effect 118, five seconds each; stops on exit or disconnect |
 | iPhone | `CoreBluetoothTransport.swift` and `SmartifyCore` | Connects, subscribes, reads information and matches each command to its Result |
 | Compatibility test | `apps/ios/check_protocol.py` | Generates C++ packets and checks them with the Swift codec |
 
 The UUID suffix is `-E8F2-537E-4F6C-D104768A1214`: service `19B20000`, info `19B20001`, command `19B20002`, result `19B20003`, sync control `19B20004`, snapshot `19B20005`, event `19B20006`, phone-alert status `19B20007`, encrypted master control `19B20008`, settings control `19B20009`, settings status `19B2000A` and settings data `19B2000B`. See the [BLE contract](../apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md) for byte tables and examples.
 
-Build the [unified sketch](../firmware/bracelet/README.md). It uses pattern version 2 and the prototype's 600/300/150 ms cycles. The current app accepts both pattern versions; its existing test button uses medium on version 2. The unified firmware uses 20-byte commands. The iPhone app also supports the standalone one-byte prototype for vibration tests.
+Build the [unified sketch](../firmware/bracelet/README.md) for pattern version 3. The app accepts versions 1–3. The unified firmware uses 20-byte commands. The app also supports the standalone one-byte prototype for vibration tests.
 
 ## Hardware integration tasks
 
-1. Confirm the Nano 33 IoT, NINA version, supply, ERM motor and driver wiring. The driver uses library 1 and effect 14. Confirm its drive voltage against the motor rating.
-2. Measure all three five-second rhythms: 600/300/150 ms periods, with GO during each first half-cycle. Record the physical waveform, intensity, I2C/radio latency and disconnect stopping.
+1. Confirm the Nano 33 IoT, NINA version, supply, ERM motor and driver wiring. The driver uses library 1 and effect 118. Confirm its drive voltage against the motor rating.
+2. Compare the motor output with the [version 3 timing table](../firmware/bracelet/README.md#patterns-and-interface). Record the physical waveform, intensity, I²C/radio latency and disconnect timing.
 3. Verify discovery after a battery restart, an idle connection beyond two minutes and reconnect after disconnect. Serial setup is optional.
 4. Upload the doorbell and acoustic variants and run the [household acceptance matrix](Household-Alerts.md#hardware-acceptance). Verify source IDs, all three patterns, priority, repeat delivery and sync.
 5. Measure node-to-motor latency, packet loss and phone coexistence with the installed NINA firmware. Record power using the supplied CSV template.
@@ -37,7 +37,7 @@ Run the phone-link and household bench matrices. Measure and agree the vibration
 
 ## iPhone alarms and phone notifications
 
-The phone team has implemented system iPhone alarms on iOS 26+ while retaining the app's iOS 17 minimum. When enabled for an alarm, bracelet vibration requires Smartify in the foreground and a connected, ready bracelet. With the settings interface it uses alarm command 7 and requires the Smartify alarms switch to be enabled. Older firmware uses preview command 4. Both use the medium five-second pattern on version 2. Phone-alert mode retains the connection in the background; ordinary setup sessions disconnect. iPhone alarms continue through AlarmKit. The separate Bracelet alarm saves one one-time schedule in firmware and runs while the phone is disconnected.
+The phone team has implemented system iPhone alarms on iOS 26+ while retaining the app's iOS 17 minimum. When enabled for an alarm, bracelet vibration requires Smartify in the foreground and a connected, ready bracelet. With the settings interface it uses alarm command 7 and requires the Smartify alarms switch to be enabled. Older firmware uses preview command 4. On pattern version 3, alarm command 7 uses the wake rhythm. Older version 2 firmware uses the medium pattern. Phone-alert mode retains the connection in the background; ordinary setup sessions disconnect. iPhone alarms continue through AlarmKit. The separate Bracelet alarm saves one one-time schedule in firmware and runs while the phone is disconnected.
 
 Event notifications are delivered after a completed sync is saved, when enabled and authorized. Only new event IDs with an age from zero through 30 seconds qualify. Household events reach the bracelet directly. The phone reads them after connection or Sync now.
 

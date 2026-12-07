@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Commits complete snapshots. Corrupt saved data stays intact for recovery. */
 public final class EventRepository {
   interface Storage {
     String load();

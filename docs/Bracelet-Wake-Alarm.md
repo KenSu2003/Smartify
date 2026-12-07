@@ -2,7 +2,7 @@
 
 The bracelet stores one one-time alarm. Set it in **Alarms → Set bracelet alarm**. Saving synchronizes the bracelet clock, writes the selected time and checks the returned schedule. **Saved on bracelet** appears after confirmation.
 
-The alarm runs from the bracelet clock while the bracelet stays powered. Disconnecting the phone does not cancel it. The motor uses slow pulses: 300 ms on, 300 ms off, for five seconds. **Cancel bracelet alarm** removes the saved schedule.
+The alarm runs from the bracelet clock while the bracelet stays powered. Disconnecting the phone does not cancel it. Pattern version 3 turns the motor on for two seconds and leaves it off for the remaining three seconds of the alert. **Cancel bracelet alarm** removes the saved schedule.
 
 Power loss resets the clock. The schedule remains in flash, but it will not ring until time is synchronized. Reconnect and tap **Sync bracelet time**. A schedule that has already passed is cleared. An alarm that already started is not replayed.
 

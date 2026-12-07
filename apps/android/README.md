@@ -4,7 +4,7 @@ Smartify is a native Android app for bracelet connection, saved event history, a
 
 ## Install the APK
 
-Download the [archived debug APK](downloads/Smartify-Android.apk) and open it on an Android phone. Allow installation from the browser or file manager when Android asks. The minimum version is **Android 8.0 / API 26**. This is a development APK for team testing.
+Download the [November 17 debug APK](downloads/Smartify-Android.apk) and open it on an Android phone. Allow installation from the browser or file manager when Android asks. The minimum version is **Android 8.0 / API 26**. This is a development APK for team testing.
 
 With Android platform tools and USB debugging enabled, install from the repository root:
 

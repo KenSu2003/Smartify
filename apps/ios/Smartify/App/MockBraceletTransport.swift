@@ -2,7 +2,6 @@
 import Foundation
 import SmartifyCore
 
-/// Local simulated transport for Debug builds.
 @MainActor final class MockBraceletTransport: BraceletTransport {
     var onEvent: ((TransportEvent) -> Void)?
     private let id = UUID()
@@ -35,7 +34,6 @@ import SmartifyCore
     private var connected = false
     private var syncCount = 0
     private var phoneEnabled = false
-    var eventChannelAvailable: Bool { connected && !syncBusy && !settingsBusy && !masterBusy && !vibrationBusy && !wakeBusy }
     var keepsBackgroundConnection: Bool { connected && phoneEnabled }
     private let scenario: String
     private struct StoredPolicy: Codable {
@@ -55,6 +53,24 @@ import SmartifyCore
     private func savePolicy() {
         let policy=StoredPolicy(callsAllowed:callsAllowed,sourceMask:sourceMask,mutedApps:mutedApps,revision:policyRevision)
         if let data=try? JSONEncoder().encode(policy) { UserDefaults.standard.set(data,forKey:policyKey) }
+    }
+    var needsEventPolling: Bool { false }
+    var eventChannelAvailable: Bool { connected && !syncBusy && !settingsBusy && !masterBusy && !vibrationBusy && !wakeBusy }
+    private var resumeAfterBackground = false
+    private var liveEventArrived = false
+    private var eventWork: Task<Void,Never>?
+    func resume() {
+        if resumeAfterBackground {
+            resumeAfterBackground = false
+            connect(id)
+        }
+    }
+    func suspend() {
+        if !keepsBackgroundConnection {
+            let shouldResume = connected
+            disconnect()
+            resumeAfterBackground = shouldResume
+        }
     }
     func scan() {
         connected = false; cancelSettings()
@@ -83,7 +99,7 @@ import SmartifyCore
         }
     }
     private func publishInfo() {
-        let bytes: [UInt8] = [1,3,0x78,0x56,0x34,0x12,1,2,3,4,5,6,7,8,scenario == "legacy" ? 2 : 6,0,scenario == "legacy" ? 1 : 2,phoneEnabled ? 4 : 2,0,0]
+        let bytes: [UInt8] = [1,3,scenario == "live-events" ? 0x79 : 0x78,0x56,0x34,0x12,1,2,3,4,5,6,7,8,scenario == "legacy" ? 2 : 6,0,scenario == "legacy" ? 1 : 2,phoneEnabled ? 4 : 2,0,0]
         publishPhoneStatus()
         do { onEvent?(.ready(try DeviceInfo.decode(Data(bytes)), "Smartify Bracelet", scenario != "legacy")) }
         catch { onEvent?(.status(.idle, error.localizedDescription)) }
@@ -118,13 +134,13 @@ import SmartifyCore
         later(after: duration) {
             if self.scenario == "sync-failure" { self.disconnect(); return }
             do {
-                let hasEvents = true
-                let header: [UInt8] = [1,hasEvents ? 2 : 0,7,0,0,0,1,2,3,4,5,6,7,8,hasEvents ? 3 : 0,0,hasEvents ? 3 : 0,0,0,0]
+                let count: UInt8 = self.liveEventArrived ? 4 : 3
+                let header: [UInt8] = [1,2,7,0,0,0,1,2,3,4,5,6,7,8,count,0,count,0,0,0]
                 let snapshot=try SyncSnapshot.decode(Data(header),requestID:7,boot:0x0807060504030201)
                 var events: [BraceletEvent]=[]
-                if hasEvents {
-                    for sequence: UInt8 in 1...3 {
-                        let kind: UInt8 = self.scenario == "conflicting-events" && round > 1 && sequence == 3 ? 2 : (sequence == 3 ? 1 : 3)
+                do {
+                    for sequence: UInt8 in 1...count {
+                        let kind: UInt8 = self.scenario == "conflicting-events" && round > 1 && sequence == 3 ? 2 : (sequence == 4 ? 2 : sequence == 3 ? 1 : 3)
                         let bytes: [UInt8] = [1,kind,1,0,sequence,0,0,0,0x34,0x12,0,0,(4-sequence)*30,0,0,0,sequence,0,0,0]
                         events.append(try BraceletEvent.decode(Data(bytes)))
                     }
@@ -132,13 +148,25 @@ import SmartifyCore
                 self.syncBusy=false; self.synced=true
                 self.onEvent?(.synchronized(snapshot,events,Date()))
                 self.settingsSnapshotPending=true; self.startSettingsSnapshot()
+                if self.scenario == "live-events" && !self.liveEventArrived && self.eventWork == nil {
+                    self.eventWork=Task { @MainActor [weak self] in
+                        do { try await Task.sleep(for:.seconds(2)) } catch { return }
+                        guard let self, self.connected else { return }
+                        self.liveEventArrived=true
+                        self.onEvent?(.eventsChanged)
+                    }
+                }
             } catch { self.onEvent?(.status(.idle,error.localizedDescription)) }
         }
     }
     func refresh() {
         guard connected, !settingsBusy, !syncBusy, !masterBusy, !vibrationBusy, !wakeBusy else { return }
         settingsFailed=false; settingsSnapshotPending=true
-        publishInfo()
+        onEvent?(.refreshing(true))
+        later {
+            self.onEvent?(.eventsChanged)
+            self.onEvent?(.refreshing(false))
+        }
     }
     func write(_ data: Data) {
         if scenario == "prototype" {
@@ -208,7 +236,9 @@ import SmartifyCore
             self.startSettingsSnapshot()
         }
     }
+    func invalidateSession() { disconnect() }
     func disconnect() {
+        eventWork?.cancel(); eventWork=nil; resumeAfterBackground=false
         wakeWork?.cancel(); wakeBusy=false
 
         work?.cancel(); connected = false; cancelSettings()
@@ -232,7 +262,6 @@ import SmartifyCore
         }
         if request == .snapshot { settingsSnapshotPending=false }
         settingsFailed=false; settingsBusy=true; onEvent?(.alertSettingsBusy(true))
-        // Settings have their own job so publishing a catalog cannot cancel connection or event sync work.
         settingsWork=Task { @MainActor [weak self] in
             do { try await Task.sleep(for:.milliseconds(250)) } catch { return }
             guard let self, !Task.isCancelled, self.connected else { return }

@@ -33,7 +33,7 @@ int main() {
  phone=smartify::PhoneLink(true,true); phoneBond.load();
  ancs.handlers(onPhoneNotification,onPhoneServiceChanged,onPhoneData);
  openSetup(); BLE.linked=true; onConnect(BLEDevice{});
- control(true); assert(!phoneMode); // Unencrypted writes cannot opt in.
+ control(true); assert(!phoneMode);
  uint8_t addr[6]={1,2,3,4,5,6},irk[16]={1},ltk[16]={2};
  assert(storePhoneIRK(addr,irk)); assert(storePhoneLTK(addr,ltk)); BLE.encrypted=true;
  control(true,19); assert(!phoneMode);
@@ -63,9 +63,9 @@ int main() {
  const auto acceptedBeforeDiscovery=ancs.notifications.accepted();
  duringDiscovery=[] { notification(77,1); };
  loop(); duringDiscovery=nullptr;
- assert(ancs.notifications.accepted()==acceptedBeforeDiscovery); // The invalidated source cannot start another call.
+ assert(ancs.notifications.accepted()==acceptedBeforeDiscovery);
  assert(BLE.discoveries==2 && phoneStatusCharacteristic.data[1]==3);
- testNow=1200; notification(6,1); assert(!motorWasOn); // Rediscovery retains duplicate IDs.
+ testNow=1200; notification(6,1); assert(!motorWasOn);
  BLE.linked=false; onDisconnect(BLEDevice{}); loop();
  assert(BLE.advertising && phone.mode()==smartify::Mode::phone && !motorWasOn);
  BLE.linked=true; assert(getPhoneLTK(addr,ltk)); onConnect(BLEDevice{}); loop();
@@ -80,7 +80,7 @@ int main() {
  loop(); assert(motorWasOn && ancs.notifications.accepted()==beforeEcho+1);
  testNow+=6000; loop(); notification(112,6);
  fakeControl->onWrite=[](const uint8_t* b,size_t) {
-   notification(113,1); assert(!motorWasOn); // ATT write callbacks defer I2C output.
+   notification(113,1); assert(!motorWasOn);
    appIdentity(b[1],"com.apple.MobileSMS");
  };
  loop(); assert(motorWasOn && ancs.notifications.activeUID()==113);
@@ -89,7 +89,6 @@ int main() {
  fakeControl->onWrite=[](const uint8_t* b,size_t) { control(false); appIdentity(b[1],"com.apple.MobileSMS"); };
  loop(); assert(!motorWasOn && !phoneMode);
 
- // Persisting a disabled call source cancels its current vibration before flash.
  control(true);loop();testNow+=6000;
  notification(120,1);assert(ancs.notifications.activeCall());
  uint8_t policyCommand[20]={1,4,1,0,0,0,0};
@@ -97,7 +96,6 @@ int main() {
  assert(!motorWasOn && alertStatusCharacteristic.data[6]==7);
  loop();assert(alertStatusCharacteristic.data[6]==0 && !ancs.settings.callsAllowed());
  notification(121,1);assert(!motorWasOn);
- // App rules remain independent of calls, and source identity cancels only its own alert.
  testNow+=6000;notification(122,6);
  fakeControl->onWrite=[](const uint8_t* b,size_t) { if(b[0]==0)appIdentity(b[1],"com.apple.MobileSMS"); };
  loop();assert(motorWasOn);
@@ -108,10 +106,8 @@ int main() {
  uint8_t save[20]={1,7,5};policy(save);assert(!motorWasOn && alertStatusCharacteristic.data[6]==7);
  loop();assert(!ancs.settings.allowed("com.apple.MobileSMS") && alertStatusCharacteristic.data[6]==0);
  testNow+=6000;notification(123,6);loop();assert(!motorWasOn);
- // A removed UID cannot start after its delayed identity response.
  ancs.appFilter.reset();testNow+=6000;notification(124,6);notification(124,6,2);loop();assert(!motorWasOn);
 
- // The pinned library must never truncate a long name command and report success.
  ancs.appFilter.reset();testNow+=6000;notification(125,6);ATT.negotiatedMtu=23;
  fakeControl->onWrite=[](const uint8_t* b,size_t){assert(b[0]==0);appIdentity(b[1],"com.example.NewApp");};
  loop();assert(ancs.notifications.activeUID()==125);testNow+=1500;loop();ATT.negotiatedMtu=247;

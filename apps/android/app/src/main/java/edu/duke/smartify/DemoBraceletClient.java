@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** A separate, persistent simulation. It never opens Bluetooth or forwards notifications. */
 public final class DemoBraceletClient extends BraceletClient {
   private static final long DEVICE = 0x12345678L, BOOT = 20261021L;
   private final SharedPreferences preferences;
@@ -271,12 +270,10 @@ public final class DemoBraceletClient extends BraceletClient {
 
   @Override
   public void relayEvent(int kind, long uid) {
-    /* System notifications stay out of Demo mode. */
   }
 
   @Override
   public void removeRelayEvent(int kind, long uid) {
-    /* System notifications stay out of Demo mode. */
   }
 
   public void simulateNotification(int kind) {

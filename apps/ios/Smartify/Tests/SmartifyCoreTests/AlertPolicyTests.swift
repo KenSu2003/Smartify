@@ -8,7 +8,7 @@ final class AlertPolicyTests: XCTestCase {
         return value
     }
     func testNextWeekdaySkipsWeekendAndPastTime() throws {
-        let friday = Date(timeIntervalSince1970: 1792767600) // Friday, October 23, 2026 at 15:00 UTC.
+        let friday = Date(timeIntervalSince1970: 1792767600)
         let alarm = AlarmRecord(hour: 7, minute: 30, repeatRule: .weekdays)
         let next = try XCTUnwrap(alarm.nextDate(after: friday, calendar: calendar))
         XCTAssertEqual(calendar.component(.weekday, from: next), 2)

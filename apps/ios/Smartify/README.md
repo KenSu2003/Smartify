@@ -7,11 +7,11 @@ An English SwiftUI foundation for the team's screenless bracelet. It preserves t
 1. Open `Smartify.xcodeproj` in Xcode. Select the **Smartify** scheme and an iPhone destination. Deployment target: iOS 17 or later; this project was built with Xcode 27.1.
 2. For a physical iPhone, select your development team in **Signing & Capabilities** and enable Developer Mode on the phone. Install and test the signed app on your team’s iPhone.
 3. Run. Welcome closes automatically after 2.5 seconds; tap to continue sooner. Real-device mode is the default. Open **Bracelet → Scan for bracelet**, select the bracelet, then tap **Test vibration**. Device ID, mode, protocol and pattern version are in **Bracelet → Device details**.
-4. Build the [bracelet firmware](../../../firmware/bracelet/README.md) for device information, event sync, and phone alerts. Open its phone window with serial `setup`.
+4. Build the [bracelet firmware](../../../firmware/bracelet/README.md) for device information, event sync, and phone alerts.
 
 For development testing, add `--developer-tools` to the Debug scheme’s launch arguments, then open **Home → Settings → Demo mode**. Use `--simulate-bracelet` to start a test directly in simulation. Return to **Bracelet**, scan, connect and test. Debug simulation uses a local mock transport. Release builds use the real BLE transport.
 
-The app accepts pattern versions 1 and 2. **Test vibration** sends value 2: medium for five seconds on version 2, or the original short doorbell preview on version 1. `PreviewTransaction.begin(..., pattern:)` also supports `.slow` and `.fast` on version 2. The UI retains one test button.
+The app accepts bracelet pattern versions 1–3. **Test vibration** sends value 2. On version 3 this plays the paired doorbell rhythm. Use **Home → Settings → Sensor temperature** to set a separate sensor’s heat threshold. The [sensor guide](../../../firmware/sensor_module/README.md) describes pairing, saving and readback.
 
 The standalone prototype appears as **Prototype bracelet**. The app reads its vibration-code characteristic, then sends the one-byte medium command. **Command sent** means the Bluetooth write was acknowledged; check the motor for vibration. Disconnect sends code 0 to stop. Device information, event sync and phone notifications require the unified firmware. Saved history is retained and returns after the prototype disconnects.
 
@@ -38,6 +38,7 @@ Drag the model to rotate it and pinch to zoom. A gesture that starts on the mode
 |---|---|
 | `Sources/SmartifyCore` | Packet validation and command transaction state |
 | `App/CoreBluetoothTransport.swift` | Main-queue Core Bluetooth lifecycle |
+| `App/TemperatureView.swift`, `TemperatureStore.swift`, `TemperatureTransport.swift` | Threshold editor, verified saves, live readings and Bluetooth communication with the sensor |
 | `App/BraceletStore.swift` | Observable session and one-command gate |
 | `App/AlarmStore.swift` | iOS 26 system alarm scheduling, saved records and foreground vibration requests |
 | `App/NotificationStore.swift` | Local notification permission, fresh-event delivery and History navigation |

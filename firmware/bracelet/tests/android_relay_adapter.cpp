@@ -1,4 +1,3 @@
-// Exercise the production BLE adapter; the doubles replace radio, flash and I2C.
 #include "../bracelet.ino"
 #include <cstdio>
 #include <cstdlib>
@@ -70,12 +69,11 @@ int main(int argc,char** argv){
  openSetup();BLE.linked=true;onConnect(BLEDevice{});
  CHECK(send(1,1)[6]==4 && !phoneMode);CHECK(!phoneBond.pending());
  CHECK(storePhoneIRK(address,irk) && storePhoneLTK(address,ltk));BLE.encrypted=true;
- // An authenticated newly paired phone can enable while its first bond is queued.
  CHECK(send(1,1)[6]==5);reply(1,1,5,false,0,0);CHECK(!phoneBond.enabled() && !motorWasOn);
  CHECK(send(1,1)[6]==5);CHECK(send(3,2,1,10)[6]==2);CHECK(!motorWasOn);
  phoneBond.flush(true);CHECK(phoneBond.pending());loop();reply(1,1,0,true,0,0);
  CHECK(phoneBond.enabled() && phoneMode && phone.mode()==smartify::Mode::phone && BLE.discoveries==0);
- CHECK(send(1,1)[6]==0); // Completion replaces the cached Pending result.
+ CHECK(send(1,1)[6]==0);
  CHECK(send(3,3,2,10)[6]==0);reply(3,3,0,true,1,0);CHECK(motorWasOn);
  const auto ordinary=send(3,3,2,10);reply(3,3,0,true,1,0);CHECK(send(3,3,1,10)[6]==1);
  CHECK(send(3,4,2,10)[6]==0);reply(3,4,0,true,1,1);
@@ -86,21 +84,17 @@ int main(int argc,char** argv){
  CHECK(send(3,10,1,12)[6]==0 && !motorWasOn);
  CHECK(send(3,11,2,14)[6]==0 && !motorWasOn);testNow+=6000;loop();
  CHECK(send(3,12,2,15)[6]==0 && motorWasOn);
- // Household ownership cancels relay playback and prevents queued replay.
  BLEDevice sensor;sensor.advertised=smartify::SensorPacket{1,42,9,1}.encode();sensor.advertisedSize=24;
  onSensorDiscovered(sensor);receiveSensorEvent();CHECK(household.active() && motorOwner==2);
  const uint32_t before=u32(relay->value()+8);send(3,13,1,16);CHECK(u32(relay->value()+8)==before);
  testNow+=11000;loop();CHECK(!household.active() && !motorWasOn);
  send(3,14,1,16);CHECK(!motorWasOn);
- // iPhone control cannot steal an Android session.
  uint8_t ios[20]={1,0};phoneControlCharacteristic.writeValue(ios,20);onPhoneControl(BLEDevice{},phoneControlCharacteristic);
  CHECK(phoneBond.enabled() && phoneMode);loop();CHECK(BLE.discoveries==0);
  send(3,15,1,17);CHECK(motorWasOn);
- // Firmware call policy applies to relay calls and cancels before flash.
  uint8_t policy[20]={1,4,1,0,0,0,0};alertControlCharacteristic.writeValue(policy,20);onAlertControl(BLEDevice{},alertControlCharacteristic);
  CHECK(!motorWasOn);loop();CHECK(!ancs.settings.callsAllowed());send(3,16,1,18);CHECK(!motorWasOn);
  testNow+=6000;send(3,17,2,19);CHECK(motorWasOn);
- // Disable stops immediately but stays Pending until the bond record is durable.
  CHECK(send(2,18)[6]==5 && !motorWasOn);CHECK(phoneBond.enabled());flashFails=true;loop();flashFails=false;
  CHECK(relay->value()[6]==3 && !relay->value()[7] && phoneBond.enabled());CHECK(send(2,18)[6]==3);
  CHECK(send(2,19)[6]==5);loop();CHECK(relay->value()[6]==0 && !phoneBond.enabled() && !phoneMode);
@@ -108,7 +102,6 @@ int main(int argc,char** argv){
  motorReady=false;CHECK(send(1,21)[6]==6);motorReady=true;
  CHECK(send(1,22)[6]==5);flashFails=true;loop();flashFails=false;CHECK(relay->value()[6]==3 && !relay->value()[7]);
  CHECK(send(1,23)[6]==5);loop();CHECK(relay->value()[6]==0 && phoneBond.enabled());
- // Wire validation consumes a new ID but never starts an alert.
  uint32_t id=24;auto invalid=packet(3,id++,2,99);invalid[0]=2;CHECK(write(invalid.data(),20)[6]==1);
  invalid=packet(3,id++,3,99);CHECK(write(invalid.data(),20)[6]==1);
  invalid=packet(3,id++,2,0);CHECK(write(invalid.data(),20)[6]==1);
@@ -117,10 +110,9 @@ int main(int argc,char** argv){
  CHECK(send(99,id++)[6]==6);CHECK(send(1,0)[6]==1);
  invalid=packet(3,id++,2,99);CHECK(write(invalid.data(),19)[6]==1);
  uint8_t oversized[21]={1,3};CHECK(write(oversized,21)[6]==1);
- CHECK(send(3,3,2,10)[6]==1); // Request 3 was evicted; it cannot run again.
+ CHECK(send(3,3,2,10)[6]==1);
  BLE.encrypted=false;CHECK(send(3,id,2,99)[6]==4);BLE.encrypted=true;testNow+=6000;
  CHECK(send(3,id++,2,99)[6]==0 && motorWasOn);
- // Exact retry returns the original counters even after later notifications.
  const auto last=send(4,id,2,99);CHECK(!motorWasOn);CHECK(send(4,id,2,99)==last);++id;
  (void)ordinary;
  disconnect();CHECK(BLE.advertising && BLE.pairable==NO && !motorWasOn);

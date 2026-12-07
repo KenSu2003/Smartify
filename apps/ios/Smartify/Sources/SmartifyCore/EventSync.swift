@@ -122,7 +122,7 @@ public struct SyncTransaction {
         return Data(b)
     }
 }
-private func syncRead(_ b:[UInt8],_ offset:Int,_ count:Int) -> UInt64 {
+func syncRead(_ b:[UInt8],_ offset:Int,_ count:Int) -> UInt64 {
     (0..<count).reduce(0) { $0 | UInt64(b[offset+$1]) << (8*$1) }
 }
 private func syncPut(_ b:inout [UInt8],_ offset:Int,_ value:UInt64,_ count:Int) {

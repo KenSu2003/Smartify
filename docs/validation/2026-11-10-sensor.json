@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-10",
+  "sensor_source": "FF0E0E13",
+  "phone": "iPhone 16",
+  "app_configuration": "Release",
+  "physical_checks": {
+    "save_65_celsius": "passed; persisted revision 1",
+    "sensor_restart_retains_65_celsius": "passed; independent USB status",
+    "iphone_reads_65_after_restart": "passed",
+    "restore_60_celsius": "passed; persisted revision 2; alerts enabled",
+    "final_app_install": "passed",
+    "final_app_launch": "passed",
+    "hot_object_accuracy": "not tested",
+    "temperature_to_bracelet_alert": "not tested; user confirmed bracelet not nearby",
+    "room_temperature_threshold_trigger": "passed; iPhone saved 20.0 C, revision 3; sensor measured approximately 23 C and reported temperature event/code 002",
+    "room_temperature_alert_reset": "passed; iPhone restored 60.0 C, revision 4; sensor returned to idle code 000",
+    "simplified_temperature_install": "final icon-alignment Release installed successfully on the reconnected iPhone",
+    "simplified_temperature_launch": "installed; automatic launch unavailable"
+  },
+  "current_sensor_settings": {
+    "threshold_celsius": 60,
+    "alerts_enabled": true,
+    "revision": 4,
+    "persisted": true
+  }
+}

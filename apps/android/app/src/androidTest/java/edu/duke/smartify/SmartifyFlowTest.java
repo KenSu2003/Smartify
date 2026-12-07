@@ -85,7 +85,14 @@ public class SmartifyFlowTest {
       SystemClock.sleep(3000);
       onView(withText("Connect bracelet  ›")).perform(click());
       onView(withText("Scan for bracelet")).perform(click());
-      await(() -> !app.client.snapshot().nearby.isEmpty());
+      // The client can publish a scan result one frame before the row is rendered.
+      android.view.View[] root = new android.view.View[1];
+      scenario.onActivity(activity -> root[0] = activity.getWindow().getDecorView());
+      await(() -> {
+        java.util.ArrayList<android.view.View> matches = new java.util.ArrayList<>();
+        root[0].findViewsWithText(matches, "Smartify Demo Bracelet", android.view.View.FIND_VIEWS_WITH_TEXT);
+        return matches.stream().anyMatch(android.view.View::isShown);
+      });
       onView(withText("Smartify Demo Bracelet")).perform(click());
       await(() -> app.client.snapshot().ready && !app.client.snapshot().busy);
       SystemClock.sleep(1000);
@@ -133,6 +140,218 @@ public class SmartifyFlowTest {
       onView(withText("Tap Scan for bracelet")).check(matches(isDisplayed()));
       onView(withContentDescription("Bracelet")).perform(click());
       onView(withContentDescription("Scan for bracelet")).check(matches(isClickable()));
+    }
+  }
+
+  @Test
+  public void nestedBackRestoresTheOpeningTabAfterRecreation() {
+    try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+      awaitWelcomeDismissal(scenario);
+      onView(withContentDescription("History")).perform(click());
+      onView(withContentDescription("Settings")).perform(click());
+      onView(withText("Voice control")).perform(click());
+      scenario.recreate();
+      awaitWelcomeDismissal(scenario);
+      androidx.test.espresso.Espresso.pressBack();
+      onView(withText("Show welcome")).check(matches(isDisplayed()));
+      androidx.test.espresso.Espresso.pressBack();
+      onView(org.hamcrest.Matchers.allOf(withText("History"), hasSibling(withContentDescription("Settings"))))
+          .check(matches(isDisplayed()));
+    }
+  }
+
+  @Test
+  public void backgroundUpdatesPreserveFocusedControlAndScrollPosition() {
+    android.content.Intent intent = new android.content.Intent(app, MainActivity.class)
+        .putExtra("route", "Bracelet alerts");
+    try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(intent)) {
+      awaitWelcomeDismissal(scenario);
+      onView(withText("WhatsApp")).perform(scrollTo());
+      android.view.View[] focused = new android.view.View[1];
+      android.widget.ScrollView[] scroll = new android.widget.ScrollView[1];
+      int[] offset = new int[1];
+      onView(withText("WhatsApp")).check((v, error) -> {
+        if (error != null) throw error;
+        focused[0] = v;
+        v.setFocusableInTouchMode(true);
+        assertTrue(v.requestFocus());
+        android.view.ViewParent ancestor = v.getParent();
+        while (!(ancestor instanceof android.widget.ScrollView)) ancestor = ancestor.getParent();
+        scroll[0] = (android.widget.ScrollView) ancestor;
+        offset[0] = scroll[0].getScrollY();
+        assertTrue(offset[0] > 0);
+      });
+      android.widget.Switch[] doorbell = new android.widget.Switch[1];
+      onView(withText("Doorbell")).check((v, error) -> {
+        if (error != null) throw error;
+        doorbell[0] = (android.widget.Switch) v;
+      });
+      main(() -> {
+        app.setSources(0);
+        for (int i = 0; i < 5; i++) app.changed();
+      });
+      await(() -> !doorbell[0].isChecked());
+      onView(withText("WhatsApp")).check((v, error) -> {
+        if (error != null) throw error;
+        assertSame(focused[0], v);
+        assertTrue(v.isFocused());
+        assertEquals(offset[0], scroll[0].getScrollY());
+      });
+    }
+  }
+
+  @Test
+  public void newHistoryKeepsTheVisibleEventInPlace() {
+    BraceletClient.Snapshot snapshot = app.client.snapshot();
+    java.util.List<EventRepository.Event> original = snapshot.events;
+    java.util.List<EventRepository.Event> events = new java.util.ArrayList<>();
+    for (int n = 20; n > 0; n--)
+      events.add(new EventRepository.Event(1, 1, n, 1, n, n == 10 ? 2 : 1, 1, n * 60000L));
+    main(() -> snapshot.events = events);
+    android.content.Intent intent = new android.content.Intent(app, MainActivity.class)
+        .putExtra("route", "History");
+    try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(intent)) {
+      awaitWelcomeDismissal(scenario);
+      onView(withText("Fire alarm")).perform(scrollTo());
+      android.view.View[] anchor = new android.view.View[1];
+      int[] before = new int[2];
+      onView(withText("Fire alarm")).check((v, error) -> {
+        if (error != null) throw error;
+        anchor[0] = v;
+        v.getLocationOnScreen(before);
+      });
+      main(() -> {
+        java.util.List<EventRepository.Event> updated = new java.util.ArrayList<>(events);
+        updated.add(0, new EventRepository.Event(1, 1, 21, 1, 21, 3, 1, 1260000));
+        snapshot.events = updated;
+        app.changed();
+      });
+      await(() -> {
+        java.util.ArrayList<android.view.View> matches = new java.util.ArrayList<>();
+        anchor[0].getRootView().findViewsWithText(matches, "Sound detected", android.view.View.FIND_VIEWS_WITH_TEXT);
+        return !matches.isEmpty() && matches.get(0).getHeight() > 0;
+      });
+      onView(withText("Fire alarm")).check((v, error) -> {
+        if (error != null) throw error;
+        int[] after = new int[2];
+        v.getLocationOnScreen(after);
+        assertSame(anchor[0], v);
+        assertEquals(before[1], after[1]);
+      });
+    } finally {
+      main(() -> snapshot.events = original);
+    }
+  }
+
+  @Test
+  public void alarmEntryShowsTheSavedRegistrationAndBypassesWelcome() {
+    AlarmScheduler.Entry entry = new AlarmScheduler.Entry(278451, 7, 45, "Permission check", true, false);
+    main(() -> AlarmScheduler.save(app, entry));
+    try {
+      AlarmScheduler.Access access = AlarmScheduler.access(app);
+      AlarmScheduler.Entry saved = AlarmScheduler.entries(app).stream()
+          .filter(e -> e.id == entry.id).findFirst().get();
+      assertEquals(access.exact, saved.scheduledAt > 0);
+      String expected = "Once · " + (!access.exact ? "Allow exact alarms"
+          : !access.notifications ? "Allow notifications" : !access.channel ? "Enable alarm notifications"
+          : "Scheduled");
+      android.content.Intent intent = new android.content.Intent(app, MainActivity.class)
+          .putExtra("notificationEntry", true).putExtra("route", "Alarms");
+      try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(intent)) {
+        onView(withContentDescription("Continue")).check(doesNotExist());
+        onView(withContentDescription("Permission check, " + expected)).check(matches(isDisplayed()));
+      }
+    } finally {
+      main(() -> AlarmScheduler.delete(app, entry));
+    }
+  }
+
+  @Test
+  public void recentAndForegroundAlarmsBypassWelcomeOnce() {
+    main(app::phoneAlarmRang);
+    android.content.Intent intent = new android.content.Intent(app, MainActivity.class)
+        .putExtra("route", "Settings");
+    try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(intent)) {
+      onView(withContentDescription("Continue")).check(doesNotExist());
+      onView(withText("Show welcome")).perform(click());
+      onView(withContentDescription("Continue")).check(matches(isDisplayed()));
+      AlarmScheduler.Entry alarm = new AlarmScheduler.Entry(278454, 7, 0, "Welcome check", true, false);
+      AlarmScheduler.Access access = AlarmScheduler.access(app);
+      try {
+        main(() -> {
+          AlarmScheduler.save(app, alarm);
+          AlarmScheduler.fire(app, alarm.id, alarm.scheduledAt);
+        });
+        if (access.notifications && access.channel) awaitWelcomeDismissal(scenario);
+        else {
+          onView(withContentDescription("Continue")).check(matches(isDisplayed()));
+          onView(withContentDescription("Continue")).perform(click());
+          awaitWelcomeDismissal(scenario);
+        }
+      } finally {
+        main(() -> {
+          AlarmScheduler.delete(app, alarm);
+          app.getSystemService(android.app.NotificationManager.class).cancel(1000 + alarm.id);
+        });
+      }
+      onView(withText("Show welcome")).check(matches(isDisplayed()));
+      onView(withText("Show welcome")).perform(click());
+      onView(withContentDescription("Continue")).check(matches(isDisplayed()));
+    }
+  }
+
+  @Test
+  public void warmNotificationClosesTheAlarmEditorAndOpensBracelet() {
+    android.content.Intent intent = new android.content.Intent(app, MainActivity.class)
+        .putExtra("route", "Alarms").putExtra("notificationEntry", true);
+    try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(intent)) {
+      onView(withText("Add alarm")).perform(click());
+      onView(withHint("Label")).check(matches(isDisplayed()));
+      scenario.onActivity(activity -> activity.startActivity(
+          new android.content.Intent(activity, MainActivity.class)
+              .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+              .putExtra("route", "Bracelet").putExtra("notificationEntry", true)));
+      onView(withContentDescription("Device details")).check(matches(isDisplayed()));
+      onView(withHint("Label")).check(doesNotExist());
+      onView(withContentDescription("Continue")).check(doesNotExist());
+    }
+  }
+
+  @Test
+  public void reopeningRestoresAnAlarmRemovedByAndroid() throws org.json.JSONException {
+    java.util.Calendar soon = java.util.Calendar.getInstance();
+    soon.add(java.util.Calendar.MINUTE, 2);
+    AlarmScheduler.Entry entry = new AlarmScheduler.Entry(278453,
+        soon.get(java.util.Calendar.HOUR_OF_DAY), soon.get(java.util.Calendar.MINUTE),
+        "Restored reminder", true, false);
+    android.app.AlarmManager manager = app.getSystemService(android.app.AlarmManager.class);
+    android.app.AlarmManager.AlarmClockInfo prior = manager.getNextAlarmClock();
+    try {
+      main(() -> AlarmScheduler.save(app, entry));
+      android.content.Intent fire = new android.content.Intent(app, AlarmReceiver.class)
+          .setAction("edu.duke.smartify.ALARM").putExtra("id", entry.id);
+      android.app.PendingIntent pending = android.app.PendingIntent.getBroadcast(app, entry.id, fire,
+          android.app.PendingIntent.FLAG_NO_CREATE | android.app.PendingIntent.FLAG_IMMUTABLE);
+      if (pending != null) manager.cancel(pending);
+      main(() -> AlarmScheduler.restore(app, true));
+      if (entry.scheduledAt > 0 && (prior == null || prior.getTriggerTime() >= entry.scheduledAt))
+        assertEquals(entry.scheduledAt, manager.getNextAlarmClock().getTriggerTime());
+      org.json.JSONArray records = new org.json.JSONArray(app.preferences.getString("alarms", "[]"));
+      for (int i = 0; i < records.length(); i++) {
+        org.json.JSONObject record = records.getJSONObject(i);
+        if (record.getInt("id") == entry.id) record.put("scheduledAt", 1L);
+      }
+      app.preferences.edit().putString("alarms", records.toString()).commit();
+      main(() -> AlarmScheduler.restore(app, true));
+      AlarmScheduler.Entry restored = AlarmScheduler.entries(app).stream()
+          .filter(e -> e.id == entry.id).findFirst().get();
+      if (AlarmScheduler.access(app).exact) {
+        assertTrue(restored.scheduledAt > System.currentTimeMillis());
+        if (prior == null || prior.getTriggerTime() >= restored.scheduledAt)
+          assertEquals(restored.scheduledAt, manager.getNextAlarmClock().getTriggerTime());
+      } else assertEquals(0, restored.scheduledAt);
+    } finally {
+      main(() -> AlarmScheduler.delete(app, entry));
     }
   }
 
@@ -271,6 +490,20 @@ public class SmartifyFlowTest {
   }
 
   @Test
+  public void staleAlarmBroadcastCannotDisableAnEditedAlarm() {
+    AlarmScheduler.Entry entry = new AlarmScheduler.Entry(278452, 9, 0, "Edited reminder", true, false);
+    try {
+      main(() -> {
+        AlarmScheduler.save(app, entry);
+        AlarmScheduler.fire(app, entry.id, entry.scheduledAt - 1);
+      });
+      assertTrue(AlarmScheduler.entries(app).stream().anyMatch(e -> e.id == entry.id && e.enabled));
+    } finally {
+      main(() -> AlarmScheduler.delete(app, entry));
+    }
+  }
+
+  @Test
   public void welcomePreservesCurrentPage() {
     connect();
     main(() -> app.client.disconnect());
@@ -280,7 +513,6 @@ public class SmartifyFlowTest {
       java.util.concurrent.atomic.AtomicBoolean sawWelcome = new java.util.concurrent.atomic.AtomicBoolean();
       androidx.test.runner.lifecycle.ActivityLifecycleCallback callback = (activity, stage) -> {
         if (!(activity instanceof MainActivity) || stage != androidx.test.runner.lifecycle.Stage.STARTED) return;
-        // Capture entry at onStart; test-driver idling can outlast the 2.5-second overlay.
         java.util.ArrayList<android.view.View> credits = new java.util.ArrayList<>();
         activity.getWindow().getDecorView().findViewsWithText(
             credits, "Ken Su", android.view.View.FIND_VIEWS_WITH_TEXT);

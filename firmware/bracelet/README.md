@@ -67,19 +67,19 @@ An unsupported characteristic layout shows **Firmware update needed** with a lin
 
 ## Patterns and interface
 
-| Command value | Rhythm | Period | Trigger window |
-|---:|---|---:|---:|
-| 1 | Slow | 600 ms | First 300 ms of each cycle |
-| 2 | Medium | 300 ms | First 150 ms of each cycle |
-| 3 | Fast | 150 ms | First 75 ms of each cycle |
+| Preview | Event | Repeating sequence (on / off, ms) | Duration |
+| --- | --- | --- | --- |
+| 1 | Sound | 1000 / 500 / 250 / 1250 | 5 s |
+| 2 | Doorbell | 250 / 350 / 250 / 1650 | 5 s |
+| 3 | Fire | 450 / 250 / 450 / 250 / 450 / 650 | 5 s |
 
-Each pattern ends at five seconds. All use ERM, library 1, effect 14. The driver keeps the existing initialization values; the hardware team should measure the waveform and confirm drive voltage for the installed motor.
+These timings specify the motor commands. The installed motor determines the physical waveform. [Pattern definitions](HapticPatterns.h)
 
-DeviceInfo reports protocol version 1 and pattern version 2. The original eight characteristics use the existing [20-byte contracts](../../apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md). Write commands to `19B20002`, then read or subscribe to Result at `19B20003`. `19B20001` is read-only DeviceInfo. This sketch uses these packets; the standalone prototype keeps its one-byte interface. Three additional encrypted characteristics provide [bracelet alert settings](../../docs/Bracelet-Alert-Settings.md).
+DeviceInfo reports protocol version 1 and pattern version 3. The original eight characteristics use the existing [20-byte contracts](../../apps/ios/Smartify/Docs/Bracelet-BLE-Interface.md). Write commands to `19B20002`, then read or subscribe to Result at `19B20003`. `19B20001` is read-only DeviceInfo. This sketch uses these packets; the standalone prototype keeps its one-byte interface. Three additional encrypted characteristics provide [bracelet alert settings](../../docs/Bracelet-Alert-Settings.md).
 
 An active pattern returns BUSY for a new preview. Identical request IDs return their cached result. Disconnect stops phone playback; household playback continues. Event sync can run during playback and does not change its duration. Manual previews do not create household events.
 
-The receiver starts scanning at boot. A fresh board reports an empty history and its scan state. Doorbell, sound and fire events use medium, slow and fast respectively. See [node builds, packet format and hardware checks](../../docs/Household-Alerts.md).
+The receiver starts scanning at boot. A fresh board reports an empty history and its scan state. Doorbell, sound and fire events use patterns 2, 1 and 3 respectively. See [node builds, packet format and hardware checks](../../docs/Household-Alerts.md).
 
 Use the [bench guide](../../docs/Bench-Guide.md) to test all three patterns, packet handling, event sync and disconnect timing.
 

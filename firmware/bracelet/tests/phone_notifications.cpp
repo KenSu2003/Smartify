@@ -14,16 +14,16 @@ int main() {
   PhoneNotifications n; send(n,1,1,0); CHECK(!n.active());
   n.beginSession(); n.setEnabled(true);
   send(n,1,6,0); CHECK(n.active() && n.motorOn() && n.accepted()==1);
-  n.tick(300); CHECK(!n.motorOn()); n.tick(600); CHECK(n.motorOn());
+  n.tick(300); CHECK(!n.motorOn()); n.tick(600); CHECK(!n.motorOn());
   send(n,1,6,601); CHECK(n.accepted()==1);
   send(n,2,1,700); CHECK(n.activeUID()==2 && n.accepted()==2);
-  n.tick(850); CHECK(!n.motorOn()); n.tick(1000); CHECK(n.motorOn());
+  n.tick(850); CHECK(n.motorOn()); n.tick(1000); CHECK(n.motorOn());
   send(n,3,4,1010); CHECK(n.activeUID()==2);
   send(n,2,1,1020,2); CHECK(!n.active());
   send(n,2,1,1030); CHECK(!n.active());
   send(n,4,1,1040,1); CHECK(!n.active());
   send(n,5,1,1050,0,4); send(n,6,1,1060,0,1); CHECK(!n.active());
-  send(n,7,6,1070); CHECK(!n.active()); // Ordinary burst is coalesced.
+  send(n,7,6,1070); CHECK(!n.active());
   send(n,8,6,6000); CHECK(n.active()); n.tick(7200); CHECK(!n.active());
   send(n,9,1,7300); n.setPriorityAlert(true); CHECK(!n.active());
   send(n,10,1,7400); n.setPriorityAlert(false); send(n,10,1,7500); CHECK(!n.active());
@@ -32,7 +32,7 @@ int main() {
   uint8_t bad[9]={}; n.receive(bad,7,7800); n.receive(bad,9,7800); CHECK(!n.active());
   n.endSession(); send(n,12,1,7900); CHECK(!n.active());
   n.beginSession(); n.setEnabled(true); send(n,1,1,0xfffffff0u);
-  n.tick(0x00001378u); CHECK(!n.active()); // 5000 ms across wrap.
+  n.tick(0x00001378u); CHECK(!n.active());
   n.endSession(); n.beginSession();
   for(uint32_t id=0;id<128;++id) send(n,id,6,id,0,4);
   send(n,129,1,10000); CHECK(n.active() && n.accepted()==1);

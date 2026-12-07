@@ -18,7 +18,11 @@ enum TransportEvent {
     case alertSettingsBusy(Bool)
     case alertSettings(AlertSettingsOutput)
     case alertSettingsFailed(String)
-    case refreshingInformation
+    case refreshing(Bool)
+    case information(DeviceInfo)
+    case pollingChanged
+    case eventsChanged
+    case syncFailed(String)
     case syncing
     case synchronized(SyncSnapshot, [BraceletEvent], Date)
     case result(Data)
@@ -32,15 +36,19 @@ enum TransportEvent {
 @MainActor protocol BraceletTransport: AnyObject {
     var onEvent: ((TransportEvent) -> Void)? { get set }
     var keepsBackgroundConnection: Bool { get }
-    var eventChannelAvailable: Bool { get }
     func setPhoneNotifications(_ enabled: Bool)
     func setAlertSettings(_ request: AlertSettingsRequest)
     func readWakeAlarm()
     func setWakeAlarm(_ request: WakeAlarmRequest)
+    var needsEventPolling: Bool { get }
+    var eventChannelAvailable: Bool { get }
+    func resume()
+    func suspend()
     func scan()
     func connect(_ id: UUID)
     func sync()
     func refresh()
     func write(_ data: Data)
+    func invalidateSession()
     func disconnect()
 }

@@ -26,7 +26,7 @@ Current sync runs while Smartify is open. Continuous background household alerts
 
 ## Calls, messages and other apps
 
-Enable **Phone alerts** in **Calls & app notifications**. The paired bracelet receives ANCS notifications directly from the iPhone. Incoming calls use medium pulses; other shared notifications use short slow pulses. The firmware filters duplicates, coalesces bursts and gives household alerts priority.
+Enable **Phone alerts** in **Calls & app notifications**. The paired bracelet receives ANCS notifications directly from the iPhone. Incoming calls use one-second pulses with one-second gaps. Other shared notifications use a single 250 ms pulse. The firmware filters duplicates, coalesces bursts and gives household alerts priority.
 
 See [Phone-Alerts.md](Phone-Alerts.md) for setup, packet layouts and dependency support.
 

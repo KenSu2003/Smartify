@@ -8,7 +8,6 @@ int main() {
   auto first=empty;first.utc=1793822500;first.revision=1;first.seal();assert(store.save(first));
   auto second=first;second.utc+=100;second.revision=2;second.seal();assert(store.save(second));
   WakeAlarmStore restart;assert(restart.load().utc==second.utc);
-  // A torn newest slot leaves the previous committed schedule readable.
   _datawakeAlarmA[0]^=1;
   WakeAlarmStore recovered;assert(recovered.load().utc==first.utc);
   flashFails=true;assert(!recovered.save(second));

@@ -1,4 +1,3 @@
-/// Entry presentation state, independent of navigation and Bluetooth work.
 public struct WelcomeEntryState: Sendable {
     public enum Phase: Sendable { case active, inactive, background }
 
@@ -7,6 +6,8 @@ public struct WelcomeEntryState: Sendable {
     private var needsEntry = true
     private var voiceOverEnabled = false
     private var generation: UInt64 = 0
+    private var lastNotificationRequest = 0
+    private var pendingNotificationEntry = false
 
     public init() {}
 
@@ -14,14 +15,23 @@ public struct WelcomeEntryState: Sendable {
         isVisible && phase == .active && !voiceOverEnabled ? generation : nil
     }
 
-    public mutating func transition(to next: Phase) {
-        guard next != phase else { return }
-        generation &+= 1
-        phase = next
-        if next == .background {
-            needsEntry = true
-            isVisible = false
-        } else if next == .active && needsEntry {
+    public mutating func transition(to next: Phase, notificationRequest: Int = 0, urgentAlert: Bool = false) {
+        if notificationRequest != lastNotificationRequest {
+            lastNotificationRequest = notificationRequest
+            pendingNotificationEntry = true
+        }
+        if next != phase {
+            generation &+= 1
+            phase = next
+            if next == .background {
+                needsEntry = true
+                isVisible = false
+            }
+        }
+        if pendingNotificationEntry || (urgentAlert && (phase == .active || isVisible)) {
+            bypass()
+            if phase == .active { pendingNotificationEntry = false }
+        } else if phase == .active && needsEntry {
             needsEntry = false
             isVisible = true
         }
@@ -31,6 +41,12 @@ public struct WelcomeEntryState: Sendable {
         guard voiceOverEnabled != enabled else { return }
         voiceOverEnabled = enabled
         generation &+= 1
+    }
+
+    public mutating func bypass() {
+        guard needsEntry || isVisible else { return }
+        needsEntry = false
+        dismiss()
     }
 
     public mutating func dismiss() {

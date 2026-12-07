@@ -16,7 +16,6 @@ int main() {
   auto bytes=SensorPacket{1,42,10,8}.encode();
   inbox.offer(bytes.data(),24,"SMARTIFY-0000002A-002",6,9); CHECK(inbox.take(p) && p.boot==10 && p.id==8);
   bytes[4]=2; inbox.offer(bytes.data(),24,"SMARTIFY-0000002A-002",7,9); CHECK(!inbox.take(p));
-  // An updated node must not also produce a synthesized legacy event.
   inbox.offer(nullptr,0,"SMARTIFY-0000002A-002",8,9); CHECK(!inbox.take(p));
   bytes[4]=1;
   for(unsigned i=0;i<100;++i) inbox.offer(bytes.data(),24,"",i,9);

@@ -16,6 +16,7 @@ import android.bluetooth.le.ScanFilter;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -31,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** One serialized GATT exchange at a time. All state and listeners use the main thread. */
 public class BraceletClient {
   public interface Listener {
     void onStateChanged();
@@ -62,6 +62,7 @@ public class BraceletClient {
         relayEnabled,
         demo,
         ready,
+        reconnecting,
         prototype,
         historyBreak;
     public int sourceMask = 15, receiver;
@@ -79,6 +80,11 @@ public class BraceletClient {
   private final Map<UUID, BluetoothGattCharacteristic> chars = new LinkedHashMap<>();
   private final ArrayDeque<Operation> operations = new ArrayDeque<>();
   private final ArrayDeque<long[]> relayQueue = new ArrayDeque<>();
+  private final SharedPreferences connectionPrefs;
+  private final BraceletContinuity.Recovery recovery;
+  private BraceletContinuity.EventUpdates updates = new BraceletContinuity.EventUpdates();
+  private boolean foreground, serviceActive, revisionSubscribed, skipRevision;
+  private Runnable retryTimer, pollTimer;
   private Operation current;
   private Pending pending;
   private boolean syncSupported, settingsSubscribed, relaySubscribed, stopping, closed;
@@ -95,6 +101,9 @@ public class BraceletClient {
   protected BraceletClient(Context context, Listener listener, boolean demo) {
     this.context = context.getApplicationContext();
     this.listener = listener;
+    connectionPrefs = this.context.getSharedPreferences("bracelet_connection", Context.MODE_PRIVATE);
+    recovery =
+        new BraceletContinuity.Recovery(demo ? null : connectionPrefs.getString("address", null));
     SharedPreferences prefs =
         this.context.getSharedPreferences(
             demo ? "demo_event_history" : "bracelet_event_history", Context.MODE_PRIVATE);
@@ -108,7 +117,6 @@ public class BraceletClient {
               public boolean save(String value) {
                 String previous = prefs.getString("complete_snapshots", null);
                 if (prefs.edit().putString("complete_snapshots", value).commit()) return true;
-                // A failed commit can still change SharedPreferences in memory.
                 prefs.edit().putString("complete_snapshots", previous).commit();
                 return false;
               }
@@ -155,6 +163,79 @@ public class BraceletClient {
     return manager == null ? null : manager.getAdapter();
   }
 
+  void setForeground(boolean visible) {
+    if (closed || state.demo || foreground == visible) return;
+    foreground = visible;
+    if (!visible) {
+      cancelPoll();
+      updates.backgrounded();
+      if (!serviceActive && retryTimer != null) cancelRetry();
+      return;
+    }
+    if (usable() && syncSupported) {
+      requestForegroundSync();
+    } else if (gatt == null && scanCallback == null && retryTimer == null) {
+      recovery.resetAttempts();
+      if (scheduleReconnect()) changed();
+    }
+  }
+
+  void setServiceActive(boolean active) {
+    serviceActive = active;
+    if (!active && !foreground && retryTimer != null) cancelRetry();
+  }
+
+  private void cancelRetry() {
+    if (retryTimer != null) main.removeCallbacks(retryTimer);
+    retryTimer = null;
+    state.reconnecting = false;
+    if ("Reconnecting".equals(state.connection)) state.connection = "Disconnected";
+  }
+
+  private boolean scheduleReconnect() {
+    long delay = recovery.nextDelayMillis(!closed && (foreground || serviceActive) && permissions());
+    if (delay < 0) return false;
+    state.reconnecting = true;
+    state.connection = "Reconnecting";
+    state.message = "Reconnecting to your bracelet…";
+    retryTimer = () -> {
+      retryTimer = null;
+      if (closed || (!foreground && !serviceActive) || !permissions() || recovery.address() == null) {
+        cancelRetry();
+        message("Connection paused. Check Bluetooth access.");
+        return;
+      }
+      openConnection(recovery.address(), true);
+    };
+    main.postDelayed(retryTimer, delay);
+    return true;
+  }
+
+  private void cancelPoll() {
+    if (pollTimer != null) main.removeCallbacks(pollTimer);
+    pollTimer = null;
+  }
+
+  private void schedulePoll() {
+    cancelPoll();
+    if (!foreground || !usable() || !syncSupported || revisionSubscribed) return;
+    pollTimer = () -> {
+      pollTimer = null;
+      requestForegroundSync();
+    };
+    main.postDelayed(pollTimer, 8000);
+  }
+
+  private void requestForegroundSync() {
+    updates.requestForegroundSync();
+    drainEventSync();
+  }
+
+  private void drainEventSync() {
+    if (updates.beginIfIdle(usable() && syncSupported && !state.busy && current == null))
+      refresh();
+  }
+
   public void scan() {
     run(
         () -> {
@@ -163,6 +244,7 @@ public class BraceletClient {
             message("Disconnect your bracelet before scanning.");
             return;
           }
+          cancelRetry();
           stopScan();
           if (!permissions()) {
             message("Allow Bluetooth access to find your bracelet.");
@@ -266,57 +348,78 @@ public class BraceletClient {
             message("Allow Bluetooth access to connect.");
             return;
           }
-          stopScan();
-          disposeConnection();
-          state.connection = "Connecting";
-          state.message = "Reading your bracelet…";
-          state.busy = true;
-          changed();
-          try {
-            BluetoothAdapter adapter = adapter();
-            if (adapter == null || !adapter.isEnabled()) {
-              fail("Turn on Bluetooth to connect.");
-              return;
-            }
-            BluetoothDevice device = adapter.getRemoteDevice(address);
-            final long token = generation;
-            handshakeTimer =
-                () -> {
-                  if (token == generation && !state.ready)
-                    fail(
-                        "Connection timed out. Scan again.");
-                };
-            main.postDelayed(handshakeTimer, 12000);
-            gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE);
-            if (gatt == null) fail("The bracelet could not connect. Try again.");
-          } catch (SecurityException | IllegalArgumentException error) {
-            fail("The bracelet could not connect. Check Bluetooth access and scan again.");
+          if (!BluetoothAdapter.checkBluetoothAddress(address)) {
+            message("Choose a bracelet from the scan results.");
+            return;
           }
+          recovery.select(address);
+          skipRevision = false;
+          connectionPrefs.edit().putString("address", address).apply();
+          openConnection(address, false);
         });
+  }
+
+  private void openConnection(String address, boolean automatic) {
+    stopScan();
+    disposeConnection();
+    state.reconnecting = automatic;
+    state.connection = "Connecting";
+    state.message = automatic ? "Reconnecting to your bracelet…" : "Reading your bracelet…";
+    state.busy = true;
+    changed();
+    try {
+      BluetoothAdapter adapter = adapter();
+      if (adapter == null || !adapter.isEnabled()) {
+        connectionLost("Turn on Bluetooth to connect.");
+        return;
+      }
+      BluetoothDevice device = adapter.getRemoteDevice(address);
+      final long token = generation;
+      handshakeTimer = () -> {
+        if (token == generation && !state.ready) connectionLost("Connection timed out. Scan again.");
+      };
+      main.postDelayed(handshakeTimer, 12000);
+      gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE);
+      if (gatt == null) {
+        connectionLost("The bracelet could not connect. Scan again.");
+        return;
+      }
+      if (automatic && foreground && !serviceActive)
+        context.startForegroundService(new Intent(context, BraceletService.class));
+    } catch (SecurityException | IllegalArgumentException | IllegalStateException error) {
+      fail("Check Bluetooth access and scan again.");
+    }
   }
 
   public void disconnect() {
     run(
         () -> {
-          stopScan();
-          if (state.prototype && gatt != null && state.ready) {
-            stopping = true;
-            state.busy = true;
-            state.message = "Stopping the prototype…";
-            changed();
-            if (current == null) stopPrototype();
-          } else {
-            disposeConnection();
-            message("Disconnected. Saved history is available.");
-          }
+          recovery.select(null);
+          connectionPrefs.edit().remove("address").apply();
+          endConnection();
         });
+  }
+
+  private void endConnection() {
+    cancelRetry();
+    stopScan();
+    if (state.prototype && gatt != null && state.ready) {
+      stopping = true;
+      state.busy = true;
+      state.message = "Stopping the prototype…";
+      changed();
+      if (current == null) stopPrototype();
+    } else {
+      disposeConnection();
+      message("Disconnected. Saved history is available.");
+    }
   }
 
   public void close() {
     run(
         () -> {
           closed = true;
-          disconnect();
+          endConnection();
         });
   }
 
@@ -343,8 +446,31 @@ public class BraceletClient {
     message(text);
   }
 
+  void transportFailed(String text) {
+    if (state.ready || state.reconnecting) connectionLost(text);
+    else fail(text);
+  }
+
+  static boolean transientGattFailure(int status) {
+    // Android also reports its generic native GATT error (0x85) for a lost link.
+    return status == BluetoothGatt.GATT_FAILURE || status == 0x85
+        || status == BluetoothGatt.GATT_CONNECTION_CONGESTED
+        || status == BluetoothGatt.GATT_CONNECTION_TIMEOUT;
+  }
+
+  private void connectionLost(String text) {
+    if (state.ready) recovery.lost(SystemClock.elapsedRealtime());
+    disposeConnection();
+    if (scheduleReconnect()) changed();
+    else message(text);
+  }
+
   private void disposeConnection() {
     generation++;
+    cancelRetry();
+    cancelPoll();
+    revisionSubscribed = false;
+    updates = new BraceletContinuity.EventUpdates();
     if (handshakeTimer != null) main.removeCallbacks(handshakeTimer);
     if (syncTimer != null) main.removeCallbacks(syncTimer);
     if (pendingTimer != null) main.removeCallbacks(pendingTimer);
@@ -450,8 +576,12 @@ public class BraceletClient {
     current = op;
     op.timeout =
         () -> {
-          if (current == op)
-            fail("No response. Reconnect.");
+          if (current != op) return;
+          if (op.uuid.equals(BraceletProtocol.EVENT_REVISION)) {
+            // A missing descriptor callback leaves the Android GATT channel busy.
+            skipRevision = true;
+            connectionLost("Reconnect to sync events.");
+          } else transportFailed("No response. Reconnect.");
         };
     main.postDelayed(op.timeout, op.deadline);
     try {
@@ -468,28 +598,44 @@ public class BraceletClient {
         started = gatt.writeCharacteristic(c);
       } else {
         BluetoothGattDescriptor d = c.getDescriptor(BraceletProtocol.CCCD);
-        started = d != null && gatt.setCharacteristicNotification(c, true);
+        if (d == null) {
+          operationFailed("The bracelet notification descriptor is missing.", false);
+          return;
+        }
+        started = gatt.setCharacteristicNotification(c, true);
         if (started) {
           d.setValue(op.value);
           started = gatt.writeDescriptor(d);
         }
       }
-      if (!started) fail("The Bluetooth request could not start. Reconnect to try again.");
-    } catch (SecurityException | IllegalStateException error) {
+      if (!started) operationFailed("The Bluetooth request could not start. Reconnect to try again.", true);
+    } catch (SecurityException error) {
       fail("Bluetooth access was interrupted. Reconnect to try again.");
+    } catch (IllegalStateException error) {
+      transportFailed("Bluetooth was interrupted. Reconnect to try again.");
     }
+  }
+
+  private void operationFailed(String message, boolean transientFailure) {
+    if (current != null && current.uuid.equals(BraceletProtocol.EVENT_REVISION)) {
+      main.removeCallbacks(current.timeout);
+      current = null;
+      becomeReady();
+    } else if (transientFailure) transportFailed(message);
+    else fail(message);
   }
 
   private void complete(int kind, UUID uuid, int status, byte[] value) {
     Operation op = current;
     if (op == null || op.kind != kind || !op.uuid.equals(uuid)) return;
-    main.removeCallbacks(op.timeout);
-    current = null;
     if (status != BluetoothGatt.GATT_SUCCESS) {
-      fail(
-          "Bluetooth request failed (" + status + "). Allow pairing if requested, then reconnect.");
+      operationFailed(
+          "Bluetooth request failed (" + status + "). Allow pairing if requested, then reconnect.",
+          transientGattFailure(status));
       return;
     }
+    main.removeCallbacks(op.timeout);
+    current = null;
     try {
       op.complete.accept(value);
       if (stopping && state.prototype && current == null) {
@@ -497,6 +643,7 @@ public class BraceletClient {
         return;
       }
       pump();
+      if (current == null && !state.busy) main.post(this::drainEventSync);
     } catch (IllegalArgumentException | IllegalStateException error) {
       fail(error.getMessage() == null ? "The bracelet returned invalid data." : error.getMessage());
     }
@@ -581,12 +728,22 @@ public class BraceletClient {
                     state.receiver = 0;
                     state.historyBreak = false;
                   }
-                  becomeReady();
+                  if (syncSupported && !skipRevision && has(BraceletProtocol.EVENT_REVISION, notify))
+                    subscribe(
+                        BraceletProtocol.EVENT_REVISION,
+                        3000,
+                        ignoredRevision -> {
+                          revisionSubscribed = true;
+                          becomeReady();
+                        });
+                  else becomeReady();
                 }));
   }
 
   private void becomeReady() {
     if (handshakeTimer != null) main.removeCallbacks(handshakeTimer);
+    recovery.ready(syncSupported, SystemClock.elapsedRealtime());
+    state.reconnecting = false;
     state.ready = true;
     state.connection = "Connected";
     state.busy = false;
@@ -601,6 +758,10 @@ public class BraceletClient {
   public void refresh() {
     run(
         () -> {
+          if (usable() && syncSupported && state.busy) {
+            updates.request();
+            return;
+          }
           if (!available()) return;
           if (state.prototype) {
             state.busy = true;
@@ -613,6 +774,7 @@ public class BraceletClient {
                 });
             return;
           }
+          cancelPoll();
           state.busy = true;
           state.message = "Syncing…";
           changed();
@@ -637,7 +799,7 @@ public class BraceletClient {
                 syncTimer =
                     () -> {
                       if (token == generation && state.busy)
-                        fail(
+                        transportFailed(
                             "Sync timed out. Your saved events are available. Reconnect to try"
                                 + " again.");
                     };
@@ -665,12 +827,15 @@ public class BraceletClient {
       syncTimer = null;
       try {
         restoreHistory(repository.merge(state.deviceID, syncSnapshot, syncEvents, syncCapturedAt));
+        updates.completed(syncSnapshot);
+        recovery.syncCompleted();
         syncSnapshot = null;
         finish("Sync complete");
       } catch (IllegalStateException error) {
         syncSnapshot = null;
         finish(error.getMessage());
       }
+      schedulePoll();
       return;
     }
     long sequence = syncSnapshot.oldest() + syncEvents.size();
@@ -762,7 +927,7 @@ public class BraceletClient {
           if (pending != p) return;
           pending = null;
           if (current != null) {
-            fail("No response. Reconnect.");
+            transportFailed("No response. Reconnect.");
             return;
           }
           finish("No response.");
@@ -823,6 +988,7 @@ public class BraceletClient {
     state.message = message;
     changed();
     drainRelay();
+    main.post(this::drainEventSync);
   }
 
   public void loadSettings() {
@@ -900,9 +1066,10 @@ public class BraceletClient {
                     20000,
                     ignored -> {
                       if (pending != null) {
-                        pending.acknowledge();
+                        Pending writing = pending;
+                        writing.acknowledge();
                         finishPending();
-                        if (pending != null)
+                        if (pending == writing)
                           read(
                               BraceletProtocol.SETTINGS_STATUS,
                               20000,
@@ -1007,9 +1174,10 @@ public class BraceletClient {
         20000,
         ignored -> {
           if (pending != null) {
-            pending.acknowledge();
+            Pending writing = pending;
+            writing.acknowledge();
             finishPending();
-            if (pending != null)
+            if (pending == writing)
               read(
                   BraceletProtocol.RELAY,
                   20000,
@@ -1019,7 +1187,18 @@ public class BraceletClient {
   }
 
   private void receiveStatus(UUID uuid, byte[] value) {
-    if (uuid.equals(BraceletProtocol.RESULT)) {
+    if (uuid.equals(BraceletProtocol.EVENT_REVISION)) {
+      if (!revisionSubscribed) return;
+      try {
+        BraceletProtocol.EventRevision revision = BraceletProtocol.eventRevision(value);
+        if (state.info == null || revision.boot != state.info.bootSession) return;
+        updates.changed(revision);
+        drainEventSync();
+      } catch (IllegalArgumentException error) {
+        revisionSubscribed = false;
+        schedulePoll();
+      }
+    } else if (uuid.equals(BraceletProtocol.RESULT)) {
       BraceletProtocol.CommandResult result = BraceletProtocol.commandResult(value);
       if (pending != null
           && pending.type == 1
@@ -1058,14 +1237,13 @@ public class BraceletClient {
                 if (source != gatt) return;
                 if (status != BluetoothGatt.GATT_SUCCESS
                     || connection == BluetoothProfile.STATE_DISCONNECTED) {
-                  fail(
-                      "Bracelet disconnected.");
+                  connectionLost("Bracelet disconnected. Scan to reconnect.");
                   return;
                 }
                 if (connection == BluetoothProfile.STATE_CONNECTED)
                   try {
                     if (!source.discoverServices())
-                      fail("The bracelet services could not be read.");
+                      connectionLost("The bracelet services could not be read.");
                   } catch (SecurityException error) {
                     fail("Bluetooth access was removed.");
                   }
@@ -1078,7 +1256,7 @@ public class BraceletClient {
               () -> {
                 if (source != gatt) return;
                 if (status != BluetoothGatt.GATT_SUCCESS) {
-                  fail("The bracelet services could not be read.");
+                  connectionLost("The bracelet services could not be read.");
                   return;
                 }
                 discovered();
@@ -1090,7 +1268,7 @@ public class BraceletClient {
           main.post(
               () -> {
                 if (source == gatt)
-                  fail("The bracelet service changed. Reconnect to read its current state.");
+                  connectionLost("The bracelet service changed. Reconnect to read its current state.");
               });
         }
 

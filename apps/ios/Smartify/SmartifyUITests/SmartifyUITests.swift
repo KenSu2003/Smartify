@@ -15,7 +15,7 @@ final class SmartifyUITests: XCTestCase {
         capture(app,"Bracelet alarm saved")
         app.tabBars.buttons["Bracelet"].tap(); app.buttons["disconnect"].tap()
         app.tabBars.buttons["Alarms"].tap()
-        XCTAssertTrue(app.staticTexts["Connect your bracelet"].exists)
+        XCTAssertTrue(app.staticTexts["saved-bracelet-alarm-time"].exists)
         connect(app); app.tabBars.buttons["Alarms"].tap()
         XCTAssertTrue(app.staticTexts["bracelet-alarm-time"].waitForExistence(timeout:5))
         let cancel=app.buttons["cancel-bracelet-alarm"]
@@ -80,6 +80,7 @@ final class SmartifyUITests: XCTestCase {
     @MainActor private func launch(_ scenario: String = "normal", large: Bool = false, developer: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--simulate-bracelet", "--scenario", scenario]
+        if scenario == "live-events" { app.launchArguments += ["--test-session", UUID().uuidString] }
         if developer { app.launchArguments += ["--developer-tools"] }
         if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
@@ -246,7 +247,7 @@ final class SmartifyUITests: XCTestCase {
         wait(for:[off],timeout:5)
         XCUIDevice.shared.press(.home); app.activate()
         if app.buttons["welcome-start"].waitForExistence(timeout:1) { app.buttons["welcome-start"].tap() }
-        XCTAssertEqual(app.staticTexts["phone-alerts-status"].label,"Connect your bracelet")
+        wait(for:[XCTNSPredicateExpectation(predicate:NSPredicate(format:"label == %@","Off"),object:app.staticTexts["phone-alerts-status"])],timeout:5)
     }
     @MainActor func testPhoneAlertsLegacyAndLargeText() {
         continueAfterFailure = false
@@ -463,7 +464,6 @@ final class SmartifyUITests: XCTestCase {
         app.launchArguments = ["--simulate-bracelet", "-welcomeSeen", "NO"]
         for _ in 0..<2 {
             app.launch()
-            // XCTest may finish launch idling after the welcome presentation.
             XCTAssertTrue(app.buttons["home-connect"].waitForExistence(timeout: 4))
             XCTAssertTrue(app.buttons["welcome-start"].waitForNonExistence(timeout: 5))
             app.terminate()
@@ -695,7 +695,6 @@ final class SmartifyUITests: XCTestCase {
         let canvas = app.webViews.images.containing(NSPredicate(format: "label BEGINSWITH %@", "Smoked-black concept bracelet")).firstMatch
         XCTAssertTrue(canvas.waitForExistence(timeout: 5))
         let origin = canvas.frame
-        // The Controller label is left of center in the initial exploded view.
         canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.35)).tap()
         XCTAssertTrue(app.webViews.buttons["Show all components"].waitForExistence(timeout: 3))
         canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.02)).tap()
@@ -743,7 +742,11 @@ final class SmartifyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["test-vibration"].isEnabled)
     }
     @MainActor func testBusyAndRadioOffAreActionable() {
-        var app = launch("busy"); connect(app); app.buttons["test-vibration"].tap()
+        var app = launch("busy")
+        connect(app)
+        let preview = app.buttons["test-vibration"]
+        wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: preview)], timeout: 8)
+        preview.tap()
         XCTAssertTrue(app.staticTexts["Bracelet busy. Try again shortly."].waitForExistence(timeout: 4))
         app.terminate()
         app = launch("radio-off"); app.tabBars.buttons["Bracelet"].tap(); app.buttons["scan-button"].tap()
@@ -754,8 +757,9 @@ final class SmartifyUITests: XCTestCase {
         let app = launch(large: true, developer: true)
         capture(app, "Home accessibility text")
         app.buttons["settings"].tap()
-        XCTAssertTrue(app.switches["simulation-toggle"].waitForExistence(timeout: 3))
         let toggle = app.switches["simulation-toggle"]
+        reveal(toggle, in: app)
+        XCTAssertTrue(toggle.isHittable)
         XCTAssertEqual(toggle.value as? String, "1")
         capture(app, "Settings accessibility text")
         for _ in 0..<4 {
@@ -775,7 +779,6 @@ final class SmartifyUITests: XCTestCase {
             app.swipeDown()
         }
         XCTAssertGreaterThan(toggle.frame.minY, app.navigationBars["Settings"].frame.maxY)
-        // SwiftUI exposes the entire labeled row as a Switch; target its trailing control.
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "0")
         app.buttons["Done"].tap()
@@ -789,10 +792,17 @@ final class SmartifyUITests: XCTestCase {
         let app = launch("timeout"); connect(app); app.buttons["test-vibration"].tap()
         XCUIDevice.shared.press(.home)
         app.activate()
-        XCTAssertTrue(app.staticTexts["Not connected"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["test-vibration"].waitForExistence(timeout: 6))
         XCTAssertTrue(app.staticTexts["No response. Check your bracelet."].exists)
-        XCTAssertFalse(app.buttons["test-vibration"].exists)
     }
+    @MainActor func testNewEventAppearsWithoutManualSync() {
+        let app = launch("live-events")
+        connect(app)
+        app.tabBars.buttons["History"].tap()
+        XCTAssertTrue(app.staticTexts["Fire alarm"].waitForExistence(timeout: 7))
+        XCTAssertEqual(app.cells.containing(.staticText, identifier: "Fire alarm").count, 1)
+    }
+
     @MainActor func testAutomaticEventSyncAndSavedHistoryAfterDisconnect() {
         let app=launch("events"); connect(app)
         app.tabBars.buttons["Home"].tap()

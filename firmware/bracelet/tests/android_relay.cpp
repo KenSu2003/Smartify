@@ -17,8 +17,7 @@ int main(){
  for(uint32_t id=2;id<20;++id)CHECK(send(packet(2,id))==2);
  CHECK(send(packet(1,1))==5);bond.flush(false);CHECK(relay.persisted());
  CHECK(send(packet(1,1))==0 && relay.enabled());
- CHECK(send(packet(2,2))==1); // The old BUSY request was evicted, never re-executed.
- // Every reserved byte is checked, including bytes after the event UID.
+ CHECK(send(packet(2,2))==1);
  uint32_t id=20;
  for(uint8_t op=1;op<=4;++op){
   for(uint8_t reserved=op<=2?6:11;reserved<20;++reserved){

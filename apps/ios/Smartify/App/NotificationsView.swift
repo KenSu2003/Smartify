@@ -10,12 +10,10 @@ struct NotificationsView: View {
                 Toggle(isOn: Binding(get: { notifications.enabled }, set: { enabled in
                     Task { await notifications.setEnabled(enabled) }
                 })) { FeatureLabel("Bracelet events", systemImage: "bell.badge.fill") }.disabled(notifications.busy).accessibilityIdentifier("event-notifications")
-                if notifications.authorization == .denied {
-                    Button("Allow in iPhone Settings",systemImage:"gear") { openAppSettings() }
-                }
+                TemperatureNotificationToggle()
                 Button("Test notification",systemImage:"bell.badge") { Task { await notifications.test() } }
                     .frame(minHeight:44).disabled(notifications.busy).accessibilityIdentifier("test-notification")
-            } header: { Text("On iPhone") }.listRowBackground(SmartifyStyle.surface)
+            } header: { Text("On iPhone") } footer: { Text("Keep Smartify open for live heat alerts.") }.listRowBackground(SmartifyStyle.surface)
             Section {
                 NavigationLink { BraceletAlertsView() } label: {
                     FeatureLabel("Bracelet alerts", systemImage: "applewatch.radiowaves.left.and.right")

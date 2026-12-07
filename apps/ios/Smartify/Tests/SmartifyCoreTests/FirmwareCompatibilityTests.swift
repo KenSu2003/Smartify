@@ -57,9 +57,7 @@ import Testing
     }
 }
 
-// check_protocol.py compares version 2 with the current firmware's output.
-// Version 1 retains the previous firmware's packets for compatibility.
-@Test(arguments: ["phone-link-v1", "phone-link-v2"])
+@Test(arguments: ["phone-link-v1", "phone-link-v2", "phone-link-v3"])
 func phoneInteroperatesWithFirmwareCodecs(fixtureName: String) throws {
     let url = try #require(Bundle.module.url(forResource: fixtureName, withExtension: "json", subdirectory: "Fixtures"))
     let fixture = try JSONDecoder().decode([String:String].self, from: Data(contentsOf: url))
@@ -90,7 +88,7 @@ func phoneInteroperatesWithFirmwareCodecs(fixtureName: String) throws {
     let busy = transaction.receive(try CommandResult.decode(bytes("busy")), now: 0.3)
     #expect(busy)
     #expect(transaction.outcome == .rejected(.busy))
-    if device.patternVersion == 2 {
+    if device.patternVersion == 2 || device.patternVersion == 3 {
         for (pattern, id, key) in [(VibrationPattern.slow, UInt32(44), "slow"), (.fast, 45, "fast")] {
             let command = try transaction.begin(requestID: id, device: device, now: 1, pattern: pattern)
             #expect(command == (try bytes(key + "Command")))

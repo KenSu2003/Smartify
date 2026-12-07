@@ -2,7 +2,6 @@ package edu.duke.smartify;
 
 import java.util.UUID;
 
-/** Strict codecs for the shared firmware interface. No Android dependencies. */
 public final class BraceletProtocol {
   private BraceletProtocol() {}
 
@@ -16,7 +15,8 @@ public final class BraceletProtocol {
       SETTINGS_CONTROL = uuid(9),
       SETTINGS_STATUS = uuid(10),
       SETTINGS_DATA = uuid(11),
-      RELAY = uuid(12);
+      RELAY = uuid(12),
+      EVENT_REVISION = uuid(15);
   public static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
 
   public static UUID uuid(int suffix) {
@@ -65,7 +65,6 @@ public final class BraceletProtocol {
     return b;
   }
 
-  /** Application success requires both delivery acknowledgement and its matching final result. */
   public static class Confirmation {
     public final int operation;
     public final long requestID;
@@ -130,7 +129,7 @@ public final class BraceletProtocol {
         source != 0
             && boot != 0
             && (caps & ~7) == 0
-            && (pattern == 1 || pattern == 2)
+            && (pattern >= 1 && pattern <= 3)
             && mode >= 1
             && mode <= 4);
     return new DeviceInfo(source, boot, caps, pattern, mode);
@@ -152,6 +151,19 @@ public final class BraceletProtocol {
   public static byte[] preview(long request, boolean alarm) {
     byte[] b = control(alarm ? 7 : 4, request);
     b[10] = 2;
+    return b;
+  }
+
+  public static byte[] preview(long request, boolean alarm, DeviceInfo device, int pattern) {
+    require(
+        device != null
+            && pattern >= 1
+            && pattern <= 3
+            && (device.patternVersion == 2
+                || device.patternVersion == 3
+                || (device.patternVersion == 1 && pattern == 2)));
+    byte[] b = preview(request, alarm);
+    b[10] = (byte) pattern;
     return b;
   }
 
@@ -196,6 +208,30 @@ public final class BraceletProtocol {
     put(b, 6, boot, 8);
     put(b, 14, sequence, 4);
     return b;
+  }
+
+  static final class EventRevision {
+    final int receiver;
+    final long boot, newest;
+
+    EventRevision(int receiver, long boot, long newest) {
+      this.receiver = receiver;
+      this.boot = boot;
+      this.newest = newest;
+    }
+
+    boolean coveredBy(SyncSnapshot snapshot) {
+      return snapshot != null && boot == snapshot.boot
+          && (newest < snapshot.newest || (newest == snapshot.newest && receiver == snapshot.receiver));
+    }
+  }
+
+  static EventRevision eventRevision(byte[] b) {
+    packet(b);
+    long boot = read(b, 4, 8);
+    require(u8(b, 1) <= 3 && b[2] == 0 && b[3] == 0 && boot != 0);
+    zeros(b, 16);
+    return new EventRevision(u8(b, 1), boot, read(b, 12, 4));
   }
 
   public static final class SyncSnapshot {

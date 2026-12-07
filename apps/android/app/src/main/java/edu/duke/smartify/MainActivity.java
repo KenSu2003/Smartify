@@ -13,6 +13,11 @@ import android.view.*;
 import android.widget.*;
 import java.text.DateFormat;
 import java.util.*;
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 public final class MainActivity extends androidx.activity.ComponentActivity {
   private static final int BG = 0xff0b0d10,
@@ -24,14 +29,31 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   private FrameLayout root;
   private LinearLayout frame, content;
   private ScrollView scroll;
-  private String route = "Home";
+  private ScreenHierarchy screens = new ScreenHierarchy();
+  private final List<Runnable> bindings = new ArrayList<>();
+  private boolean refreshPending, notificationEntry;
+  private BraceletClient displayedClient;
+  private List<AlarmScheduler.Entry> savedAlarms = Collections.emptyList();
+  private AlarmScheduler.Access alarmAccess;
+  private final Runnable refresh = () -> {
+    refreshPending = false;
+    if (displayedClient != app.client) render();
+    else for (Runnable binding : bindings) binding.run();
+  };
+  private final SharedPreferences.OnSharedPreferenceChangeListener alarmChanges =
+      (prefs, key) -> {
+        if ("alarms".equals(key)) reloadAlarms();
+      };
   private FrameLayout welcome;
   private final Handler handler = new Handler(Looper.getMainLooper());
-  private final Runnable observer = () -> handler.post(this::render);
+  private final Runnable observer = () -> {
+    if (app.takePhoneAlarmEntry() && welcome != null) dismissWelcome(welcome, false);
+    requestRefresh();
+  };
   private final Runnable clock =
       new Runnable() {
         public void run() {
-          if ("Home".equals(route)) render();
+          requestRefresh();
           handler.postDelayed(this, 30000);
         }
       };
@@ -55,14 +77,17 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                   dismissWelcome(welcome, Settings.Global.getFloat(getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) > 0);
                   return;
                 }
-                if (!"Home".equals(route)) go("Home");
+                if (screens.back()) showRoute();
                 else finish();
               }
             });
     app = (SmartifyApplication) getApplication();
     if (developerTools() && getIntent().getBooleanExtra("simulate_bracelet", false)) app.setDemo(true);
-    if (state != null) route = state.getString("route", "Home");
-    else if (getIntent().hasExtra("route")) route = getIntent().getStringExtra("route");
+    if (state != null && state.containsKey("path"))
+      screens = new ScreenHierarchy(state.getStringArrayList("path"));
+    else screens.enter(state == null ? getIntent().getStringExtra("route") : state.getString("route"));
+    notificationEntry = state == null && getIntent().getBooleanExtra("notificationEntry", false);
+    reloadAlarms();
     root = new FrameLayout(this);
     root.setBackgroundColor(BG);
     root.setOnApplyWindowInsetsListener(
@@ -81,6 +106,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         });
     setContentView(root);
     render();
+    if (state != null) {
+      ScrollView restored = scroll;
+      restored.post(() -> restored.scrollTo(0, state.getInt("scroll")));
+    }
     if (state != null && state.containsKey("alarmID")) {
       AlarmScheduler.Entry e =
           new AlarmScheduler.Entry(
@@ -98,22 +127,46 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   protected void onStart() {
     super.onStart();
     app.observe(observer);
-    render();
-    showWelcome();
+    app.preferences.registerOnSharedPreferenceChangeListener(alarmChanges);
+    requestRefresh();
+    if (!app.takePhoneAlarmEntry() && !notificationEntry) showWelcome();
+    notificationEntry = false;
     handler.postDelayed(clock, 30000);
   }
 
   @Override
   protected void onResume() {
     super.onResume();
-    AlarmScheduler.restore(this);
+    AlarmScheduler.restore(this, true);
+    reloadAlarms();
     app.changed();
-    render();
+    requestRefresh();
+  }
+
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    setIntent(intent);
+    if (!intent.getBooleanExtra("notificationEntry", false)) return;
+    if (alarmDialog != null) alarmDialog.dismiss();
+    if (welcome != null) dismissWelcome(welcome, false);
+    notificationEntry = !getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED);
+    screens.enter(intent.getStringExtra("route"));
+    showRoute();
+  }
+
+  private void reloadAlarms() {
+    savedAlarms = AlarmScheduler.entries(this);
+    alarmAccess = AlarmScheduler.access(this);
+    requestRefresh();
   }
 
   @Override
   protected void onStop() {
     app.removeObserver(observer);
+    app.preferences.unregisterOnSharedPreferenceChangeListener(alarmChanges);
+    root.removeCallbacks(refresh);
+    refreshPending = false;
     handler.removeCallbacks(clock);
     if (welcome != null) {
       root.removeView(welcome);
@@ -124,7 +177,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
   @Override
   protected void onSaveInstanceState(Bundle out) {
-    out.putString("route", route);
+    out.putStringArrayList("path", screens.path());
+    out.putInt("scroll", scroll.getScrollY());
     if (alarmDialog != null && alarmDialog.isShowing() && alarmDraft != null) {
       out.putInt("alarmID", alarmDraft.id);
       out.putInt("alarmHour", draftPicker.getHour());
@@ -168,9 +222,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   }
 
   private void go(String name) {
-    if (name.equals(route)) return;
+    if (name.equals(screens.current())) return;
+    screens.open(name);
+    showRoute();
+  }
+
+  private void showRoute() {
     content.animate().cancel();
-    route = name;
     render();
     scroll.scrollTo(0, 0);
     content.setAlpha(0.65f);
@@ -251,19 +309,26 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   }
 
   private LinearLayout card() {
+    LinearLayout c = newCard();
+    content.addView(c);
+    return c;
+  }
+
+  private LinearLayout newCard() {
     LinearLayout c = column();
     c.setPadding(dp(20), dp(14), dp(20), dp(14));
     c.setBackground(shape(CARD, 24));
     LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
     p.bottomMargin = dp(14);
-    content.addView(c, p);
+    c.setLayoutParams(p);
     return c;
   }
 
-  private void section(String label) {
+  private TextView section(String label) {
     TextView t = text(label, 14, MUTED);
     t.setPadding(dp(4), dp(12), 0, dp(12));
     content.addView(t);
+    return t;
   }
 
   private void info(LinearLayout c, String title, String subtitle) {
@@ -276,7 +341,13 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
   }
 
-  private void row(LinearLayout c, String title, String subtitle, Runnable run) {
+  private View row(LinearLayout c, String title, String subtitle, Runnable run) {
+    View row = newRow(title, subtitle, run);
+    c.addView(row);
+    return row;
+  }
+
+  private View newRow(String title, String subtitle, Runnable run) {
     LinearLayout r = new LinearLayout(this);
     r.setGravity(Gravity.CENTER_VERTICAL);
     r.setPadding(0, dp(10), 0, dp(10));
@@ -285,8 +356,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     iconParams.rightMargin = dp(12);
     r.addView(badge(iconResource(title)), iconParams);
     LinearLayout labels = column();
-    labels.addView(text(title, 17, TEXT));
-    if (subtitle != null) labels.addView(text(subtitle, 13, MUTED));
+    TextView heading = text(title, 17, TEXT);
+    heading.setTag("title");
+    labels.addView(heading);
+    if (subtitle != null) {
+      TextView detail = text(subtitle, 13, MUTED);
+      detail.setTag("subtitle");
+      labels.addView(detail);
+    }
     r.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
     ImageView chevron = new ImageView(this);
     chevron.setImageResource(R.drawable.ic_chevron_right);
@@ -303,12 +380,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
       }
     });
     r.setContentDescription(title + (subtitle == null ? "" : ", " + subtitle));
-    c.addView(r);
+    return r;
   }
 
-  private void toggle(
-      LinearLayout c, String label, boolean checked, java.util.function.Consumer<Boolean> change) {
+  private View newToggle(String label, boolean checked, Consumer<Boolean> change) {
     Switch s = new Switch(this);
+    s.setTag("toggle");
     s.setText(label);
     s.setTextColor(TEXT);
     s.setTextSize(16);
@@ -322,12 +399,124 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     iconParams.rightMargin = dp(12);
     row.addView(badge(iconResource(label)), iconParams);
     row.addView(s, new LinearLayout.LayoutParams(0, -2, 1));
-    c.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    return row;
+  }
+
+  private void requestRefresh() {
+    if (root == null || refreshPending) return;
+    refreshPending = true;
+    root.postOnAnimation(refresh);
+  }
+
+  private static void updateText(TextView view, String value) {
+    if (!android.text.TextUtils.equals(view.getText(), value)) view.setText(value);
+  }
+
+  private void visibleWhen(View view, BooleanSupplier visible) {
+    bindings.add(() -> view.setVisibility(visible.getAsBoolean() ? View.VISIBLE : View.GONE));
+  }
+
+  private TextView liveText(LinearLayout parent, int size, int color, Supplier<String> value) {
+    TextView view = text("", size, color);
+    parent.addView(view);
+    bindings.add(() -> {
+      String current = value.get();
+      view.setVisibility(current == null ? View.GONE : View.VISIBLE);
+      if (current != null) updateText(view, current);
+    });
+    return view;
+  }
+
+  private void liveInfo(LinearLayout parent, Supplier<String> title, Supplier<String> subtitle) {
+    liveText(parent, 20, TEXT, title).setTypeface(null, Typeface.BOLD);
+    TextView detail = liveText(parent, 15, MUTED, subtitle);
+    detail.setPadding(0, dp(7), 0, 0);
+  }
+
+  private void liveToggle(LinearLayout parent, String label, BooleanSupplier value, Consumer<Boolean> change) {
+    View row = newToggle(label, value.getAsBoolean(), change);
+    parent.addView(row);
+    Switch control = (Switch) row.findViewWithTag("toggle");
+    bindings.add(() -> {
+      boolean checked = value.getAsBoolean();
+      if (control.isChecked() != checked) {
+        control.setOnCheckedChangeListener(null);
+        control.setChecked(checked);
+        control.setOnCheckedChangeListener((button, state) -> change.accept(state));
+      }
+    });
+  }
+
+  private void liveRow(LinearLayout parent, String title, Supplier<String> subtitle, Runnable action) {
+    View row = row(parent, title, "", action);
+    TextView detail = (TextView) row.findViewWithTag("subtitle");
+    bindings.add(() -> {
+      String value = subtitle.get();
+      updateText(detail, value);
+      String description = title + ", " + value;
+      if (!android.text.TextUtils.equals(row.getContentDescription(), description))
+        row.setContentDescription(description);
+    });
+  }
+
+  private View firstVisibleRow(LinearLayout list) {
+    if (scroll.getScrollY() == 0 || list.getChildCount() == 0) return null;
+    android.graphics.Rect bounds = new android.graphics.Rect();
+    scroll.offsetDescendantRectToMyCoords(list, bounds);
+    int top = scroll.getScrollY() - bounds.top;
+    if (top < 0) return null;
+    for (int i = 0; i < list.getChildCount(); i++)
+      if (list.getChildAt(i).getBottom() > top) return list.getChildAt(i);
+    return null;
+  }
+
+  private <T> void bindRows(LinearLayout parent, Supplier<List<T>> source,
+      Function<T, Object> key, Function<T, View> create, BiConsumer<View, T> update) {
+    bindings.add(new Runnable() {
+      final Map<Object, View> rows = new HashMap<>();
+      List<T> previous;
+
+      public void run() {
+        List<T> items = source.get();
+        if (previous == items) return;
+        previous = items;
+        View anchor = firstVisibleRow(parent);
+        int offset = scroll.getScrollY();
+        int anchorTop = anchor == null ? 0 : anchor.getTop();
+        Set<Object> remaining = new HashSet<>(rows.keySet());
+        for (T item : items) remaining.remove(key.apply(item));
+        boolean layoutChanged = !remaining.isEmpty();
+        for (Object removed : remaining) parent.removeView(rows.remove(removed));
+        for (int i = 0; i < items.size(); i++) {
+          T item = items.get(i);
+          Object id = key.apply(item);
+          View row = rows.get(id);
+          if (row == null) {
+            row = create.apply(item);
+            rows.put(id, row);
+          }
+          if (parent.getChildAt(i) != row) {
+            layoutChanged = true;
+            if (row.getParent() == parent) parent.removeView(row);
+            parent.addView(row, i);
+          }
+          if (update != null) update.accept(row, item);
+        }
+        if (layoutChanged && anchor != null && anchor.getParent() == parent) {
+          ScrollView viewport = scroll;
+          androidx.core.view.OneShotPreDrawListener.add(parent, () -> {
+            if (viewport.getScrollY() == offset && anchor.getParent() == parent)
+              viewport.scrollBy(0, anchor.getTop() - anchorTop);
+          });
+        }
+      }
+    });
   }
 
   private void render() {
-    if (root == null) return;
-    int offset = scroll == null ? 0 : scroll.getScrollY();
+    String route = screens.current();
+    displayedClient = app.client;
+    bindings.clear();
     if (frame != null) root.removeView(frame);
     frame = column();
     if (welcome != null) frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -394,7 +583,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
       nav.addView(item, new LinearLayout.LayoutParams(0, dp(64), 1));
     }
     frame.addView(nav);
-    scroll.post(() -> scroll.scrollTo(0, offset));
+    for (Runnable binding : bindings) binding.run();
   }
 
   private String synced() {
@@ -408,34 +597,30 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   private void home() {
     BraceletClient.Snapshot s = app.client.snapshot();
     LinearLayout c = card();
-    info(
-        c,
-        s.ready ? "Connected" : "Your bracelet",
-        s.ready
-            ? (s.prototype ? "Prototype connected" : BraceletProtocol.receiverLabel(s.receiver))
+    liveInfo(c, () -> s.ready ? "Connected" : "Your bracelet",
+        () -> s.ready ? (s.prototype ? "Prototype connected" : BraceletProtocol.receiverLabel(s.receiver))
             : "Not connected");
     space(c, 12);
-    c.addView(text(synced(), 14, MUTED));
-    c.addView(action(s.ready ? "View bracelet  ›" : "Connect bracelet  ›", () -> go("Bracelet")));
+    liveText(c, 14, MUTED, this::synced);
+    TextView bracelet = action("Connect bracelet  ›", () -> go("Bracelet"));
+    c.addView(bracelet);
+    bindings.add(() -> {
+      String label = s.ready ? "View bracelet" : "Connect bracelet";
+      updateText(bracelet, label + "  ›");
+      if (!android.text.TextUtils.equals(label, bracelet.getContentDescription()))
+        bracelet.setContentDescription(label);
+    });
     section("Recent event");
     c = card();
-    if (s.events.isEmpty())
-      info(
-          c,
-          "No events yet",
-          s.lastSync == 0
-              ? "Connect to sync events."
-              : null);
-    else {
-      EventRepository.Event event = s.events.get(0);
-      info(c, event.kindLabel(), date(event.occurredAt));
-      c.addView(text(event.outcomeLabel(), 14, MUTED));
-    }
+    liveInfo(c, () -> s.events.isEmpty() ? "No events yet" : s.events.get(0).kindLabel(),
+        () -> s.events.isEmpty() ? (s.lastSync == 0 ? "Connect to sync events." : null)
+            : date(s.events.get(0).occurredAt));
+    liveText(c, 14, MUTED, () -> s.events.isEmpty() ? null : s.events.get(0).outcomeLabel());
     c.addView(action("View history  ›", () -> go("History")));
     section("Preferences");
     c = card();
     row(c, "Bracelet alerts", null, () -> go("Bracelet alerts"));
-    row(c, "Alarms", AlarmScheduler.entries(this).size() + " saved", () -> go("Alarms"));
+    liveRow(c, "Alarms", () -> savedAlarms.size() + " saved", () -> go("Alarms"));
   }
 
   private String date(long millis) {
@@ -445,47 +630,50 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
   private void history() {
     BraceletClient.Snapshot s = app.client.snapshot();
-    content.addView(text(synced(), 14, MUTED));
+    liveText(content, 14, MUTED, this::synced);
     space(content, 16);
-    if (s.historyBreak)
-      content.addView(
-          text("Some earlier events are unavailable.", 14, MUTED));
-    if (s.events.isEmpty()) info(card(), "No events yet", "Connect your bracelet to sync.");
-    for (EventRepository.Event e : s.events) {
-      LinearLayout c = card();
-      info(c, e.kindLabel(), date(e.occurredAt));
-      c.addView(text(e.outcomeLabel(), 14, MUTED));
-    }
+    liveText(content, 14, MUTED, () -> s.historyBreak ? "Some earlier events are unavailable." : null);
+    LinearLayout empty = card();
+    info(empty, "No events yet", "Connect your bracelet to sync.");
+    visibleWhen(empty, () -> s.events.isEmpty());
+    LinearLayout list = column();
+    content.addView(list);
+    bindRows(list, () -> s.events, e -> e.braceletID + ":" + e.key(), e -> {
+      LinearLayout card = newCard();
+      info(card, e.kindLabel(), date(e.occurredAt));
+      card.addView(text(e.outcomeLabel(), 14, MUTED));
+      return card;
+    }, null);
   }
 
   private void bracelet() {
     BraceletClient.Snapshot s = app.client.snapshot();
     LinearLayout c = card();
-    info(
-        c,
-        s.connection,
-        app.demo()
-            ? "Simulated bracelet"
-            : s.prototype ? "Prototype bracelet" : "Smartify bracelet");
+    liveInfo(c, () -> s.connection, () -> app.demo() ? "Simulated bracelet"
+        : s.prototype ? "Prototype bracelet" : "Smartify bracelet");
     space(c, 10);
-    c.addView(text(s.message, 15, MUTED));
-    if (s.ready) {
-      c.addView(action("Test vibration", () -> app.client.preview()));
-      c.addView(action("Sync now", () -> app.client.refresh()));
-      c.addView(
-          action(
-              "Disconnect",
-              () -> {
-                app.client.disconnect();
-                stopService(new Intent(this, BraceletService.class));
-              }));
-    } else if (!s.busy) c.addView(action("Scan for bracelet", this::scan));
-    if (!s.nearby.isEmpty() && !s.ready) {
-      section("Nearby");
-      c = card();
-      for (BraceletClient.NearbyDevice d : s.nearby)
-        row(c, d.name, d.address, () -> connect(d.address));
-    }
+    liveText(c, 15, MUTED, () -> s.message);
+    TextView preview = action("Test vibration", () -> app.client.preview());
+    TextView sync = action("Sync now", () -> app.client.refresh());
+    TextView disconnect = action("Disconnect", () -> {
+      app.client.disconnect();
+      stopService(new Intent(this, BraceletService.class));
+    });
+    TextView scan = action("Scan for bracelet", this::scan);
+    c.addView(preview);
+    c.addView(sync);
+    c.addView(disconnect);
+    c.addView(scan);
+    visibleWhen(preview, () -> s.ready);
+    visibleWhen(sync, () -> s.ready);
+    visibleWhen(disconnect, () -> s.ready || s.reconnecting);
+    visibleWhen(scan, () -> !s.ready && !s.busy && !s.reconnecting);
+    BooleanSupplier nearby = () -> !s.nearby.isEmpty() && !s.ready && !s.reconnecting;
+    visibleWhen(section("Nearby"), nearby);
+    LinearLayout devices = card();
+    visibleWhen(devices, nearby);
+    bindRows(devices, () -> s.nearby, d -> Arrays.asList(d.address, d.name),
+        d -> newRow(d.name, d.address, () -> connect(d.address)), null);
     c = card();
     row(c, "Device details", null, () -> go("Device details"));
     if (developerTools()) row(c, "Find signal", "Simulation", () -> go("Find signal"));
@@ -494,26 +682,18 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   private void details() {
     BraceletClient.Snapshot s = app.client.snapshot();
     LinearLayout c = card();
-    info(
-        c,
-        "Device information",
-        s.deviceID == 0
-            ? "Connect your bracelet."
-            : String.format(Locale.ROOT, "Device ID · %08X", s.deviceID));
-    if (s.info != null) {
-      space(c, 12);
-      c.addView(text("Mode · " + s.info.modeLabel(), 16, TEXT));
-      c.addView(text("Pattern version · " + s.info.patternVersion, 16, TEXT));
-    }
+    liveInfo(c, () -> "Device information", () -> s.deviceID == 0 ? "Connect your bracelet."
+        : String.format(Locale.ROOT, "Device ID · %08X", s.deviceID));
+    LinearLayout device = column();
+    c.addView(device);
+    visibleWhen(device, () -> s.info != null);
+    space(device, 12);
+    liveText(device, 16, TEXT, () -> s.info == null ? null : "Mode · " + s.info.modeLabel());
+    liveText(device, 16, TEXT, () -> s.info == null ? null : "Pattern version · " + s.info.patternVersion);
     space(c, 12);
-    c.addView(text(synced(), 15, MUTED));
-    c.addView(text("Saved events · " + s.events.size(), 15, MUTED));
-    if (s.prototype)
-      c.addView(
-          text(
-              "Event sync and alert settings unavailable.",
-              15,
-              MUTED));
+    liveText(c, 15, MUTED, this::synced);
+    liveText(c, 15, MUTED, () -> "Saved events · " + s.events.size());
+    liveText(c, 15, MUTED, () -> s.prototype ? "Event sync and alert settings unavailable." : null);
   }
 
   private void settings() {
@@ -521,16 +701,16 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     row(c, "Bracelet alerts", null, () -> go("Bracelet alerts"));
     row(c, "Voice control", "Voice Access", () -> go("Voice control"));
     row(c, "Show welcome", null, () -> showWelcome(false));
-    row(
+    liveRow(
         c,
         "Phone notifications",
-        getSystemService(NotificationManager.class).areNotificationsEnabled() ? "Allowed" : "Off",
+        () -> alarmAccess.notifications ? "Allowed" : "Off",
         () -> requestNotifications());
     c = card();
     info(c, "Smartify", "Smartify team");
     if (developerTools()) {
       c = card();
-      toggle(c, "Demo mode", app.demo(), value -> {
+      liveToggle(c, "Demo mode", app::demo, value -> {
         stopService(new Intent(this, BraceletService.class));
         app.setDemo(value);
       });
@@ -555,68 +735,69 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   private void alerts() {
     BraceletClient.Snapshot s = app.client.snapshot();
     LinearLayout c = card();
-    info(c, "Alert settings", app.settingsStatus());
-    if (s.ready && s.settingsSupported && !s.busy)
-      c.addView(action("Sync choices", app::retrySettings));
-    if (!app.demo() && !s.settingsSupported)
-      c.addView(text(s.ready ? "Firmware update required." : "Connect to load settings.", 14, MUTED));
+    liveInfo(c, () -> "Alert settings", app::settingsStatus);
+    TextView sync = action("Sync choices", app::retrySettings);
+    c.addView(sync);
+    visibleWhen(sync, () -> s.ready && s.settingsSupported && !s.busy);
+    liveText(c, 14, MUTED, () -> app.demo() || s.settingsSupported ? null
+        : s.ready ? "Firmware update required." : "Connect to load settings.");
     section("Home alerts");
     c = card();
     String[] names = {"Doorbell", "Sound detected", "Fire alarm", "Smartify alarms"};
     for (int i = 0; i < 4; i++) {
       final int bit = 1 << i;
-      toggle(
+      liveToggle(
           c,
           names[i],
-          (app.sources() & bit) != 0,
+          () -> (app.sources() & bit) != 0,
           value -> app.setSources(value ? app.sources() | bit : app.sources() & ~bit));
     }
     section("Phone alerts");
     c = card();
-    toggle(
+    liveToggle(
         c,
         "Phone alerts",
-        app.phoneAlerts(),
+        app::phoneAlerts,
         value -> {
           app.setPhoneAlerts(value);
           if (value && !app.demo() && !app.notificationAccess())
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
         });
-    toggle(c, "Incoming calls", app.calls(), app::setCalls);
+    liveToggle(c, "Incoming calls", app::calls, app::setCalls);
     if (!app.demo())
-      row(
+      liveRow(
           c,
           "Notification access",
-          app.notificationAccess() ? "Allowed" : "Open Android settings",
+          () -> app.notificationAccess() ? "Allowed" : "Open Android settings",
           () -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-    c.addView(
-        text(
-            app.demo()
-                ? "Simulated phone alerts"
-                : s.relayEnabled
-                    ? "Phone alerts connected"
-                    : "Phone alerts not connected",
-            14,
-            MUTED));
+    liveText(c, 14, MUTED, () -> app.demo() ? "Simulated phone alerts"
+        : s.relayEnabled ? "Phone alerts connected" : "Phone alerts not connected");
     section("Apps");
     c = card();
-    Set<String> apps = app.discovered();
-    if (app.demo()) {
-      apps.add("com.google.android.apps.messaging");
-      apps.add("com.whatsapp");
-    }
-    if (apps.isEmpty())
-      c.addView(text("Apps appear after their first notification.", 15, MUTED));
-    List<String> sorted = new ArrayList<>(apps);
-    Collections.sort(sorted);
-    for (String p : sorted) toggle(c, appName(p), app.appAllowed(p), value -> app.setApp(p, value));
+    TextView empty = text("Apps appear after their first notification.", 15, MUTED);
+    c.addView(empty);
+    LinearLayout apps = column();
+    c.addView(apps);
+    bindRows(apps, () -> {
+      Set<String> discovered = app.discovered();
+      if (app.demo()) {
+        discovered.add("com.google.android.apps.messaging");
+        discovered.add("com.whatsapp");
+      }
+      empty.setVisibility(discovered.isEmpty() ? View.VISIBLE : View.GONE);
+      List<String> sorted = new ArrayList<>(discovered);
+      Collections.sort(sorted);
+      return sorted;
+    }, p -> p, p -> newToggle(appName(p), app.appAllowed(p), value -> {
+      if (app.appAllowed(p) != value) app.setApp(p, value);
+    }), (row, p) -> ((Switch) row.findViewWithTag("toggle")).setChecked(app.appAllowed(p)));
     if (app.demo()) {
       section("Try an alert");
       c = card();
       c.addView(action("Preview a call", () -> demoAlert(1, "Phone")));
       c.addView(
           action("Preview a message", () -> demoAlert(2, "com.google.android.apps.messaging")));
-      c.addView(text(s.message, 14, MUTED));
+      liveText(c, 14, MUTED, () -> s.message);
     }
   }
 
@@ -648,36 +829,54 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
   private void alarms() {
     LinearLayout c = card();
     row(c, "Add alarm", null, () -> editAlarm(null));
-    if (!AlarmScheduler.exactAllowed(this))
-      row(
-          c,
-          "Allow alarms",
-          "Required for scheduled alerts",
-          () ->
-              startActivity(
-                  new Intent(
-                      Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                      Uri.parse("package:" + getPackageName()))));
-    if (!getSystemService(NotificationManager.class).areNotificationsEnabled())
-      row(c, "Allow notifications", "Show and sound your alarms", this::requestNotifications);
-    for (AlarmScheduler.Entry e : AlarmScheduler.entries(this)) {
-      c = card();
-      toggle(
-          c,
-          e.time(),
-          e.enabled,
-          value -> {
-            e.enabled = value;
-            AlarmScheduler.save(this, e);
-            render();
-          });
-      row(c, e.label, e.daily ? "Every day" : "Once", () -> editAlarm(e));
+    if (Build.VERSION.SDK_INT >= 31) {
+      View exact = row(c, "Allow alarms", "Required for scheduled alerts",
+          () -> startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+              Uri.parse("package:" + getPackageName()))));
+      visibleWhen(exact, () -> !alarmAccess.exact);
     }
+    View notifications = row(c, "Allow notifications", "Show and sound your alarms", this::requestNotifications);
+    visibleWhen(notifications, () -> !alarmAccess.notifications);
+    View channel = row(c, "Alarm notifications", "Enable the alarm channel",
+        () -> startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
+            .putExtra(Settings.EXTRA_CHANNEL_ID, "alarms")));
+    visibleWhen(channel, () -> alarmAccess.notifications && !alarmAccess.channel);
+    LinearLayout list = column();
+    content.addView(list);
+    bindRows(list, () -> savedAlarms, e -> e.id, e -> {
+      LinearLayout card = newCard();
+      View toggle = newToggle(e.time(), e.enabled, value -> {
+        AlarmScheduler.Entry entry = alarmById(e.id);
+        if (entry != null && entry.enabled != value) {
+          entry.enabled = value;
+          AlarmScheduler.save(this, entry);
+          reloadAlarms();
+        }
+      });
+      card.addView(toggle);
+      row(card, e.label, "", () -> editAlarm(alarmById(e.id)));
+      return card;
+    }, (card, e) -> {
+      Switch enabled = card.findViewWithTag("toggle");
+      updateText(enabled, e.time());
+      enabled.setChecked(e.enabled);
+      LinearLayout edit = (LinearLayout) ((LinearLayout) card).getChildAt(1);
+      updateText((TextView) edit.findViewWithTag("title"), e.label);
+      String status = (e.daily ? "Every day · " : "Once · ") + alarmAccess.status(e);
+      updateText((TextView) edit.findViewWithTag("subtitle"), status);
+      edit.setContentDescription(e.label + ", " + status);
+    });
     content.addView(
         text(
             "Bracelet vibration needs a connection and Smartify alarms on.",
             14,
             MUTED));
+  }
+
+  private AlarmScheduler.Entry alarmById(int id) {
+    for (AlarmScheduler.Entry e : savedAlarms) if (e.id == id) return e;
+    return null;
   }
 
   private void editAlarm(AlarmScheduler.Entry original) {
@@ -730,15 +929,16 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                   e.label = label.getText().toString().trim();
                   if (e.label.isEmpty()) e.label = "Alarm";
                   AlarmScheduler.save(this, e);
-                  requestNotifications();
-                  render();
+                  if (e.enabled && !alarmAccess.notifications
+                      && !app.preferences.getBoolean("askedForNotifications", false)) requestNotifications();
+                  reloadAlarms();
                 });
     if (original != null)
       b.setNeutralButton(
           "Delete",
           (d, w) -> {
             AlarmScheduler.delete(this, e);
-            render();
+            reloadAlarms();
           });
     alarmDraft = e;
     draftPicker = picker;
@@ -811,10 +1011,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
   private void requestNotifications() {
     if (Build.VERSION.SDK_INT >= 33
-        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED)
+        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        && (!app.preferences.getBoolean("askedForNotifications", false)
+            || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+      app.preferences.edit().putBoolean("askedForNotifications", true).apply();
       requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 2);
-    else if (!getSystemService(NotificationManager.class).areNotificationsEnabled())
+    } else if (!getSystemService(NotificationManager.class).areNotificationsEnabled())
       startActivity(
           new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
               .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
@@ -827,7 +1029,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
       scanAfterPermission = false;
       app.client.scan();
     }
-    render();
+    reloadAlarms();
   }
 
   private void toast(String message) {

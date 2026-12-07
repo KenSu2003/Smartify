@@ -6,17 +6,19 @@ import UIKit
     @StateObject private var bracelet = BraceletStore()
     @StateObject private var alarms = AlarmStore()
     @StateObject private var notifications = NotificationStore()
+    @StateObject private var temperature = TemperatureStore()
     @Environment(\.scenePhase) private var scenePhase
     var body: some Scene {
         WindowGroup {
             SmartifyRoot().environmentObject(bracelet)
-                .environmentObject(alarms).environmentObject(notifications)
+                .environmentObject(alarms).environmentObject(notifications).environmentObject(temperature)
                 .preferredColorScheme(.dark).tint(SmartifyStyle.moon)
                 .environment(\.locale, Locale(identifier: "en_US"))
                 .onAppear {
                     let braceletStore = bracelet
                     let alarmStore = alarms
                     let notificationStore = notifications
+                    let temperatureStore=temperature
                     alarmStore.onBraceletAlarms = { [weak braceletStore] ringing, started in
                         braceletStore?.updatePhoneAlarms(ringing: ringing, started: started)
                     }
@@ -27,11 +29,21 @@ import UIKit
                         notificationStore?.receive(previous: previous, current: current, source: source, simulated: simulated)
                     }
                     alarms.setActive(scenePhase != .background)
+                    if scenePhase == .active { bracelet.foreground() }
+                    temperatureStore.onSignal={ [weak notificationStore,weak temperatureStore] signal in
+                        notificationStore?.receiveTemperature(signal,simulated:temperatureStore?.isTestData ?? false)
+                    }
+                    temperature.resumeMonitoring()
                 }
                 .onChange(of: scenePhase) { _, value in
                     alarms.setActive(value != .background)
                     if value == .background { bracelet.background() }
-                    if value == .active { Task { await notifications.refresh() } }
+                    if value == .active {
+                        bracelet.foreground()
+                        temperature.resumeMonitoring()
+                        Task { await notifications.refresh() }
+                    }
+                    if value == .background { temperature.leave() }
                 }
         }
     }
@@ -39,16 +51,25 @@ import UIKit
 
 struct SmartifyRoot: View {
     @EnvironmentObject private var bracelet: BraceletStore
+    @EnvironmentObject private var alarms: AlarmStore
     @EnvironmentObject private var notifications: NotificationStore
+    @EnvironmentObject private var temperature: TemperatureStore
     @State private var tab = 0
     @State private var braceletPath: [BraceletDestination] = []
     @Environment(\.scenePhase) private var scenePhase
     @State private var handledHistoryRequest = 0
+    @State private var handledTemperatureRequest = 0
+    @State private var settings = false
+    @State private var settingsPath: [SettingsDestination] = []
     var body: some View {
         VStack(spacing: 0) {
+        if !settings { TemperatureAlertBanner() }
         TabView(selection: $tab) {
             NavigationStack {
-                HomeView(showDevices: {
+                HomeView(showSettings: {
+                    settingsPath = []
+                    settings = true
+                }, showDevices: {
                     braceletPath.removeAll()
                     tab = 2
                 }, showHistory: { tab = 1 })
@@ -63,20 +84,37 @@ struct SmartifyRoot: View {
         }
         }.background(SmartifyStyle.background)
             .animation(.smooth(duration: 0.25), value: tab)
-            .onChange(of: notifications.historyRequest) { _, _ in routeNotification() }
-            .onAppear { routeNotification() }
-            .background(WelcomeEntryOverlay(phase: scenePhase))
+            .sheet(isPresented: $settings) {
+                SettingsView(path: $settingsPath, hasUrgentAlert: hasUrgentAlert)
+            }
+            .onChange(of: notifications.historyRequest, initial: true) { _, request in
+                guard request > handledHistoryRequest else { return }
+                handledHistoryRequest = request
+                settings = false
+                tab = 1
+            }
+            .onChange(of: notifications.temperatureRequest, initial: true) { _, request in
+                guard request > handledTemperatureRequest else { return }
+                handledTemperatureRequest = request
+                tab = 0
+                settingsPath = [.temperature]
+                settings = true
+            }
+            .background(WelcomeEntryOverlay(phase: scenePhase,
+                notificationRequest: notifications.historyRequest + notifications.temperatureRequest,
+                urgentAlert: hasUrgentAlert))
     }
-    private func routeNotification() {
-        guard notifications.historyRequest > handledHistoryRequest else { return }
-        handledHistoryRequest = notifications.historyRequest
-        tab = 1
+    private var hasUrgentAlert: Bool {
+        let sensorAlert = temperature.alertState(now: ProcessInfo.processInfo.systemUptime)
+        return !alarms.ringing.isEmpty || bracelet.wakeAlarmStatus?.ringing == true
+            || sensorAlert == .heat || sensorAlert == .alarm
     }
 }
 
-// A scene window keeps the current navigation and presented sheets mounted.
 private struct WelcomeEntryOverlay: UIViewRepresentable {
     let phase: ScenePhase
+    let notificationRequest: Int
+    let urgentAlert: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -90,7 +128,7 @@ private struct WelcomeEntryOverlay: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: SceneProbe, context: Context) {
-        context.coordinator.transition(to: phase)
+        context.coordinator.transition(to: phase, notificationRequest: notificationRequest, urgentAlert: urgentAlert)
     }
 
     static func dismantleUIView(_ uiView: SceneProbe, coordinator: Coordinator) {
@@ -125,13 +163,15 @@ private struct WelcomeEntryOverlay: UIViewRepresentable {
             render()
         }
 
-        func transition(to phase: ScenePhase) {
+        func transition(to phase: ScenePhase, notificationRequest: Int, urgentAlert: Bool) {
+            let entryPhase: WelcomeEntryState.Phase
             switch phase {
-            case .active: entry.transition(to: .active)
-            case .background: entry.transition(to: .background)
-            default: entry.transition(to: .inactive)
+            case .active: entryPhase = .active
+            case .background: entryPhase = .background
+            default: entryPhase = .inactive
             }
-            render()
+            entry.transition(to: entryPhase, notificationRequest: notificationRequest, urgentAlert: urgentAlert)
+            render(hideImmediately: true)
         }
 
         @objc private func voiceOverChanged() {
@@ -144,7 +184,7 @@ private struct WelcomeEntryOverlay: UIViewRepresentable {
             render()
         }
 
-        private func render() {
+        private func render(hideImmediately: Bool = false) {
             guard let scene else { return }
             if entry.isVisible && overlay == nil {
                 let window = UIWindow(windowScene: scene)
@@ -158,18 +198,21 @@ private struct WelcomeEntryOverlay: UIViewRepresentable {
                 window.rootViewController = host
                 window.accessibilityViewIsModal = true
                 overlay = window
-                // Keep the app's key window so permissions, keyboard and alarms retain focus.
                 window.isHidden = false
                 UIAccessibility.post(notification: .screenChanged, argument: nil)
             } else if !entry.isVisible && overlay != nil {
                 let outgoing = overlay
                 overlay = nil
-                UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.25, animations: {
-                    outgoing?.alpha = 0
-                }, completion: { _ in
+                if hideImmediately {
                     outgoing?.isHidden = true
-                    UIAccessibility.post(notification: .screenChanged, argument: nil)
-                })
+                } else {
+                    UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.25, animations: {
+                        outgoing?.alpha = 0
+                    }, completion: { _ in
+                        outgoing?.isHidden = true
+                        UIAccessibility.post(notification: .screenChanged, argument: nil)
+                    })
+                }
             }
             let token = entry.dismissalToken
             guard token != scheduledToken else { return }

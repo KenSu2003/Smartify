@@ -1,8 +1,10 @@
 package edu.duke.smartify;
 
+import android.app.Activity;
 import android.app.Application;
 import android.app.NotificationManager;
 import android.content.SharedPreferences;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import java.util.ArrayList;
@@ -11,7 +13,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-public final class SmartifyApplication extends Application {
+public final class SmartifyApplication extends Application
+    implements Application.ActivityLifecycleCallbacks {
   public static SmartifyApplication instance;
   public SharedPreferences preferences;
   public BraceletClient client;
@@ -21,7 +24,8 @@ public final class SmartifyApplication extends Application {
   private final Handler handler = new Handler(Looper.getMainLooper());
   private boolean relaySession, wasReady, listenerReady;
   private boolean simulation;
-  private long alarmDeadline;
+  private int visibleActivities;
+  private long alarmDeadline, phoneAlarmEntryUntil;
   private Integer attemptedSources;
   private Boolean attemptedCalls, attemptedRelay;
 
@@ -45,8 +49,23 @@ public final class SmartifyApplication extends Application {
     preferences.edit().remove("demo").apply();
     policy = new NotificationPolicy(getPackageName());
     createClient();
+    registerActivityLifecycleCallbacks(this);
     AlarmScheduler.channels(this);
   }
+
+  @Override public void onActivityStarted(Activity activity) {
+    if (++visibleActivities == 1) client.setForeground(true);
+  }
+
+  @Override public void onActivityStopped(Activity activity) {
+    if (--visibleActivities == 0) client.setForeground(false);
+  }
+
+  @Override public void onActivityCreated(Activity activity, Bundle state) {}
+  @Override public void onActivityResumed(Activity activity) {}
+  @Override public void onActivityPaused(Activity activity) {}
+  @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
+  @Override public void onActivityDestroyed(Activity activity) {}
 
   public boolean demo() {
     return simulation;
@@ -72,6 +91,7 @@ public final class SmartifyApplication extends Application {
     active.clear();
     simulation = demo;
     createClient();
+    if (visibleActivities > 0) client.setForeground(true);
     changed();
   }
 
@@ -248,6 +268,17 @@ public final class SmartifyApplication extends Application {
       attemptedRelay = enabled;
       if (s.relayEnabled != enabled) client.setRelayEnabled(enabled);
     }
+  }
+
+  void phoneAlarmRang() {
+    phoneAlarmEntryUntil = android.os.SystemClock.elapsedRealtime() + 30000;
+    changed();
+  }
+
+  boolean takePhoneAlarmEntry() {
+    boolean recent = phoneAlarmEntryUntil > android.os.SystemClock.elapsedRealtime();
+    phoneAlarmEntryUntil = 0;
+    return recent;
   }
 
   public void requestAlarm() {

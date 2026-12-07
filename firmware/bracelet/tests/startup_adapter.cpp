@@ -1,4 +1,3 @@
-// Run the production boot sequence with delayed radio and motor hardware.
 #include "../bracelet.ino"
 #include <cstdio>
 #include <cstdlib>
@@ -31,6 +30,8 @@ int main(int argc,char**) {
   testNow=start+1999; loop(); CHECK(haptic.beginCalls==1);
   testNow=start+2000; loop();
   CHECK(motorReady && haptic.beginCalls==2 && phone.connected());
+  const std::vector<std::pair<int,int>> expectedWaveforms={{0,118},{1,0}};
+  CHECK(haptic.waveforms==expectedWaveforms);
   CHECK((infoCharacteristic.data[14]&2)==2 && infoCharacteristic.length==20);
   CHECK(BLE.services==1 && BLE.beginCalls==2);
   for(const auto& transition:haptic.transitions) CHECK(!transition.second);

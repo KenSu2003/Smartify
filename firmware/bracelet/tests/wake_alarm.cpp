@@ -26,8 +26,8 @@ static void setReadFireAndDisconnect() {
   auto p=a.status(0);assert(p[3]&2);assert(read32(p.data()+16)==epoch+10);assert(s.writes==1);
   a.disconnect();a.tick(9999,false,true,true);assert(!a.active());
   a.tick(10000,false,true,true);assert(a.active()&&a.motorOn());assert(s.writes==2);
-  assert(!(a.status(10000)[3]&2));a.tick(10300,false,true,true);assert(!a.motorOn());
-  a.tick(10600,false,true,true);assert(a.motorOn());a.tick(15000,false,true,true);assert(!a.active());
+  assert(!(a.status(10000)[3]&2));a.tick(11999,false,true,true);assert(a.motorOn());
+  a.tick(12000,false,true,true);assert(!a.motorOn());a.tick(15000,false,true,true);assert(!a.active());
   a.tick(20000,false,true,true);assert(!a.active());
   Alarm restarted(s);restarted.connect();assert(send(restarted,1,1,0,epoch+5)==0);
   restarted.tick(10000,false,true,true);assert(!restarted.active());

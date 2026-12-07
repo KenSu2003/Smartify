@@ -4,11 +4,11 @@
  *
  * What it does
  *   1. Read the mic (sound) and, if present, the IR temperature sensor.
- *   2. Compare those readings to the event rows in kEvents[].
- *   3. Advertise the winning row's bracelet vibration code over BLE.
+ *   2. Apply the microphone rules and the heat threshold stored in flash.
+ *   3. Advertise the highest-priority event and expose heat settings to the iPhone.
  *
  * Read the file in this order
- *   kEvents[]        the table you edit (purpose, sensor, pattern)
+ *   kEvents[]        event names, microphone rules and priorities
  *   sampleSound()    turn the mic into amplitude + a 3500 Hz score
  *   sampleTemp()     turn the MLX90614 into an object temperature
  *   ruleTriggered()  does one row match the latest readings?
@@ -16,7 +16,7 @@
  *   loop()           sample, pick a pattern, advertise it
  *
  * Advertised name: SMARTIFY-<board id>-<code>
- *   000 idle    001 slow    002 medium    003 fast
+ *   000 idle    001 loud sound    002 heat    003 alarm tone
  *
  * Libraries: ArduinoBLE, Adafruit MLX90614
  * Do not include WiFiNINA. It puts the radio in Wi-Fi mode and BLE.begin() fails.
@@ -26,6 +26,51 @@
 #include <Wire.h>
 #include <Adafruit_MLX90614.h>
 #include <ArduinoBLE.h>
+
+#include <FlashStorage.h>
+#include <utility/ATT.h>
+#include <utility/HCI.h>
+#include <utility/L2CAPSignaling.h>
+#include "TemperatureStorage.h"
+#include "TemperatureSession.h"
+#include "SensorOwnerStore.h"
+using namespace smartify::temperature;
+FlashStorage(tempSettingsA, TemperatureRecord);
+FlashStorage(tempSettingsB, TemperatureRecord);
+struct SettingsFlash {
+  TemperatureRecord read(unsigned slot) { return slot?tempSettingsB.read():tempSettingsA.read(); }
+  void write(unsigned slot,const TemperatureRecord& value) { if(slot)tempSettingsB.write(value);else tempSettingsA.write(value); }
+};
+SettingsFlash settingsFlash;
+TemperatureStorage<SettingsFlash> settingsStorage(settingsFlash);
+TemperatureControl<TemperatureStorage<SettingsFlash>> temperature(settingsStorage);
+TemperatureSession temperatureSession;
+smartify::SensorOwnerStore sensorOwner;
+BLECharacteristic capabilitiesChar("19b10002-e8f2-537e-4f6c-d104768a1214", BLERead,20,true);
+BLECharacteristic configurationChar("19b10003-e8f2-537e-4f6c-d104768a1214", BLERead|BLENotify|BLEEncryption,20,true);
+BLECharacteristic commandChar("19b10004-e8f2-537e-4f6c-d104768a1214", BLEWrite|BLEEncryption,21);
+BLECharacteristic telemetryChar("19b10005-e8f2-537e-4f6c-d104768a1214", BLERead|BLENotify,20,true);
+BLEDevice phone;
+uint32_t enrollmentStarted=0,lastTelemetry=0;
+bool enrollmentOpen=false,phoneConnected=false,securityRequested=false;
+char serialCommand[24]{};uint8_t serialLength=0;
+struct EventRule;
+int storeSensorIRK(uint8_t* a,uint8_t* k) { return sensorOwner.storeIRK(a,k); }
+int storeSensorLTK(uint8_t* a,uint8_t* k) { return sensorOwner.storeLTK(a,k); }
+int getSensorLTK(uint8_t* a,uint8_t* k) { return sensorOwner.getLTK(a,k); }
+int getSensorIRKs(uint8_t* n,uint8_t** t,uint8_t*** a,uint8_t*** k) { return sensorOwner.getIRKs(n,t,a,k); }
+void openEnrollment() {
+  enrollmentOpen=!sensorOwner.bonded();enrollmentStarted=millis();
+  sensorOwner.allowPairing(enrollmentOpen);BLE.setPairable(enrollmentOpen?ONCE:NO);
+}
+void onPhoneConnected(BLEDevice device) {
+  phone=device;phoneConnected=true;temperature.disconnected();
+  // Address resolution can process the encrypted reconnect before this callback.
+  // Clear owner authentication on disconnect only, preserving this session's LTK proof.
+  securityRequested=false;
+  temperatureSession.connected(millis(),sensorOwner.bonded());
+}
+
 
 // =============================================================================
 // 1. Event table  —  this is the part you configure
@@ -181,9 +226,72 @@ void setBleAdvertCode(int code) {
   lastBleCode = code;
   snprintf(bleName, sizeof(bleName), "SMARTIFY-%s-%03d", deviceUuid, code);
   eventCodeChar.writeValue((uint16_t)code);
-  startBleAdvertising();
+  if(!phoneConnected)startBleAdvertising();
   Serial.print(" | BLE ");
   Serial.print(bleName);
+}
+
+
+void onPhoneDisconnected(BLEDevice) {
+  phoneConnected=false;
+  const uint8_t pending=temperatureSession.disconnected(millis());
+  if(pending) { heldPattern=pending;heldPurpose="retained event";eventHoldUntilMs=millis()+EVENT_HOLD_MS; }
+  temperature.disconnected();sensorOwner.disconnected();
+  const auto config=temperature.snapshot();configurationChar.writeValue(config.data(),20);
+  lastBleCode=-1;
+}
+void printTemperatureStatus() {
+  const auto c=temperature.snapshot();
+  Serial.print("TEMP_SETTINGS source=");Serial.print(deviceUuid);
+  Serial.print(" thresholdTenths=");Serial.print(readLE(c.data()+10,2));
+  Serial.print(" enabled=");Serial.print(c[12]);Serial.print(" revision=");Serial.print(readLE(c.data()+6));
+  Serial.print(" persisted=");Serial.print(c[13]);Serial.print(" owner=");Serial.print(sensorOwner.bonded());
+  Serial.print(" connected=");Serial.print(phoneConnected);Serial.print(" securityRequested=");Serial.print(securityRequested);
+  Serial.print(" encrypted=");Serial.print(ATT.paired());
+  Serial.print(" ownerProof=");Serial.print(sensorOwner.authenticated());
+  const auto peer=ATT.central();Serial.print(" peerPresent=");Serial.print(bool(peer));
+  Serial.print(" peerMatches=");Serial.println(peer.address()==phone.address());
+}
+void servicePhone() {
+  sensorOwner.flush(false);
+  if(phoneConnected && !securityRequested && (sensorOwner.bonded() || enrollmentOpen)) {
+    unsigned parts[6]{};uint8_t address[6]{};uint16_t handle=0xffff;
+    const auto text=phone.address();
+    if(sscanf(text.c_str(),"%2x:%2x:%2x:%2x:%2x:%2x",&parts[5],&parts[4],&parts[3],&parts[2],&parts[1],&parts[0])==6) {
+      for(uint8_t i=0;i<6;++i)address[i]=uint8_t(parts[i]);
+      for(uint8_t type=0;type<4 && handle==0xffff;++type)handle=ATT.connectionHandle(type,address);
+      if(handle!=0xffff) {
+        uint8_t request[2]={CONNECTION_SECURITY_REQUEST,HCI.localAuthreq().getOctet()};
+        HCI.sendAclPkt(handle,SECURITY_CID,sizeof(request),request);securityRequested=true;
+      }
+    }
+  }
+  if(enrollmentOpen && (sensorOwner.bonded() || millis()-enrollmentStarted>=90000)) {
+    enrollmentOpen=false;sensorOwner.allowPairing(false);BLE.setPairable(NO);
+  }
+  if(commandChar.written()) {
+    uint8_t bytes[21]{};const int size=commandChar.valueLength();commandChar.readValue(bytes,sizeof(bytes));
+    const bool authorized=phoneConnected && ATT.paired() && sensorOwner.authenticated() && sensorOwner.bonded() && !sensorOwner.failed();
+    const auto response=temperature.receive(bytes,size,authorized);
+    if(ATT.paired())configurationChar.writeValue(response.data(),20);
+    printTemperatureStatus();
+  }
+  if(temperatureSession.expired(millis()))phone.disconnect();
+  while(Serial.available()) {
+    const char c=Serial.read();
+    if(c=='\n' || c=='\r') {
+      serialCommand[serialLength]=0;
+      if(!strcmp(serialCommand,"status"))printTemperatureStatus();
+      else if(!strcmp(serialCommand,"pair")) { openEnrollment();Serial.println(sensorOwner.bonded()?"Owner already paired":"Pairing open for 90 seconds"); }
+      else if(!strcmp(serialCommand,"forget")) { if(phoneConnected)phone.disconnect();const bool ok=sensorOwner.forget();Serial.println(ok?"Owner cleared":"Owner erase failed");if(ok)openEnrollment(); }
+      else if(!strcmp(serialCommand,"reboot")) { Serial.println("Restarting without USB upload touch");Serial.flush();NVIC_SystemReset(); }
+      serialLength=0;
+    } else if(serialLength<sizeof(serialCommand)-1)serialCommand[serialLength++]=c;
+  }
+}
+void publishTelemetry(uint32_t now) {
+  if(!bleOk || now-lastTelemetry<500)return;
+  lastTelemetry=now;const auto t=temperature.telemetry(now,temperatureSession.advertised(now,heldPattern));telemetryChar.writeValue(t.data(),20);
 }
 
 void setupBle() {
@@ -211,8 +319,21 @@ void setupBle() {
   BLE.setDeviceName(bleName);
   BLE.setLocalName(bleName);
   BLE.setAdvertisedService(smartifyService);
+  sensorOwner.load();
+  BLE.setStoreIRK(storeSensorIRK); BLE.setStoreLTK(storeSensorLTK);
+  BLE.setGetIRKs(getSensorIRKs); BLE.setGetLTK(getSensorLTK);
+  BLE.setEventHandler(BLEConnected,onPhoneConnected);
+  BLE.setEventHandler(BLEDisconnected,onPhoneDisconnected);
+  openEnrollment();
+  smartifyService.addCharacteristic(capabilitiesChar);
+  smartifyService.addCharacteristic(configurationChar);
+  smartifyService.addCharacteristic(commandChar);
+  smartifyService.addCharacteristic(telemetryChar);
   smartifyService.addCharacteristic(eventCodeChar);
   BLE.addService(smartifyService);
+  const auto cap=capabilities(strtoul(deviceUuid,nullptr,16));capabilitiesChar.writeValue(cap.data(),20);
+  const auto config=temperature.snapshot();configurationChar.writeValue(config.data(),20);
+  const auto sample=temperature.telemetry(millis(),0);telemetryChar.writeValue(sample.data(),20);
   eventCodeChar.writeValue((uint16_t)0);
   lastBleCode = 0;
   startBleAdvertising();
@@ -340,12 +461,14 @@ void sampleTemp(unsigned long now) {
   }
   lastTempMs = now;
   float objectC = mlx.readObjectTempC();
-  if (isnan(objectC)) {
+  if (!isfinite(objectC) || objectC < -70.0f || objectC > 380.0f) {
+    temperature.sample(0,false,now);
     reading.tempOk = false;
     return;
   }
   reading.objectC = objectC;
   reading.tempOk = true;
+  temperature.sample(int32_t(lroundf(objectC*100.0f)),true,now);
 }
 
 // =============================================================================
@@ -363,7 +486,7 @@ bool ruleTriggered(const EventRule& rule) {
       if (!reading.toneHit) return false;
       return reading.score3500 >= rule.threshold || reading.score3500 > FIRE_SCORE_HARD_MIN;
     case TRIG_TEMP_C:
-      return tempSensorOk && reading.tempOk && reading.objectC >= rule.threshold;
+      return temperature.thermalActive(millis());
     default:
       return false;
   }
@@ -371,19 +494,11 @@ bool ruleTriggered(const EventRule& rule) {
 
 // Walk kEvents[]. Pattern 0 means no row is active.
 void selectEvent(uint8_t* pattern, const char** purpose) {
-  *pattern = 0;
-  *purpose = "";
-  int bestPriority = -1;
-  for (int i = 0; i < kEventCount; i++) {
-    const EventRule& rule = kEvents[i];
-    if (!rule.enabled || rule.pattern == 0) continue;
-    if (!ruleTriggered(rule)) continue;
-    if ((int)rule.priority > bestPriority) {
-      bestPriority = rule.priority;
-      *pattern = rule.pattern;
-      *purpose = rule.purpose;
-    }
-  }
+  const bool fire=kEvents[0].enabled && ruleTriggered(kEvents[0]);
+  const bool hot=kEvents[1].enabled && ruleTriggered(kEvents[1]);
+  const bool loud=kEvents[2].enabled && ruleTriggered(kEvents[2]);
+  *pattern=TemperatureSession::winner(fire,hot,loud);
+  *purpose=*pattern==3?kEvents[0].purpose:*pattern==2?kEvents[1].purpose:*pattern==1?kEvents[2].purpose:"";
 }
 
 // =============================================================================
@@ -425,7 +540,7 @@ void setup() {
 }
 
 void loop() {
-  if (bleOk) BLE.poll();
+  if (bleOk) { BLE.poll(); servicePhone(); }
 
   // --- read both sensors ---
   unsigned long now = millis();
@@ -437,11 +552,12 @@ void loop() {
   const char* purpose = "";
   selectEvent(&pattern, &purpose);
 
+  temperatureSession.observed(pattern);
   if (pattern != 0) {
     heldPattern = pattern;
     heldPurpose = purpose;
     eventHoldUntilMs = now + EVENT_HOLD_MS;
-  } else if (now >= eventHoldUntilMs) {
+  } else if (int32_t(now-eventHoldUntilMs)>=0) {
     heldPattern = 0;
     heldPurpose = "";
   }
@@ -465,7 +581,8 @@ void loop() {
     Serial.print(heldPattern);
   }
 
-  setBleAdvertCode(heldPattern);
+  setBleAdvertCode(temperatureSession.advertised(now,heldPattern));
+  publishTelemetry(now);
 
   if (bleOk && now - lastBleStatusMs >= BLE_STATUS_MS) {
     lastBleStatusMs = now;

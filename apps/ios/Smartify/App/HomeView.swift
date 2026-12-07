@@ -2,9 +2,8 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var bracelet: BraceletStore
-    @EnvironmentObject private var notifications: NotificationStore
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var settings = false
+    let showSettings: () -> Void
     let showDevices: () -> Void
     let showHistory: () -> Void
     var body: some View {
@@ -37,11 +36,9 @@ struct HomeView: View {
         }.foregroundStyle(SmartifyStyle.text).navigationTitle("Smartify")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "slider.horizontal.3") { settings = true }
+                    Button("Settings", systemImage: "slider.horizontal.3", action: showSettings)
                         .accessibilityIdentifier("settings")
                 }
             }
-            .sheet(isPresented: $settings) { SettingsView() }
-            .onChange(of: notifications.historyRequest) { _, _ in settings = false }
     }
 }

@@ -1,4 +1,3 @@
-// Exercise automatic phone access through the production firmware.
 #include "../bracelet.ino"
 #include <cstdio>
 #include <cstdlib>
@@ -26,7 +25,6 @@ int main(int argc,char** argv) {
   if(retry) BLE.advertiseFailures=1;
   if(scanRetry) HCI.scanConfigFailures=1;
   if(scanEnableRetry) HCI.scanEnableFailures=1;
-  // The physical SPI radio can fail advertising configuration during a scan.
   BLE.advertiseRequiresIdleScan=true;
   testNow=start; startBracelet(0x12345678);
   testNow=start+750; loop();
@@ -50,12 +48,12 @@ int main(int argc,char** argv) {
   CHECK(phone.connected());
   testNow=start+240000; loop(); CHECK(phone.connected() && BLE.linked);
 
-  // A connected phone must not interrupt a doorbell's five-second playback.
   BLEDevice doorbell;
   doorbell.advertised=smartify::SensorPacket{1,42,7,1}.encode(); doorbell.advertisedSize=24;
   onSensorDiscovered(doorbell); loop(); CHECK(household.active() && motorWasOn);
   const uint32_t ringAt=testNow;
   testNow=ringAt+5000; loop(); CHECK(!household.active() && !motorWasOn && phone.connected());
+  CHECK(eventRevisionCharacteristic.data[0]==1 && eventRevisionCharacteristic.data[12]==1);
   uint8_t begin[20]={1,1,1};
   for(unsigned i=0;i<8;++i) begin[6+i]=uint8_t(bootSession>>(8*i));
   syncControlCharacteristic.writeValue(begin,20); onSyncControl(BLEDevice{},syncControlCharacteristic);
@@ -69,7 +67,6 @@ int main(int argc,char** argv) {
   BLE.linked=true; BLE.advertising=false; onConnect(BLEDevice{}); CHECK(phone.connected());
   testNow+=120000; loop(); CHECK(phone.connected());
 
-  // USB exit remains an explicit bench pause; setup resumes discovery.
   Serial.input="exit\n"; loop(); testNow+=5000; loop();
   CHECK(!BLE.advertising && !phone.connected() && BLE.scanning);
   Serial.input="setup\n"; loop(); CHECK(BLE.advertising);

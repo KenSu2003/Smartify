@@ -1,5 +1,7 @@
 # Smartify branch map
 
+The published branches supplied the original layout. [Final demo versions](../README.md#final-demo-versions) also include the local November 17 continuity snapshot (`df81a2a`), the November 19 iPhone and sensor working files, and the doorbell adaptation for one-button wiring. The [November 10 sensor test record](validation/2026-11-10-sensor.json) identifies the physical iPhone, sensor and restored threshold.
+
 | GitHub branch | Where to find its work on `main` |
 | --- | --- |
 | `development` | The four [device programs](../firmware), [native apps](../apps), board schematics, build scripts and hardware guides. |

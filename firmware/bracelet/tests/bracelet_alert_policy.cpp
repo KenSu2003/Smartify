@@ -15,7 +15,7 @@ int main() {
  b=command(4,++request);assert(run(b)==7);s.completePersistence(true);assert(!s.callsAllowed()); assert(run(b)==0);b[6]=1;assert(run(b)==1);
  assert(edit("com.apple.MobileSMS",false)==7);assert(s.allowed("com.apple.MobileSMS"));s.completePersistence(true);assert(!s.allowed("com.apple.MobileSMS"));
  s.observe("com.apple.MobileSMS","Messages");b=command(1,++request);assert(run(b)==0);s.data(data);assert(data[0]==1 && data[1]==12 && data[6]==32 && data[8]==19 && data[12]==0);
- s.observe("other","Other");s.data(data);assert(data[6]==32); // Selected bytes stay frozen.
+ s.observe("other","Other");s.data(data);assert(data[6]==32);
  for(int i=1;i<16;++i){char app[16];snprintf(app,sizeof(app),"app.%d",i);assert(edit(app,false)==7);s.completePersistence(true);}assert(edit("overflow",false)==4);assert(s.allowed("overflow"));
  assert(edit("com.apple.MobileSMS",true)==7);s.completePersistence(false);assert(!s.allowed("com.apple.MobileSMS"));
  b=command(5,++request);b[7]=4;assert(run(b)==0);b=command(6,++request);b[6]=1;assert(run(b)==1);assert(run(command(7,++request))==1);

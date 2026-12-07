@@ -36,8 +36,8 @@ int main(int argc,char** argv){
    beforeLocalWrite=stalledWakeWrite;
    testNow+=5000;sensor(1,1);assert(motorWasOn);assert(wakeWrites==0);
    testNow+=1000;sensor(2,2);const auto fireAt=testNow;
-   testNow=fireAt+75;updateHousehold();assert(!motorWasOn&&wakeWrites==0);
-   testNow=fireAt+150;updateHousehold();assert(motorWasOn&&wakeWrites==0);
+   testNow=fireAt+450;updateHousehold();assert(!motorWasOn&&wakeWrites==0);
+   testNow=fireAt+700;updateHousehold();assert(motorWasOn&&wakeWrites==0);
    beforeRawFlashWrite=flashMotorStopped;
    testNow=fireAt+5000;loop();assert(wakeAlarm.active());assert(wakeWrites==0);
    testNow+=5000;loop();assert(!wakeAlarm.active());assert(wakeWrites==1);
@@ -49,8 +49,8 @@ int main(int argc,char** argv){
    if(disconnected){BLE.linked=false;onDisconnect(BLEDevice{});loop();}
    sensor(1,1);assert(household.kind()==1&&motorWasOn);
    testNow+=1000;sensor(2,2);assert(household.kind()==2&&motorWasOn);
-   const auto fireAt=testNow;testNow=fireAt+75;updateHousehold();assert(!motorWasOn);
-   testNow=fireAt+150;updateHousehold();assert(motorWasOn);
+   const auto fireAt=testNow;testNow=fireAt+450;updateHousehold();assert(!motorWasOn);
+   testNow=fireAt+700;updateHousehold();assert(motorWasOn);
    testNow=fireAt+5000;loop();assert(!household.active());
    if(disconnected){BLE.linked=true;onConnect(BLEDevice{});}
    assert(phone.connected());history(1);assert(syncEventCharacteristic.data[1]==1&&syncEventCharacteristic.data[2]==2);

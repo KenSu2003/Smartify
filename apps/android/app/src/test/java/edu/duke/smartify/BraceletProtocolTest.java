@@ -23,6 +23,69 @@ public class BraceletProtocolTest {
   }
 
   @Test
+  public void acceptsAllKnownPatternVersionsAndRejectsUnknownVersions() {
+    byte[] b = hex("01 03 78 56 34 12 01 02 03 04 05 06 07 08 02 00 03 02 00 00");
+    for (int version : new int[] {1, 2, 3}) {
+      b[16] = (byte) version;
+      BraceletProtocol.DeviceInfo info = BraceletProtocol.deviceInfo(b);
+      assertEquals(version, info.patternVersion);
+      assertEquals(0x12345678L, info.sourceID);
+      assertEquals(0x0807060504030201L, info.bootSession);
+      assertTrue(info.canPreview());
+    }
+    for (int version : new int[] {0, 4, 255}) {
+      b[16] = (byte) version;
+      assertThrows(IllegalArgumentException.class, () -> BraceletProtocol.deviceInfo(b));
+    }
+  }
+
+  @Test
+  public void versionAwarePreviewEncodesAllThreeValuesOnVersionsTwoAndThree() {
+    for (int version : new int[] {2, 3}) {
+      BraceletProtocol.DeviceInfo info = new BraceletProtocol.DeviceInfo(1, 1, 2, version, 2);
+      for (int pattern : new int[] {1, 2, 3}) {
+        byte[] expected = hex("01 04 2a 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00");
+        expected[10] = (byte) pattern;
+        assertArrayEquals(expected, BraceletProtocol.preview(42, false, info, pattern));
+      }
+    }
+  }
+
+  @Test
+  public void legacyPreviewRejectsValuesOtherThanTheOriginalValue() {
+    BraceletProtocol.DeviceInfo info = new BraceletProtocol.DeviceInfo(1, 1, 2, 1, 2);
+    assertArrayEquals(
+        hex("01 04 2a 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00"),
+        BraceletProtocol.preview(42, false, info, 2));
+    for (int pattern : new int[] {1, 3}) {
+      assertThrows(
+          IllegalArgumentException.class, () -> BraceletProtocol.preview(42, false, info, pattern));
+    }
+  }
+
+  @Test
+  public void versionAwarePreviewRejectsUnknownVersionsAndValues() {
+    for (int version : new int[] {0, 4, 255}) {
+      BraceletProtocol.DeviceInfo info = new BraceletProtocol.DeviceInfo(1, 1, 2, version, 2);
+      assertThrows(
+          IllegalArgumentException.class, () -> BraceletProtocol.preview(42, false, info, 2));
+    }
+    BraceletProtocol.DeviceInfo info = new BraceletProtocol.DeviceInfo(1, 1, 2, 3, 2);
+    for (int pattern : new int[] {0, 4, 255}) {
+      assertThrows(
+          IllegalArgumentException.class, () -> BraceletProtocol.preview(42, false, info, pattern));
+    }
+  }
+
+  @Test
+  public void versionThreeWakePreviewUsesTheAlarmCommand() {
+    BraceletProtocol.DeviceInfo info = new BraceletProtocol.DeviceInfo(1, 1, 2, 3, 2);
+    byte[] expected = hex("01 07 2a 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00");
+    assertArrayEquals(expected, BraceletProtocol.preview(42, true, info, 2));
+    assertArrayEquals(expected, BraceletProtocol.preview(42, true));
+  }
+
+  @Test
   public void encodesPreviewAndRelayWithoutContent() {
     assertArrayEquals(
         hex("01 04 2a 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00"),

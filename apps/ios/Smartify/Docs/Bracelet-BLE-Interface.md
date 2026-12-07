@@ -37,7 +37,7 @@ The app scans the `19B20000` phone service and validates the DeviceInfo role and
 | 2 | 4 | sourceID | Stable, nonzero bracelet identity |
 | 6 | 8 | bootSession | Nonzero boot identity; change on every reboot |
 | 14 | 2 | capabilities | Bit 0: verified concurrent sensor reception; bit 1: finite PREVIEW implemented; bit 2: phone-alert interface |
-| 16 | 1 | patternVersion | `2` (three rhythms); app also accepts legacy `1` |
+| 16 | 1 | patternVersion | `3` (distinct rhythms), with older `1` and `2` also supported |
 | 17 | 1 | mode | `1` Normal, `2` Setup, `3` Recovering, `4` Phone alerts |
 | 18 | 2 | reserved | Zero |
 
@@ -71,7 +71,11 @@ Example request 42:
 
 Manual tests use PREVIEW. Smartify alarms use ALARM_PREVIEW when the settings interface is available; this lets the firmware honor the saved alarm switch and cancel alarm-owned playback independently. SYNC_TIME, SET_ALARM, CANCEL_ALARM, FINISH_SETUP and ENROLL_NODE are future operations. PREVIEW leaves configuration and revision unchanged. Disconnect ends ordinary setup; enabled phone-alert mode resumes advertising.
 
-### Pattern version 2
+### Pattern version 3
+
+**Test vibration** sends value 2 for the paired doorbell rhythm. The [firmware table](../../../../firmware/bracelet/README.md#patterns-and-interface) gives the timing for all three preview values. The wire layout stays the same.
+
+### Older bracelets with pattern version 2
 
 | Value | Rhythm | Cycle | GO window in each cycle | Total |
 |---:|---|---:|---:|---:|
@@ -81,7 +85,7 @@ Manual tests use PREVIEW. Smartify alarms use ALARM_PREVIEW when the settings in
 
 All rhythms use DRV2605L effect 14, ERM and library 1. Playback starts with GO and ends at five seconds, including a partial final pulse where needed. A delayed loop skips missed cycles and resumes the current phase without a burst of old pulses. Measure the physical waveform before mapping these rhythms to household events or changing teaching animations.
 
-**Test vibration** sends value 2. The Swift codec can send all three values. Pattern version 1 supports only value 2 and retains its original GO/STOP offsets of 0/150/300/450 ms. The updated app reads both versions; install it before using version 2 firmware.
+**Test vibration** sends value 2. The Swift codec can send all three values. Pattern version 1 supports only value 2 and retains its original GO/STOP offsets of 0/150/300/450 ms. The current app reads versions 1, 2 and 3.
 
 The prototype's one-byte/ASCII characteristic at `19B20001` is now read-only DeviceInfo. Send the full 20-byte command to `19B20002`. Value 0 is INVALID; disconnect or exit setup to stop. A new request during playback returns BUSY. An identical duplicate returns its cached Result without restarting playback.
 

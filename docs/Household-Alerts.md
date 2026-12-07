@@ -4,13 +4,13 @@ The unified bracelet receives doorbell, fire and sound events over BLE advertise
 
 ## Vibration rules
 
-| Event | Rhythm | Period | Duration | Priority |
-|---|---|---:|---:|---:|
-| Fire alarm | Fast | 150 ms | 5 s | 3 |
-| Doorbell | Medium | 300 ms | 5 s | 2 |
-| Sound detected | Slow | 600 ms | 5 s | 1 |
+| Event | Motor sequence in ms (on / off) | Duration | Priority |
+| --- | --- | --- | --- |
+| Fire alarm | 450 / 250 / 450 / 250 / 450 / 650 | 5 s | 3 |
+| Doorbell | 250 / 350 / 250 / 1650 | 5 s | 2 |
+| Sound detected | 1000 / 500 / 250 / 1250 | 5 s | 1 |
 
-Each rhythm uses ERM library 1, effect 14. The motor receives GO during the first half of each cycle and STOP during the second. A higher-priority event interrupts a lower-priority one. Household events interrupt phone alerts and previews. Four events can wait; waiting events expire ten seconds after reception. Full or expired queues record **Received** without a motor request.
+A higher-priority event interrupts a lower-priority one. Household events interrupt phone alerts and previews. Four events can wait. Waiting events expire ten seconds after reception. Full or expired queues record **Received** without a motor request.
 
 The journal records an event after playback ends or it is skipped. **Vibration requested** means the driver was commanded; **Interrupted** means a higher-priority household event took over. The App syncs after connection and when **Sync now** is tapped. It preserves previously synced events offline.
 
@@ -35,9 +35,9 @@ arduino-cli upload --profile nano33iot --port DOORBELL_PORT --input-dir /tmp/sma
 
 Use the same CLI configuration for build, upload and monitor. `SMARTIFY_FIRMWARE_BUILD` changes the bracelet output folder; `SMARTIFY_SENSOR_BUILD_ROOT` changes the parent folder for sensor outputs.
 
-Doorbell wiring follows the Sprint 3 prototype: D2 doorbell, D4 mute, D5 buzzer, D6 green LED, D7 red LED and optional D8 event timing output. Buttons use internal pull-ups. Muting affects the local chime; every accepted doorbell press still broadcasts.
+The final doorbell uses D2 for the active-low ring button, D5 for the buzzer driver and D6 for the green LED. The original two-button sketch is in [prototypes/doorbell-bench](../prototypes/doorbell-bench).
 
-Sound and temperature sensing is the sensor module in `sensor_module/`. The heat alarm that drives the buzzer is `fire_alarm/`. This tree builds the bracelet and the doorbell. The doorbell implementation carries forward the local Sprint 3 button and mute behavior.
+The [sensor module](../firmware/sensor_module/README.md) detects microphone and heat events. The [standalone heat alarm](../firmware/fire_alarm/README.md) drives a separate buzzer.
 
 ## Broadcast format
 
@@ -72,7 +72,7 @@ Record board IDs, firmware commit, NINA/HCI version, iPhone/iOS, supply, motor r
 
 | Test | Procedure | Pass evidence |
 |---|---|---|
-| Doorbell | Press 10 times, leaving 6 s between presses | 10 medium patterns and 10 history records with the node ID |
+| Doorbell | Press 10 times, leaving 6 s between presses | 10 paired doorbell rhythms and 10 history records with the node ID |
 | Rapid presses | Press twice 250 ms apart; repeat 20 times | Count transmitted, received and missed presses; measure latency |
 | Fire | Play the prototype alarm; hold for 15 s; stop for 6 s and repeat | Fast pattern once per episode; two fire records |
 | Sound | Use three non-fire sounds, 6 s of quiet between them | Slow pattern and one sound record for each accepted episode |
@@ -91,7 +91,7 @@ The hardware team supplies the assembled boards, identifies their ports and reco
 
 Copy [power-measurements.csv](bench/power-measurements.csv) for each board. Measure at the battery input with USB power removed. Capture at least 30 seconds per steady state and ten events per transient state. Record average and peak current, supply voltage, duration, and the exported trace file.
 
-States: bracelet scanning; paired phone idle; each vibration rhythm; incoming call; ordinary phone notification; simultaneous household/phone activity; doorbell idle/chime; sensor-module idle and fire detection. ArduinoBLE 1.4.1 uses active scanning with a 20 ms interval and a 20 ms window, so the current build prioritizes reception. Measure this baseline before reducing scan duty cycle.
+States: bracelet scanning; paired phone idle; each vibration rhythm; incoming call; ordinary phone notification; simultaneous household/phone activity; doorbell idle/chime; sensor-module idle and fire detection. The bracelet requests a 20 ms scan window every 100 ms to leave radio time for the phone.
 
 Energy in mWh = average current in mA × voltage in V × duration in seconds ÷ 3600. Estimate runtime only after measuring a representative mix of states and the usable battery capacity.
 

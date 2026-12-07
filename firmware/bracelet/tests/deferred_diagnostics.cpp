@@ -22,7 +22,6 @@ int main() {
   CHECK(output.lines.empty() && output.checks==0);
   output.open=false; diagnostics.flushOne(false,output);
   CHECK(output.lines.empty()); output.open=true;
-  // Continued failures must not hide the original error behind overflow notices.
   for(unsigned i=0;i<30;++i) {
     diagnostics.line("Retry queued");
     const auto count=output.lines.size();

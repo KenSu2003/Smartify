@@ -8,7 +8,7 @@ Prepare an iPhone with iOS 17+, a Mac with Xcode, and a USB connection to the bo
 
 ## Build and install
 
-1. Run the [build and test commands](../README.md#build-and-test). `sh firmware/bracelet/build.sh` compiles the unified sketch.
+1. Run the [build and test commands](../README.md#run-or-test-this-checkout). `sh firmware/bracelet/build.sh` compiles the unified sketch.
 2. Follow the [upload commands](../firmware/bracelet/README.md#upload-and-connect) using the bracelet's serial port and matching radio profile. Bracelet `52DECF4D` uses `nano33iot-nina3`.
 3. Open `apps/ios/Smartify/Smartify.xcodeproj`, select the Smartify scheme, select your development team under Signing & Capabilities, and select the connected iPhone. Complete the trust and Developer Mode prompts on the iPhone. Run the app. Device installation requires a signed build.
 4. Open a serial monitor at 115200 baud, with newline line endings. The firmware prints its bench status. `status` repeats the information. If the motor is unavailable, connection and information reading remain possible but testing is disabled. A radio/identity failure prevents advertising.
@@ -26,13 +26,13 @@ The app's test button uses medium. To test slow and fast, disconnect the app and
 
 | Rhythm | Request ID | 20-byte hex packet |
 |---|---:|---|
-| Slow | 42 | `01 04 2a 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00` |
-| Medium | 43 | `01 04 2b 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00` |
-| Fast | 44 | `01 04 2c 00 00 00 00 00 00 00 03 00 00 00 00 00 00 00 00 00` |
+| Sound | 42 | `01 04 2a 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00` |
+| Doorbell | 43 | `01 04 2b 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00` |
+| Fire | 44 | `01 04 2c 00 00 00 00 00 00 00 03 00 00 00 00 00 00 00 00 00` |
 
 Wait until each five-second pattern ends before sending the next. A Result echoes the operation and request ID; byte 6 is `00` for accepted. Repeating an accepted packet returns its cached Result without another vibration. A new request during playback returns `03` (BUSY); that request ID stays cached, so use a larger ID to try again.
 
-The expected cycles are slow 600 ms, medium 300 ms and fast 150 ms. Each cycle triggers effect 14 during its first half and stops during its second half. Playback ends at five seconds, cutting the last pulse short when needed. The scheduler skips missed cycles instead of replaying them.
+Use the [version 3 timing table](../firmware/bracelet/README.md#patterns-and-interface) to compare the three motor traces. The driver starts effect 118 at each pulse and stops it at the end of that pulse. Playback ends at five seconds.
 
 ## Record this matrix
 

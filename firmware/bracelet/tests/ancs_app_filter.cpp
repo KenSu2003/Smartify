@@ -15,7 +15,7 @@ int main() {
   CHECK(request[0]==0 && request[1]==7 && request[5]==0);
   auto own=reply(7,"edu.duke.smartify.prototype");
   for(auto byte:own) f.data(&byte,1);
-  CHECK(f.take(result,50) && (result[1]&1)); // Own-app echo must not vibrate.
+  CHECK(f.take(result,50) && (result[1]&1));
   n=notification(8); CHECK(f.offer(n.data(),100)); CHECK(f.request(100,request));
   auto other=reply(8,"com.apple.MobileSMS"); f.data(other.data(),other.size());
   CHECK(f.take(result,150) && result[1]==0 && result[4]==8);
@@ -23,7 +23,7 @@ int main() {
   auto wrong=reply(10,"com.apple.MobileSMS"); f.data(wrong.data(),wrong.size());
   CHECK(f.take(result,210) && (result[1]&1));
   n=notification(10); CHECK(f.offer(n.data(),300)); CHECK(f.request(300,request));
-  CHECK(f.take(result,2300) && (result[1]&1)); // Timed-out identity never falls through.
+  CHECK(f.take(result,2300) && (result[1]&1));
   n=notification(11); CHECK(f.offer(n.data(),3000)); CHECK(!f.offer(n.data(),3001));
   CHECK(f.request(5000,request)); other=reply(11,"com.apple.MobileSMS"); f.data(other.data(),other.size()); CHECK(f.take(result,5000) && (result[1]&1));
   n=notification(12); CHECK(f.offer(n.data(),5100)); CHECK(f.request(5100,request));

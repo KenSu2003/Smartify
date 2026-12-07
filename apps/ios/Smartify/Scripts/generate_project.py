@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Generate a deterministic Xcode project, without a project-generation dependency."""
 from pathlib import Path
 import hashlib
 import json
 import plistlib
+import os
+import re
 
 root = Path(__file__).resolve().parents[1]
+existing_project = root / 'Smartify.xcodeproj/project.pbxproj'
+existing_team = re.search(r'"?DEVELOPMENT_TEAM"?\s*=\s*"?([A-Z0-9]+)', existing_project.read_text()) if existing_project.exists() else None
+signing_team = os.environ.get('SMARTIFY_DEVELOPMENT_TEAM') or (existing_team.group(1) if existing_team else None)
+signing_settings = {'DEVELOPMENT_TEAM': signing_team} if signing_team else {}
 objects = {}
 def oid(key): return hashlib.sha1(key.encode()).hexdigest()[:24].upper()
 def add(key, isa, **values):
@@ -44,8 +49,8 @@ def configurations(key, settings):
 
 common = dict(IPHONEOS_DEPLOYMENT_TARGET='17.0', SDKROOT='iphoneos', SWIFT_VERSION='5.0', TARGETED_DEVICE_FAMILY='1', CLANG_ENABLE_MODULES='YES', CLANG_ENABLE_OBJC_ARC='YES')
 project_configs = configurations('project',common)
-app_configs = configurations('app',dict(PRODUCT_NAME='$(TARGET_NAME)', PRODUCT_BUNDLE_IDENTIFIER='edu.duke.smartify.prototype', INFOPLIST_FILE='Resources/Info.plist', CODE_SIGN_STYLE='Automatic', CURRENT_PROJECT_VERSION='1', MARKETING_VERSION='0.1.0', ASSETCATALOG_COMPILER_APPICON_NAME='AppIcon', LD_RUNPATH_SEARCH_PATHS='$(inherited) @executable_path/Frameworks', SUPPORTED_PLATFORMS='iphoneos iphonesimulator', SUPPORTS_MACCATALYST='NO'))
-test_configs = configurations('tests',dict(PRODUCT_NAME='$(TARGET_NAME)', PRODUCT_BUNDLE_IDENTIFIER='edu.duke.smartify.prototype.uitests', GENERATE_INFOPLIST_FILE='YES', TEST_TARGET_NAME='Smartify', CODE_SIGN_STYLE='Automatic'))
+app_configs = configurations('app',dict(PRODUCT_NAME='$(TARGET_NAME)', PRODUCT_BUNDLE_IDENTIFIER='edu.duke.smartify.prototype', INFOPLIST_FILE='Resources/Info.plist', CODE_SIGN_STYLE='Automatic', CURRENT_PROJECT_VERSION='1', MARKETING_VERSION='0.1.0', ASSETCATALOG_COMPILER_APPICON_NAME='AppIcon', LD_RUNPATH_SEARCH_PATHS='$(inherited) @executable_path/Frameworks', SUPPORTED_PLATFORMS='iphoneos iphonesimulator', SUPPORTS_MACCATALYST='NO', **signing_settings))
+test_configs = configurations('tests',dict(PRODUCT_NAME='$(TARGET_NAME)', PRODUCT_BUNDLE_IDENTIFIER='edu.duke.smartify.prototype.uitests', GENERATE_INFOPLIST_FILE='YES', TEST_TARGET_NAME='Smartify', CODE_SIGN_STYLE='Automatic', **signing_settings))
 app = add('app-target','PBXNativeTarget', name='Smartify', productName='Smartify', productType='com.apple.product-type.application', productReference=product, buildConfigurationList=app_configs, buildPhases=[app_sources,app_frameworks,app_resources], buildRules=[], dependencies=[], packageProductDependencies=[package_product])
 proxy = add('test-proxy','PBXContainerItemProxy', containerPortal=oid('project'), proxyType=1, remoteGlobalIDString=app, remoteInfo='Smartify')
 dep = add('test-dependency','PBXTargetDependency', target=app, targetProxy=proxy)
@@ -71,6 +76,6 @@ def reference(identifier,name): return f'<BuildableReference BuildableIdentifier
 <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES"><BuildableProductRunnable runnableDebuggingMode="0">{reference(app,'Smartify.app')}</BuildableProductRunnable></ProfileAction>
 <AnalyzeAction buildConfiguration="Debug"/><ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
 </Scheme>''')
-info = dict(CFBundleDevelopmentRegion='en',CFBundleDisplayName='Smartify',CFBundleExecutable='$(EXECUTABLE_NAME)',CFBundleIdentifier='$(PRODUCT_BUNDLE_IDENTIFIER)',CFBundleInfoDictionaryVersion='6.0',CFBundleName='$(PRODUCT_NAME)',CFBundlePackageType='APPL',CFBundleShortVersionString='$(MARKETING_VERSION)',CFBundleVersion='$(CURRENT_PROJECT_VERSION)',LSRequiresIPhoneOS=True,NSAlarmKitUsageDescription='Smartify schedules the alarms you create.',NSBluetoothAlwaysUsageDescription='Smartify uses Bluetooth to connect to your bracelet, read its information and send a vibration test.',UIBackgroundModes=['bluetooth-central'],UILaunchScreen={},UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait'],UIApplicationSceneManifest={'UIApplicationSupportsMultipleScenes':False},CFBundleLocalizations=['en'])
+info = dict(CFBundleDevelopmentRegion='en',CFBundleDisplayName='Smartify',CFBundleExecutable='$(EXECUTABLE_NAME)',CFBundleIdentifier='$(PRODUCT_BUNDLE_IDENTIFIER)',CFBundleInfoDictionaryVersion='6.0',CFBundleName='$(PRODUCT_NAME)',CFBundlePackageType='APPL',CFBundleShortVersionString='$(MARKETING_VERSION)',CFBundleVersion='$(CURRENT_PROJECT_VERSION)',LSRequiresIPhoneOS=True,NSAlarmKitUsageDescription='Smartify schedules the alarms you create.',NSBluetoothAlwaysUsageDescription='Smartify uses Bluetooth to connect to your bracelet and sensor module, configure alerts, read temperature settings and test vibrations.',UIBackgroundModes=['bluetooth-central'],UILaunchScreen={},UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait'],UIApplicationSceneManifest={'UIApplicationSupportsMultipleScenes':False},CFBundleLocalizations=['en'])
 with (root/'Resources/Info.plist').open('wb') as stream: plistlib.dump(info,stream)
 print('Generated Smartify.xcodeproj and shared Smartify scheme.')

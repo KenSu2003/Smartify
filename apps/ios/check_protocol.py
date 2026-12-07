@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[2]
-fixture = root / 'apps/ios/Smartify/Tests/SmartifyCoreTests/Fixtures/phone-link-v2.json'
+fixture = root / 'apps/ios/Smartify/Tests/SmartifyCoreTests/Fixtures/phone-link-v3.json'
 with tempfile.TemporaryDirectory(prefix='smartify-wire-') as temp:
     executable = Path(temp) / 'wire-vectors'
     subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++11', '-Wall', '-Wextra', '-Werror',

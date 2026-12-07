@@ -1,4 +1,3 @@
-// Emits the real firmware's bytes for the Swift package compatibility test.
 #include "../PhoneLink.h"
 #include <cstdio>
 #include <array>

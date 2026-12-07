@@ -7,7 +7,6 @@
 #define HEX 16
 extern uint32_t testNow;
 inline uint32_t millis() { return testNow; }
-// SAMD's bool conversion waits 10 ms. A stalled USB transfer may wait 70 ms.
 struct SlowSerial {
   unsigned outputCalls=0, boolCalls=0;
   std::string input;

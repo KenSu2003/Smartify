@@ -2,6 +2,31 @@ import XCTest
 @testable import SmartifyCore
 
 final class WelcomeEntryTests: XCTestCase {
+    func testNotificationReceivedBeforeActivationBypassesOnlyThatEntry() {
+        var entry = WelcomeEntryState()
+        entry.transition(to: .inactive, notificationRequest: 1)
+        entry.transition(to: .background, notificationRequest: 1)
+        entry.transition(to: .active, notificationRequest: 1)
+        XCTAssertFalse(entry.isVisible)
+        entry.transition(to: .background, notificationRequest: 1)
+        entry.transition(to: .active, notificationRequest: 1)
+        XCTAssertTrue(entry.isVisible)
+    }
+
+    func testAlertDuringWelcomeInvalidatesTimerAndBypassesReturnWhileRinging() throws {
+        var entry = WelcomeEntryState()
+        entry.transition(to: .active)
+        let token = try XCTUnwrap(entry.dismissalToken)
+        entry.transition(to: .active, urgentAlert: true)
+        entry.timerFinished(token: token)
+        XCTAssertFalse(entry.isVisible)
+        entry.transition(to: .background, urgentAlert: true)
+        entry.transition(to: .active, urgentAlert: true)
+        XCTAssertFalse(entry.isVisible)
+        entry.transition(to: .background, urgentAlert: true)
+        entry.transition(to: .active)
+        XCTAssertTrue(entry.isVisible)
+    }
     func testColdLaunchShowsWelcomeAndTimerDismissesIt() throws {
         var entry = WelcomeEntryState()
         entry.transition(to: .active)

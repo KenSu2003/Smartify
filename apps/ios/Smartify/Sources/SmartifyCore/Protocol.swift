@@ -41,7 +41,7 @@ public struct DeviceInfo: Equatable, Sendable {
         guard b.count == 20, b[18] == 0, b[19] == 0 else { throw ProtocolError.invalidPacket }
         guard b[0] == 1 else { throw ProtocolError.unsupportedVersion }
         guard b[1] == 3 else { throw ProtocolError.unsupportedDevice }
-        guard b[16] == 1 || b[16] == 2 else { throw ProtocolError.unsupportedPattern }
+        guard (1...3).contains(b[16]) else { throw ProtocolError.unsupportedPattern }
         guard let mode = BraceletMode(rawValue: b[17]) else { throw ProtocolError.invalidPacket }
         let source = UInt32(read(b, 2, 4)), boot = read(b, 6, 8), capabilities = UInt16(read(b, 14, 2))
         guard source != 0, boot != 0, capabilities & ~7 == 0 else { throw ProtocolError.invalidPacket }

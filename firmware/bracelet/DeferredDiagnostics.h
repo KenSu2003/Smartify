@@ -5,8 +5,6 @@
 #include <cstring>
 
 namespace smartify {
-// Queue USB diagnostics while a preview is active so blocking writes cannot delay
-// the next motor transition. When the queue fills, drop and count new records.
 class DeferredDiagnostics {
 public:
   void line(const char* text) {
@@ -21,8 +19,7 @@ public:
   }
   template<class Sink> void flushOne(bool previewActive,Sink& sink) {
     if (previewActive || (!count_ && !dropped_)) return;
-    if (!sink) return; // Even this conversion can block on the pinned SAMD core.
-    // Alternate overflow notices with queued lines so retries cannot hide errors.
+    if (!sink) return;
     if (dropped_ && (reportDrops_ || !count_)) {
       char notice[kWidth]; std::snprintf(notice,sizeof(notice),"DIAGNOSTICS dropped %lu records",static_cast<unsigned long>(dropped_));
       dropped_=0; reportDrops_=false; sink.println(notice); return;

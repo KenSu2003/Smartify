@@ -1,0 +1,12 @@
+# Final demo reproduction checks · December 7, 2026
+
+| Component | Check | Result |
+| --- | --- | --- |
+| Doorbell → bracelet | Ran the one-button sketch against a simulated button and radio, then passed its real advertisement bytes to the bracelet receiver. | Contact bounce and a held button produced one event. Repeated packets produced four 250 ms wrist pulses starting at 0, 600, 2500 and 3100 ms. A second press got a new ID. |
+| Firmware builds | Compiled the doorbell for Nano 33 IoT, the bracelet and sensor module for both UART and SPI/NINA 3, and the standalone heat alarm for ESP32. | All six builds passed. The SPI sensor also built from tracked files in a clean directory. |
+| iPhone → sensor | Entered 300, 700 and 716 °F through the iPhone simulator. Compared Swift commands with C++ firmware responses at 300 and 700 °F. Tested threshold readback after a simulated restart. | The UI showed the three saved values. The firmware activated heat at each tested threshold. The app accepted 300 °F and rejected 700 °F for an older sensor advertising a 302 °F limit. |
+| iPhone and bracelet | Built the unsigned iPhone Release target. Ran Swift core, bracelet, event-sync, temperature-store and alarm-during-sync host tests. | Build and host tests passed. Swift ran 57 XCTest cases and 19 Swift Testing cases. The independent bracelet alarm ran through a simulated phone disconnect. |
+| Android | Built and linted the app, ran 36 unit tests and 21 emulator tests, then installed the November 17 APK and ran the same 21 tests against the archive. | All passed. The archived APK signature and [SHA-256](../../apps/android/downloads/SHA256SUMS) verified. |
+| Browser demo | Ran 46 JavaScript and six Python tests. Rebuilt the offline package. | All passed. The generated HTML and service worker matched the checked-in files. |
+
+The [November 10 record](2026-11-10-sensor.json) contains the earlier physical threshold, restart and room-temperature trigger checks. The final recording shows a 300 °F save. Slide 12 lists a 700 °F setting and the soldering station’s 720 °F display. A physical test of this checkout would still need the demo hardware to verify the 700 °F save, over-the-air delivery, motor output and alarms with the phone disconnected. No November 24 installed binary was available for comparison. [Recording](https://drive.google.com/file/d/1F8avijKgMyGjRWc4SFXUs_dhC6SW4WS4/view) · [Slide 12](https://docs.google.com/presentation/d/14tpVctL68S1yMx7yUPSUwgV6rIMzEI1dpe3ZXK-gg2o/edit#slide=id.smartify_app_gallery_nov23)

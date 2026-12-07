@@ -6,6 +6,7 @@ enum BraceletDestination: Hashable {
 
 struct DevicesView: View {
     @EnvironmentObject private var bracelet: BraceletStore
+    @EnvironmentObject private var notifications: NotificationStore
     @State private var firmwareHelp = false
     var body: some View {
         List {
@@ -68,11 +69,17 @@ struct DevicesView: View {
             } else if let device = bracelet.device, bracelet.isReady {
                 Section {
                     Button { bracelet.refresh() } label: {
-                        Label(bracelet.syncing ? "Syncing…" : (bracelet.syncAvailable ? "Sync now" : "Refresh"),
-                              systemImage: "arrow.triangle.2.circlepath").frame(minHeight: 44)
-                    }.labelStyle(.iconOnly).accessibilityLabel(bracelet.syncAvailable ? "Sync now" : "Refresh")
-                        .accessibilityValue(bracelet.syncing ? "In progress" : "")
-                        .disabled(!bracelet.canRefresh).accessibilityIdentifier("sync-button")
+                        Group {
+                            if bracelet.refreshing || bracelet.syncing {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                            }
+                        }.frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel(bracelet.syncAvailable ? "Sync now" : "Refresh")
+                    .accessibilityValue(bracelet.refreshing || bracelet.syncing ? "In progress" : "")
+                    .disabled(!bracelet.canRefresh).accessibilityIdentifier("sync-button")
                     Button { bracelet.preview() } label: {
                         Label(bracelet.pending ? "Sending…" : "Test vibration", systemImage: "waveform.path")
                             .frame(minHeight: 44)
@@ -116,6 +123,7 @@ struct DevicesView: View {
             #endif
         }.scrollContentBackground(.hidden).background(SmartifyStyle.background)
             .foregroundStyle(SmartifyStyle.text).navigationTitle("Bracelet")
+            .onChange(of: notifications.historyRequest + notifications.temperatureRequest) { _, _ in firmwareHelp = false }
             .sheet(isPresented:$firmwareHelp) {
                 FirmwareUpdateView {
                     firmwareHelp=false

@@ -5,7 +5,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** Local notification selection. Titles and bodies never enter this policy. */
 public final class NotificationPolicy {
   private final String ownPackage;
   private final Set<String> blocked = new HashSet<>();
@@ -97,7 +96,6 @@ public final class NotificationPolicy {
     }
     if (oldestKey == null) return false;
     long nextFloor = Math.max(evictedThrough, oldestPostedAt);
-    // Keep active keys. Once a removed key is recycled, its old post must stay rejected.
     if (incomingPostedAt <= nextFloor) return false;
     seen.remove(oldestKey);
     evictedThrough = nextFloor;

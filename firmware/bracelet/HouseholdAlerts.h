@@ -1,6 +1,7 @@
 #pragma once
 #include <SensorPacket.h>
 #include "EventJournal.h"
+#include "HapticPatterns.h"
 namespace smartify {
 class HouseholdAlerts {
 public:
@@ -36,12 +37,9 @@ public:
       }
     }
     if(!active_) { motor_=false; return; }
-    const uint32_t period=current_.packet.kind==1?300:current_.packet.kind==2?150:600;
-    const uint64_t elapsed=now-start_;
-    const uint32_t cycle=uint32_t(elapsed/period);
-    const bool on=elapsed%period<period/2;
-    if(on && (!motor_ || cycle!=cycle_)) ++trigger_;
-    motor_=on; cycle_=cycle;
+    const auto phase=hapticPhase(householdPattern(current_.packet.kind),now-start_);
+    if(phase.on && (!motor_ || phase.pulse!=cycle_)) ++trigger_;
+    motor_=phase.on; cycle_=phase.pulse;
   }
   bool active() const { return active_; }
   bool motorOn() const { return motor_; }

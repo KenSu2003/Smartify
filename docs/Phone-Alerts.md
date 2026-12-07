@@ -28,8 +28,8 @@ Home alerts provides separate Doorbell, Sound alerts and Fire alerts switches. S
 
 | Input | Bracelet action |
 |---|---|
-| New incoming call with calls enabled | Medium, 300 ms period, up to five seconds |
-| New notification from an enabled app in another category | Slow, 600 ms period, 1.2 seconds |
+| New incoming call with calls enabled | 1000 ms on / 1000 ms off, up to five seconds |
+| New notification from an enabled app in another category | One 250 ms pulse in a 1.2-second window |
 | Call while an ordinary notification or preview is playing | Stop that playback and start the call pattern |
 | Another call during call playback | Coalesce it |
 | Ordinary notification during playback or within five seconds of the last ordinary alert | Suppress it |
@@ -38,7 +38,7 @@ Home alerts provides separate Doorbell, Sound alerts and Fire alerts switches. S
 | Duplicate UID in the recent 128-entry window | Suppress it |
 | Household priority, phone alerts disabled, or disconnect | Stop phone playback; do not queue a replay |
 
-The original slow, medium and fast manual previews still last five seconds. All use the existing ERM, library 1, effect 14 configuration. Phone alerts do not create household history records.
+The three manual previews last five seconds. The DRV2605L uses ERM library 1, effect 118. See the [current timing table](../firmware/bracelet/README.md#patterns-and-interface). Phone alerts do not create household history records.
 
 The session retains the most recent 128 unique notification UIDs, including ignored and removed records. New records replace the oldest entries. Duplicate suppression covers this recent-UID window; new calls continue after large backlogs. Reconnecting clears the window, and PreExisting records remain silent.
 

@@ -1,9 +1,7 @@
-// Smartify bracelet: household events, phone alerts and event sync.
-// Patterns: bracelet@b21bfe6. Motor: ERM / library 1 / effect 14.
 #include <Arduino.h>
 #include <Wire.h>
 #include <ArduinoBLE.h>
-#include <utility/HCI.h>  // Both pinned radio profiles expose the HCI interface.
+#include <utility/HCI.h>
 #include <Adafruit_DRV2605.h>
 #include "PhoneLink.h"
 #include "PhoneBondStore.h"
@@ -20,7 +18,6 @@
 #error "This adapter is for Arduino Nano 33 IoT only. Verify board, motor, and wiring before porting."
 #endif
 
-// Set to 1 after the radio coexistence checklist passes on the installed boards.
 #ifndef SMARTIFY_CONCURRENT_RADIO_VERIFIED
 #define SMARTIFY_CONCURRENT_RADIO_VERIFIED 0
 #endif
@@ -28,13 +25,12 @@
 constexpr char kService[]="19B20000-E8F2-537E-4F6C-D104768A1214";
 BLEService phoneService(kService);
 BLECharacteristic infoCharacteristic("19B20001-E8F2-537E-4F6C-D104768A1214",BLERead,20,true);
-// Keep received length. ArduinoBLE pads fixed-length short writes and truncates
-// oversized writes. A 21-byte buffer preserves an oversized length so validation
-// can reject it. Accepted commands are exactly 20 bytes.
 BLECharacteristic commandCharacteristic("19B20002-E8F2-537E-4F6C-D104768A1214",BLEWrite,21,false);
 BLECharacteristic resultCharacteristic("19B20003-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify,20,true);
 BLECharacteristic syncControlCharacteristic("19B20004-E8F2-537E-4F6C-D104768A1214",BLEWrite,21,false);
 BLECharacteristic syncStatusCharacteristic("19B20005-E8F2-537E-4F6C-D104768A1214",BLERead,20,true);
+BLECharacteristic eventRevisionCharacteristic("19B2000F-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify,20,true);
+smartify::EventJournal::Packet publishedEventRevision{};
 BLECharacteristic syncEventCharacteristic("19B20006-E8F2-537E-4F6C-D104768A1214",BLERead,20,true);
 BLECharacteristic phoneStatusCharacteristic("19B20007-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify,20,true);
 BLECharacteristic phoneControlCharacteristic("19B20008-E8F2-537E-4F6C-D104768A1214",BLEWrite|BLEEncryption,21,false);
@@ -49,7 +45,6 @@ smartify::BraceletAlertStore alertStore(ancs.settings);
 BLECharacteristic alertControlCharacteristic("19B20009-E8F2-537E-4F6C-D104768A1214",BLEWrite|BLEEncryption,21,false);
 BLECharacteristic alertStatusCharacteristic("19B2000A-E8F2-537E-4F6C-D104768A1214",BLERead|BLENotify|BLEEncryption,20,true);
 BLECharacteristic alertDataCharacteristic("19B2000B-E8F2-537E-4F6C-D104768A1214",BLERead|BLEEncryption,20,true);
-// Protocol packets are 20 bytes. Retain a 21st byte to reject oversized writes.
 BLECharacteristic androidRelayCharacteristic("19B2000C-E8F2-537E-4F6C-D104768A1214",BLERead|BLEWrite|BLENotify|BLEEncryption,21,false);
 uint32_t alertBond=0;
 uint32_t currentAlertBond() {
@@ -137,7 +132,6 @@ void applyMotor() {
 }
 
 void refreshWakeStatus(bool requested=false) {
-  // ArduinoBLE notifications can wait for radio credits. Keep motor timing free of them.
   if(household.active() || wakeAlarm.active() || phone.previewActive() || phoneAlertActive() || ancs.discovering())return;
   const auto bytes=wakeAlarm.status(eventClock.update(millis()));
   const auto previous=wakeStatusCharacteristic.value();
@@ -160,6 +154,14 @@ void refreshInfo() {
 
 void logPacket(const char* label,const uint8_t* data,size_t size) {
   diagnostics.packet(label,data,size);
+}
+
+void refreshEventRevision() {
+  const auto bytes=eventJournal.revisionBytes(bootSession);
+  if(bytes!=publishedEventRevision) {
+    publishedEventRevision=bytes;
+    eventRevisionCharacteristic.writeValue(bytes.data(),bytes.size());
+  }
 }
 
 void clearSyncSnapshot() {
@@ -190,7 +192,6 @@ void onConnect(BLEDevice peer) {
 
 void onDisconnect(BLEDevice) {
   clearSyncSnapshot();
-  // A pending relay setting can become durable after this callback returns.
   phoneMode=phoneMode || androidRelay.ownsSession();
   wakeAlarm.disconnect();phone.disconnect(); ancs.disconnected(); androidRelay.disconnected();refreshAndroidRelay(); phoneBond.disconnected(); applyMotor(); shutdownPending=true;
   logLine("PHONE disconnected; preview cleared");
@@ -204,14 +205,12 @@ void onCommand(BLEDevice, BLECharacteristic characteristic) {
   auto reply=phone.command(bytes,size>0?size_t(size):0,millis());
   applyMotor();
   if (reply.available) resultCharacteristic.writeValue(reply.bytes.data(),reply.bytes.size());
-  // Enqueue only: USB transmission is deferred until the preview has stopped.
   logPacket("COMMAND",bytes,size>0?size_t(size):0);
   if (reply.available) logPacket("RESULT",reply.bytes.data(),reply.bytes.size());
 }
 
 void pauseSensorScanForPhoneAccess() {
   if(!scanActive) return;
-  // Drain scan traffic before configuring advertising on the SPI radio.
   BLE.stopScan(); scanActive=false; scanAttempted=false;
 }
 
@@ -223,7 +222,6 @@ void closeSetup() {
   if (radioReady) {
     BLE.stopAdvertise();
     if (BLE.connected()) BLE.disconnect();
-    // Some stacks resume advertising after disconnect; explicitly stop again.
     BLE.stopAdvertise(); refreshInfo();
   }
   shutdownPending=false; wasSetup=false;
@@ -238,7 +236,6 @@ void openSetup() {
   if (phone.mode()==smartify::Mode::phone) { logLine("Phone alerts active; use exit to close the connection"); return; }
   if (!phone.enterSetup(millis())) { logLine("SETUP unchanged: already open or priority alert active"); return; }
   pauseSensorScanForPhoneAccess();
-  // Clear the initial Result before connecting; notify after receiving a command.
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
   phoneBond.allowPairing(!phoneBond.bonded()); BLE.setPairable(phoneBond.bonded()?NO:ONCE);
   refreshInfo();
@@ -257,13 +254,11 @@ void printStatus() {
 
 void pollSerial() {
   if(household.active() || wakeAlarm.active()) return;
-  // Serial.available/read are nonblocking; Serial's bool conversion is not.
   if (!phone.previewActive() && !phoneAlertActive() && !household.active()) {
     const bool open=bool(Serial);
     if (open && !serialWasOpen) printStatus();
     serialWasOpen=open;
   }
-  // Limit input work per loop and discard the entire line if it exceeds the buffer.
   for (uint8_t n=0;n<16 && Serial.available();++n) {
     const char c=char(Serial.read());
     if(c=='\r') continue;
@@ -303,7 +298,6 @@ void onPhoneNotification(BLEDevice, BLECharacteristic characteristic) {
   if(bytes[0]==2)ancs.appFilter.remove(uid);
   if(bytes[0]==0 && !(bytes[1]&0xe5) && bytes[2]!=1 && bytes[2]<=11 && !ancs.notifications.hasSeen(uid)) {
     if(!ancs.appFilter.hasPending(uid)) {
-      // Discover metadata after playback, but never replay a coalesced notification.
       if(household.active() || wakeAlarm.active() || phone.previewActive() || ancs.notifications.active())bytes[1]|=1;
       if(!ancs.appFilter.offer(bytes,millis())) {bytes[1]|=1;ancs.notifications.receive(bytes,8,millis());}
     }
@@ -344,7 +338,6 @@ void servicePhoneAccess() {
   phoneAccessAttempted=true; phoneAccessAttemptAt=now;
   if(phoneBond.enabled()) openPhoneMode(); else openSetup();
 }
-// The receiver calls this before starting and after finishing a household alert.
 void setHouseholdPriority(bool active) {
   phone.setPriorityAlert(active); ancs.notifications.setPriorityAlert(active); androidRelay.notifications.setPriorityAlert(active); applyMotor();
 }
@@ -364,7 +357,6 @@ void serviceSensorScan() {
   scanAttempted=true; scanAttemptAt=now;
   BLE.stopScan(); scanActive=BLE.scan(true);
   if(scanActive) {
-    // Receive for 20 ms per 100 ms so advertising and phone traffic get airtime.
     scanActive=HCI.leSetScanEnable(false,false)==0 &&
       HCI.leSetScanParameters(0x01,0x00A0,0x0020,0x00,0x00)==0 &&
       HCI.leSetScanEnable(true,false)==0;
@@ -388,7 +380,6 @@ void updateHousehold() {
 }
 void receiveSensorEvent() {
   if(ancs.discovering()) return;
-  // Apply any queued start before accepting another event that could preempt it.
   updateHousehold();
   smartify::SensorPacket p{}; uint32_t receivedAt=0;
   if(sensorInbox.take(p,&receivedAt)) {
@@ -428,7 +419,9 @@ void initializeRadio() {
   phoneService.addCharacteristic(androidRelayCharacteristic);
   phoneService.addCharacteristic(wakeControlCharacteristic);
   phoneService.addCharacteristic(wakeStatusCharacteristic);
+  phoneService.addCharacteristic(eventRevisionCharacteristic);
   BLE.addService(phoneService);
+  publishedEventRevision={}; refreshEventRevision();
   BLE.setEventHandler(BLEDiscovered,onSensorDiscovered);
   BLE.setEventHandler(BLEConnected,onConnect);
   BLE.setEventHandler(BLEDisconnected,onDisconnect);
@@ -446,7 +439,6 @@ void initializeRadio() {
   uint8_t zeros[20]={}; resultCharacteristic.writeValue(zeros,sizeof(zeros));
   refreshInfo();
   servicePhoneAccess();
-  // Include the radio version in the bench record.
   uint8_t hv=0,lv=0; uint16_t hr=0,m=0,ls=0;
   if (HCI.readLocalVersion(hv,hr,lv,m,ls)==0) {
     char text[96]; snprintf(text,sizeof(text),"Radio HCI revision=%u LMP subversion=%u",hr,ls); logLine(text);
@@ -467,7 +459,8 @@ void serviceStartup() {
   motorReady=haptic.begin();
   if(!motorReady) { logLine("Motor unavailable; check I2C wiring. Retrying"); return; }
   haptic.useERM(); haptic.selectLibrary(1); haptic.setMode(DRV2605_MODE_INTTRIG);
-  haptic.setWaveform(0,14); haptic.setWaveform(1,0); haptic.stop();
+  // Effect 118 stays on for host-timed pulses; the scheduler supplies every stop.
+  haptic.setWaveform(0,118); haptic.setWaveform(1,0); haptic.stop();
   phone.setMotorReady(true); refreshInfo();
   logLine("Motor ready");
 }
@@ -481,7 +474,6 @@ void startBracelet(uint32_t deviceID) {
 }
 
 void setup() {
-  // The doorbell prototype uses this same SAMD21 identity word.
   startBracelet(*(const volatile uint32_t*)0x0080A00C);
 }
 
@@ -515,5 +507,6 @@ void loop() {
   ancs.tick(millis(),household.active() || wakeAlarm.active() || phone.previewActive(),!androidRelay.ownsSession() && phoneMode && phoneBond.enabled() && phoneBond.desiredEnabled(),encrypted,phoneBond.failed());
   receiveSensorEvent();
   phone.tick(millis()); ancs.notifications.tick(millis()); androidRelay.notifications.tick(millis()); applyMotor(); refreshPhoneStatus();
+  if(radioReady) refreshEventRevision();
   diagnostics.flushOne(household.active() || wakeAlarm.active() || phone.previewActive() || phoneAlertActive(),Serial);
 }

@@ -1,23 +1,36 @@
 import SwiftUI
 
+enum SettingsDestination: Hashable {
+    case temperature, braceletAlerts, notifications, voiceControl
+}
+
 struct SettingsView: View {
     @EnvironmentObject private var bracelet: BraceletStore
+    @EnvironmentObject private var notifications:NotificationStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var welcome = false
     @State private var explorer = false
+    @Binding var path: [SettingsDestination]
+    let hasUrgentAlert: Bool
     var body: some View {
-        NavigationStack {
+        VStack(spacing:0) {
+        TemperatureAlertBanner()
+        NavigationStack(path: $path) {
             List {
                 Section {
-                    NavigationLink { BraceletAlertsView() } label: {
+                    NavigationLink(value: SettingsDestination.temperature) {
+                        FeatureLabel("Sensor temperature", systemImage: "thermometer.medium")
+                    }.accessibilityIdentifier("temperature-settings")
+                    NavigationLink(value: SettingsDestination.braceletAlerts) {
                         FeatureLabel("Bracelet alerts", systemImage: "applewatch.radiowaves.left.and.right")
                     }.accessibilityIdentifier("bracelet-alert-settings")
-                    NavigationLink { NotificationsView() } label: {
+                    NavigationLink(value: SettingsDestination.notifications) {
                         FeatureLabel("Notifications", systemImage: "bell.badge.fill")
                     }.accessibilityIdentifier("notification-settings")
                 }.listRowBackground(SmartifyStyle.surface)
                 Section {
-                    NavigationLink { VoiceControlHelpView() } label: {
+                    NavigationLink(value: SettingsDestination.voiceControl) {
                         FeatureLabel("Voice control", systemImage: "waveform.and.mic")
                     }.accessibilityIdentifier("voice-control-settings")
                 }.listRowBackground(SmartifyStyle.surface)
@@ -44,6 +57,22 @@ struct SettingsView: View {
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", systemImage: "checkmark") { dismiss() }.labelStyle(.iconOnly).accessibilityLabel("Done") } }
                 .sheet(isPresented: $explorer) { ExplorerView() }
                 .fullScreenCover(isPresented: $welcome) { WelcomeView { welcome = false } }
+                .navigationDestination(for: SettingsDestination.self) { destination in
+                    switch destination {
+                    case .temperature: TemperatureView()
+                    case .braceletAlerts: BraceletAlertsView()
+                    case .notifications: NotificationsView()
+                    case .voiceControl: VoiceControlHelpView()
+                    }
+                }
+                .onChange(of: notifications.temperatureRequest) { _, _ in
+                    welcome = false
+                    explorer = false
+                }
+                .onChange(of: scenePhase == .active && hasUrgentAlert) { _, urgent in
+                    if urgent { welcome = false }
+                }
+        }
         }
     }
 }
@@ -58,6 +87,10 @@ private struct VoiceControlHelpView: View {
                 }
             }.listRowBackground(SmartifyStyle.surface)
             Section("Try saying") {
+                Text("Tap Sensor temperature")
+                Text("Tap Find sensor")
+                Text("Tap Alert temperature")
+                Text("Tap Save temperature")
                 Text("Tap Scan for bracelet")
                 Text("Tap Fire alarm")
                 Text("Scroll down")

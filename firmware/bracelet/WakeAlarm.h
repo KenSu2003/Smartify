@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <cstring>
+#include "HapticPatterns.h"
 namespace smartify {
 struct WakeAlarmRecord {
   uint32_t magic=0, revision=0, utc=0, checksum=0;
@@ -47,15 +48,13 @@ public:
     allowed_=allowed;
     if(active_) {
       if(blocked || !motorReady || !allowed || now-start_>=5000) {active_=motor_=false;return;}
-      const uint64_t elapsed=now-start_;const uint32_t cycle=uint32_t(elapsed/600);
-      const bool on=elapsed%600<300;
-      if(on && (!motor_ || cycle!=cycle_))++trigger_;
-      motor_=on;cycle_=cycle;return;
+      const auto phase=hapticPhase(HapticPattern::wake,now-start_);
+      if(phase.on && (!motor_ || phase.pulse!=cycle_))++trigger_;
+      motor_=phase.on;cycle_=phase.pulse;return;
     }
     motor_=false;
     if(!clockValid_ || !record_.utc || utc(now)<record_.utc || blocked)return;
     const bool timely=uint64_t(utc(now))-record_.utc<=30;
-    // Persist consumption before motor output so a restart cannot replay it.
     if(now<retryAfter_)return;
     if(!persist(0)){result_=5;retryAfter_=now+1000;return;}
     retryAfter_=0;

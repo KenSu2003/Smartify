@@ -1,4 +1,3 @@
-// Execute the production .ino with fake Arduino/BLE/I2C/USB hardware.
 #include "../bracelet.ino"
 #include <cstdio>
 #include <cstdlib>

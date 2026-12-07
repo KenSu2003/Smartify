@@ -11,8 +11,9 @@ import android.os.IBinder;
 public final class BraceletService extends Service {
   private final Runnable observer =
       () -> {
-        if (!"Connected".equals(SmartifyApplication.instance.client.snapshot().connection)
-            && !"Connecting".equals(SmartifyApplication.instance.client.snapshot().connection))
+        BraceletClient.Snapshot state = SmartifyApplication.instance.client.snapshot();
+        if (state.demo
+            || (!state.ready && !state.reconnecting && !"Connecting".equals(state.connection)))
           stopSelf();
       };
 
@@ -31,7 +32,10 @@ public final class BraceletService extends Service {
         PendingIntent.getActivity(
             this,
             0,
-            new Intent(this, MainActivity.class),
+            new Intent(this, MainActivity.class)
+                .putExtra("route", "Bracelet")
+                .putExtra("notificationEntry", true)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     PendingIntent close =
         PendingIntent.getService(
@@ -44,17 +48,20 @@ public final class BraceletService extends Service {
         new Notification.Builder(this, "connection")
             .setSmallIcon(R.drawable.ic_status)
             .setContentTitle("Smartify bracelet")
-            .setContentText("Connection active")
+            .setContentText("Manage your bracelet connection")
             .setContentIntent(open)
             .setOngoing(true)
             .addAction(new Notification.Action.Builder(null, "Disconnect", close).build())
             .build());
+    SmartifyApplication.instance.client.setServiceActive(true);
     SmartifyApplication.instance.observe(observer);
+    observer.run();
     return START_NOT_STICKY;
   }
 
   @Override
   public void onDestroy() {
+    SmartifyApplication.instance.client.setServiceActive(false);
     SmartifyApplication.instance.removeObserver(observer);
     super.onDestroy();
   }

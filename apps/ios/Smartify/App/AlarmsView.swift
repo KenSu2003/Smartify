@@ -11,7 +11,14 @@ struct AlarmsView: View {
         List {
             Section("Bracelet alarm") {
                 if !bracelet.isReady {
-                    Text("Connect your bracelet").foregroundStyle(SmartifyStyle.silver)
+                    if let saved=bracelet.savedWakeAlarm {
+                        if let date=saved.alarmDate {
+                            Text(date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+                                .font(.title2).monospacedDigit().accessibilityIdentifier("saved-bracelet-alarm-time")
+                            Text("Last saved on bracelet").foregroundStyle(SmartifyStyle.silver)
+                        } else { Text("No saved alarm").foregroundStyle(SmartifyStyle.silver) }
+                        Text("Connect to update").font(.subheadline).foregroundStyle(SmartifyStyle.silver)
+                    } else { Text("Connect your bracelet").foregroundStyle(SmartifyStyle.silver) }
                 } else if !bracelet.wakeAlarmAvailable {
                     Text("Firmware update required").foregroundStyle(SmartifyStyle.silver)
                 } else if let status=bracelet.wakeAlarmStatus {
@@ -94,7 +101,10 @@ struct AlarmsView: View {
                 }
             }.disabled(alarms.busy)
             .onAppear { alarms.refresh(); bracelet.readWakeAlarm() }
-            .onChange(of: notifications.historyRequest) { _, _ in editing = nil }
+            .onChange(of: notifications.historyRequest + notifications.temperatureRequest) { _, _ in
+                editing = nil
+                editingBracelet = false
+            }
             .sheet(item: $editing) { AlarmEditor(record: $0) }
             .sheet(isPresented:$editingBracelet) { BraceletAlarmEditor(date:bracelet.wakeAlarmStatus?.alarmDate) }
             .alert("Alarm", isPresented: Binding(get: { alarms.error != nil && editing == nil }, set: { if !$0 { alarms.error = nil } })) {
